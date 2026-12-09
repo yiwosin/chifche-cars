@@ -1,0 +1,70 @@
+# Renders the Chifche Cars brand graphics (bot photo, channel photo, launch posts, banners) and the
+# white photo watermark. Run from this folder: python3 make-graphics.py  (needs: pip install playwright; playwright install chromium)
+import asyncio
+from playwright.async_api import async_playwright
+INK='#151b24'; INK2='#0e1218'; AMBER='#f5a524'; CREAM='#f6f1e8'
+def car(w, color=AMBER, hole=INK):
+    # Side view of a hatchback, drawn on a 64 x 40 grid and scaled to width w.
+    return f'''<svg width="{w}" height="{w*40/64}" viewBox="0 10 64 40"><path fill="{color}" d="M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z"/>
+<path fill="{hole}" d="M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z"/>
+<circle cx="16" cy="41" r="7" fill="{hole}"/><circle cx="16" cy="41" r="4" fill="{color}"/><circle cx="48" cy="41" r="7" fill="{hole}"/><circle cx="48" cy="41" r="4" fill="{color}"/></svg>'''
+CSS=f"""*{{margin:0;box-sizing:border-box}} body{{font-family:Inter,'Inter Display',system-ui,sans-serif;color:{CREAM};-webkit-font-smoothing:antialiased;background:transparent}}
+.page{{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 15% 0%, #2a3342 0%, {INK} 45%, {INK2} 100%)}}
+.word{{display:flex;align-items:center;font-weight:800;letter-spacing:-.02em}}
+.chip{{display:inline-flex;align-items:center;gap:.4em;border:2px solid rgba(245,165,36,.55);color:{AMBER};border-radius:999px;font-weight:650;padding:.35em .9em;white-space:nowrap}}
+.check{{display:inline-grid;place-items:center;width:1.1em;height:1.1em;border-radius:50%;background:{AMBER};color:{INK};font-size:.8em;font-weight:900}}
+.muted{{color:rgba(246,241,232,.72)}}
+.road{{position:absolute;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,{AMBER} 0 60px,transparent 60px 110px);opacity:.5}}"""
+def page(w,h,body,bg=True): return f'<html><head><style>{CSS}</style></head><body><div class="{"page" if bg else ""}" style="width:{w}px;height:{h}px;position:relative">{body}</div></body></html>'
+def word(size, color=CREAM, mark=AMBER):
+    return f'<div class="word" style="font-size:{size}px;gap:{size*0.35}px;color:{color}">{car(size*1.6, mark, INK)}Chifche Cars</div>'
+CHIPS=['Reviewed listings','Verified sellers','Inspected by Chifche']
+def chips(size): return '<div style="display:flex;flex-wrap:wrap;gap:%dpx">'%(size*0.6)+''.join(f'<span class="chip" style="font-size:{size}px"><span class="check">✓</span>{c}</span>' for c in CHIPS)+'</div>'
+HANDLE='t.me/chifchecars'
+G={}
+G['bot-profile-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center">{car(440)}</div>')
+G['channel-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:30px">{car(380)}<div class="word" style="font-size:62px;justify-content:center">Chifche Cars</div></div>')
+G['bot-description-picture-640x360']=(640,360,f'''<div style="position:absolute;left:40px;top:36px;right:40px">{word(24)}
+<div style="font-size:40px;font-weight:800;line-height:1.08;letter-spacing:-.02em;margin-top:30px;max-width:430px">Buy and sell used cars, safely.</div>
+<div class="muted" style="font-size:18px;margin-top:14px;max-width:400px">Reviewed listings, verified sellers and mechanic-inspected cars, right inside Telegram.</div></div>
+<div class="road" style="bottom:22px"></div>''')
+def hero(w,h,title_size,pad):
+    return f'''<div style="position:absolute;left:{pad}px;top:{pad}px;right:{pad}px">{word(title_size*0.4)}
+<div style="font-size:{title_size}px;font-weight:800;line-height:1.02;letter-spacing:-.03em;margin-top:{pad*0.8}px;max-width:{w*0.75}px">Your next car is <span style="color:{AMBER}">one tap away.</span></div>
+<div class="muted" style="font-size:{title_size*0.3}px;margin-top:{title_size*0.35}px;max-width:{w*0.62}px;line-height:1.35">Buy and sell used cars across Ethiopia, right inside Telegram.</div>
+<div style="margin-top:{title_size*0.5}px">{chips(title_size*0.22)}</div></div>'''
+G['telegram-launch-post-1280x720']=(1280,720,hero(1280,720,92,64)+f'<div style="position:absolute;right:40px;bottom:40px;opacity:.9">{car(380)}</div><div class="road" style="bottom:26px"></div><div style="position:absolute;left:64px;bottom:56px;font-size:26px;font-weight:700;color:{AMBER}">{HANDLE}</div>')
+G['instagram-post-1080']=(1080,1080,hero(1080,1080,100,80)+f'<div style="position:absolute;right:70px;bottom:90px">{car(420)}</div><div class="road" style="bottom:60px"></div><div style="position:absolute;left:80px;bottom:110px;font-size:30px;font-weight:700;color:{AMBER}">Join on Telegram:<br>{HANDLE}</div>')
+G['instagram-story-1080x1920']=(1080,1920,f'''<div style="position:absolute;left:90px;right:90px;top:150px">{word(46)}
+<div style="font-size:112px;font-weight:800;line-height:1.02;letter-spacing:-.03em;margin-top:110px">Your next car is<br><span style="color:{AMBER}">one tap away.</span></div>
+<div class="muted" style="font-size:40px;margin-top:44px;line-height:1.35">The safe way to buy and sell used cars in Ethiopia.</div>
+<div style="display:grid;gap:34px;margin-top:90px">{''.join(f'<div style="display:flex;gap:28px;align-items:center;font-size:40px;font-weight:650"><span style="width:76px;height:76px;border-radius:50%;background:{AMBER};color:{INK};display:grid;place-items:center;font-weight:900;flex:none">{i+1}</span>{t}</div>' for i,t in enumerate(['Join the Chifche Cars channel','List your car in two minutes','Get offers from real buyers']))}</div></div>
+<div style="position:absolute;left:0;right:0;bottom:420px;display:flex;justify-content:center">{car(560)}</div><div class="road" style="bottom:390px"></div>
+<div style="position:absolute;left:0;right:0;bottom:240px;text-align:center;font-size:48px;font-weight:800;color:{AMBER}">{HANDLE}</div>''')
+RULES=['Check the libre and plate match the car and the seller’s ID.','Test drive with the seller present.','Have a mechanic inspect it before you pay.','Never pay a deposit to strangers.','Meet in public or at our inspection point.']
+G['telegram-safety-rules-1080']=(1080,1080,f'''<div style="position:absolute;left:90px;right:90px;top:84px">{word(38)}
+<div style="font-size:96px;font-weight:800;letter-spacing:-.03em;margin-top:64px">Buy safely.</div>
+<div style="display:grid;gap:26px;margin-top:48px">{''.join(f'<div style="display:flex;gap:24px;align-items:flex-start;font-size:38px;font-weight:600;line-height:1.25"><span class="check" style="font-size:40px;margin-top:6px;flex:none">✓</span>{t}</div>' for t in RULES)}</div></div>
+<div class="road" style="bottom:40px"></div>''')
+def banner(w,h,size,safe):
+    return f'''<div style="position:absolute;top:0;bottom:0;left:{(w-safe)//2}px;width:{safe}px;display:flex;align-items:center;justify-content:space-between">
+<div>{word(size*0.5)}<div style="font-size:{size}px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:{size*0.35}px;white-space:nowrap">Your next car is <span style="color:{AMBER}">one tap away.</span></div>
+<div class="muted" style="font-size:{size*0.34}px;margin-top:{size*0.25}px">Buy and sell used cars safely · {HANDLE}</div></div>
+{car(h*0.62)}</div><div class="road" style="bottom:{h*0.08}px"></div>'''
+G['facebook-cover-1640x624']=(1640,624,banner(1640,624,56,1240))
+G['x-header-1500x500']=(1500,500,banner(1500,500,56,1180))
+# White mark on a transparent background for watermarking photos (lib/assets and public).
+WM=(1011,220,f'<div class="word" style="position:absolute;inset:0;justify-content:center;white-space:nowrap;font-size:104px;gap:34px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)"><span style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))">{car(230,"#fff","rgba(0,0,0,.35)")}</span>Chifche Cars</div>')
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch()
+        for name,(w,h,body) in G.items():
+            pg=await b.new_page(viewport={'width':w,'height':h})
+            await pg.set_content(page(w,h,body)); await pg.wait_for_timeout(150)
+            await pg.screenshot(path=f'{name}.png',clip={'x':0,'y':0,'width':w,'height':h}); await pg.close()
+        w,h,body=WM
+        pg=await b.new_page(viewport={'width':w,'height':h})
+        await pg.set_content(page(w,h,body,bg=False)); await pg.wait_for_timeout(150)
+        await pg.screenshot(path='watermark.png',clip={'x':0,'y':0,'width':w,'height':h},omit_background=True); await pg.close()
+        await b.close()
+asyncio.run(main())

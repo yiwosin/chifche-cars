@@ -1,0 +1,213 @@
+import { createContext, useContext, useEffect } from 'react';
+import { birr, carName, specLine, place, isPartsCategory } from './lib.js';
+
+export const AppCtx = createContext(null);
+export const useApp = () => useContext(AppCtx);
+
+const PATHS = {
+  store: 'M4 10l1.5-5h13L20 10M5 10v9h14v-9M9.5 19v-5h5v5M4 10c0 1.4 1.1 2.5 2.5 2.5S9 11.4 9 10c0 1.4 1.1 2.5 2.5 2.5h1c1.4 0 2.5-1.1 2.5-2.5 0 1.4 1.1 2.5 2.5 2.5S20 11.4 20 10',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  plus: 'M12 5v14M5 12h14',
+  chat: 'M5 5h14v10H9l-4 4z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  flag: 'M6 21V4M6 4h11l-2 4 2 4H6',
+  share: 'M12 4v11M8 8l4-4 4 4M5 13v6h14v-6',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  x: 'M6 6l12 12M18 6L6 18',
+  back: 'M15 5l-7 7 7 7',
+  chart: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+  wrench: 'M14.5 4.5a4 4 0 0 0-5 5L4 15l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+  phone: 'M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  tag: 'M3 12V4h8l10 10-8 8zM7.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z',
+  star: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  megaphone: 'M4 10v4h3l7 4V6L7 10zM17 9a3 3 0 0 1 0 6',
+  book: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',
+  chevron: 'M9 5l7 7-7 7',
+  forum: 'M3 4h12v8H8l-5 4zM9 15v1h7l5 4V8h-3',
+  send: 'M4 12l16-8-6 16-2-6z',
+  pin: 'M9 3h6l-1 6 3 3H7l3-3zM12 12v9',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  car: 'M5 16h14M3 16v-3l2-5h14l2 5v3M5 16v2M19 16v2M7.5 13h.01M16.5 13h.01M6 11h12',
+  road: 'M8 4L5 20M16 4l3 16M12 5v2M12 10v3M12 16v3',
+  doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  fuel: 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M5 10h9M14 8l3 2v7a1.5 1.5 0 0 0 3 0V9l-2-2',
+};
+export const Icon = ({ n, size = 20, className = '' }) => (
+  <svg className={`ic ${className}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <path d={PATHS[n]} />
+  </svg>
+);
+
+export const Btn = ({ kind = 'pri', size, icon, children, className = '', ...p }) => (
+  <button className={`btn ${kind} ${size || ''} ${className}`} {...p}>
+    {icon && <Icon n={icon} size={size === 'sm' ? 16 : 18} />}
+    {children}
+  </button>
+);
+
+export const Badge = ({ tone = '', icon, children }) => (
+  <span className={`badge ${tone}`}>{icon && <Icon n={icon} size={13} />}{children}</span>
+);
+
+export const PriceTerms = ({ l, small }) => (l.negotiable === false
+  ? <span className={`terms fixed ${small ? 'sm' : ''}`}><Icon n="tag" size={small ? 11 : 13} />Fixed price</span>
+  : <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="chat" size={small ? 11 : 13} />Negotiable</span>);
+
+export const TestedSeal = ({ small }) => (
+  <span className={`seal ${small ? 'sm' : ''}`}><Icon n="check" size={small ? 12 : 14} />Inspected by Chifche</span>
+);
+
+// "2015 Toyota Vitz" for cars, the title for parts.
+export const listingName = (l) => (isPartsCategory(l.category) ? l.title : carName(l) || l.title);
+
+const STATUS = {
+  pending: ['warn', 'In review'], approved: ['ok', 'Live'], rejected: ['bad', 'Rejected'], sold: ['info', 'Sold'], removed: ['', 'Removed'],
+  countered: ['warn', 'Countered'], accepted: ['ok', 'Accepted'], declined: ['bad', 'Declined'], withdrawn: ['', 'Withdrawn'], closed: ['', 'Closed'],
+  requested: ['warn', 'Requested'], scheduled: ['info', 'Scheduled'], done: ['ok', 'Done'], cancelled: ['', 'Cancelled'], open: ['ok', 'Open'],
+};
+export const StatusChip = ({ s, label }) => {
+  const [tone, text] = STATUS[s] || ['', s];
+  return <Badge tone={tone}>{label || text}</Badge>;
+};
+
+export function Sheet({ open, onClose, title, children, wide }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const k = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="sheet-bg" onClick={onClose}>
+      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
+          <h3>{title}</h3>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon n="x" /></button>
+        </div>
+        <div className="sheet-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export const Field = ({ label, hint, children }) => (
+  <label className="field">
+    <span className="field-label">{label}</span>
+    {children}
+    {hint && <span className="field-hint">{hint}</span>}
+  </label>
+);
+
+export const Toggle = ({ checked, onChange, label, hint }) => (
+  <label className="toggle-row">
+    <span><span className="toggle-label">{label}</span>{hint && <span className="field-hint">{hint}</span>}</span>
+    <input type="checkbox" className="switch" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
+  </label>
+);
+
+export const Seg = ({ value, onChange, options }) => (
+  <div className="seg" role="tablist">
+    {options.map(([v, l]) => (
+      <button key={v} role="tab" aria-selected={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>
+    ))}
+  </div>
+);
+
+export const Chips = ({ value, onChange, options, all = 'All' }) => (
+  <div className="chips">
+    {all && <button className={`chip ${!value ? 'on' : ''}`} onClick={() => onChange('')}>{all}</button>}
+    {options.map((o) => {
+      const [v, l] = Array.isArray(o) ? o : [o, o];
+      return <button key={v} className={`chip ${value === v ? 'on' : ''}`} onClick={() => onChange(value === v ? '' : v)}>{l}</button>;
+    })}
+  </div>
+);
+
+export const Empty = ({ icon = 'search', title, children }) => (
+  <div className="empty">
+    <span className="empty-ic"><Icon n={icon} size={26} /></span>
+    <strong>{title}</strong>
+    {children && <div className="empty-body">{children}</div>}
+  </div>
+);
+
+export const Loader = () => <div className="loader" aria-label="Loading"><span /><span /><span /></div>;
+
+export const Avatar = ({ name = '?', size = 40 }) => (
+  <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
+);
+
+export function ListingCard({ l, onOpen }) {
+  return (
+    <button className="card" onClick={() => onOpen(l.id)}>
+      <span className="card-img">
+        <img src={l.photos?.[0]} alt="" loading="lazy" />
+        {l.featured && <span className="ribbon">Featured</span>}
+        {l.status === 'sold' && <span className="ribbon sold">Sold</span>}
+      </span>
+      <span className="card-body">
+        <span className="price-line"><span className="price">{birr(l.price)}</span><PriceTerms l={l} small /></span>
+        <span className="card-title">{listingName(l)}</span>
+        <span className="card-meta">
+          {isPartsCategory(l.category) ? l.category : specLine({ ...l, year: null })}
+        </span>
+        {place(l) && <span className="card-meta">{place(l)}</span>}
+        <span className="card-tags">
+          {l.tested && <TestedSeal small />}
+          {l.seller?.verified && <Badge tone="ok" icon="shield">Verified</Badge>}
+          {l.duty === 'paid' && <Badge>Duty paid</Badge>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+// A horizontal row of small listing cards ("Recently viewed", "Similar cars").
+export function Strip({ title, items, onOpen, sub }) {
+  if (!items?.length) return null;
+  return (
+    <section className="strip">
+      <div className="strip-head"><h2>{title}</h2>{sub && <span className="muted small">{sub}</span>}</div>
+      <div className="strip-row">
+        {items.map((l) => (
+          <button key={l.id} className="mini-card" onClick={() => onOpen(l.id)}>
+            <span className="mini-img"><img src={l.photos?.[0]} alt="" loading="lazy" />{l.tested && <span className="mini-seal"><Icon n="check" size={11} /></span>}</span>
+            <span className="price">{birr(l.price)}</span>
+            <span className="mini-title">{listingName(l)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export const Stat = ({ label, value, tone, onClick }) => (
+  <button className={`stat ${tone || ''}`} onClick={onClick} disabled={!onClick}>
+    <span className="stat-v">{value}</span>
+    <span className="stat-l">{label}</span>
+  </button>
+);
+
+export const Row = ({ img, title, sub, right, onClick, children }) => (
+  <div className={`row ${onClick ? 'tap' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined}>
+    {img !== undefined && (img ? <img className="row-img" src={img} alt="" loading="lazy" /> : <span className="row-img" />)}
+    <div className="row-main">
+      <div className="row-title">{title}</div>
+      {sub && <div className="row-sub">{sub}</div>}
+      {children}
+    </div>
+    {right}
+  </div>
+);
