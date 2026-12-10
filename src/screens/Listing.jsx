@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   api, tg, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
   transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
@@ -153,12 +153,24 @@ export { BookingRow };
 
 function Gallery({ photos }) {
   const [i, setI] = useState(0);
+  const track = useRef(null);
+  // Arrows and thumbnails are for computers (shown by CSS on wide screens with a mouse); phones swipe.
+  const go = (n) => { const t = track.current; if (t) t.scrollTo({ left: Math.max(0, Math.min(photos.length - 1, n)) * t.clientWidth, behavior: 'smooth' }); };
   return (
     <div className="gallery">
-      <div className="gallery-track" onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {photos.map((p) => <img key={p} src={p} alt="" />)}
+      <div className="gallery-main">
+        <div className="gallery-track" ref={track} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+          {photos.map((p) => <img key={p} src={p} alt="" />)}
+        </div>
+        {photos.length > 1 && <span className="gallery-count">{i + 1} / {photos.length}</span>}
+        {photos.length > 1 && i > 0 && <button className="gallery-arrow prev" onClick={() => go(i - 1)} aria-label="Previous photo"><Icon n="back" size={20} /></button>}
+        {photos.length > 1 && i < photos.length - 1 && <button className="gallery-arrow next" onClick={() => go(i + 1)} aria-label="Next photo"><Icon n="chevron" size={20} /></button>}
       </div>
-      {photos.length > 1 && <span className="gallery-count">{i + 1} / {photos.length}</span>}
+      {photos.length > 1 && (
+        <div className="gallery-thumbs">
+          {photos.map((p, n) => <button key={p} className={n === i ? 'on' : ''} onClick={() => go(n)} aria-label={`Photo ${n + 1}`}><img src={p} alt="" loading="lazy" /></button>)}
+        </div>
+      )}
     </div>
   );
 }

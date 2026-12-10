@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Icon, Loader, Btn, BrandMark } from './ui.jsx';
 import { api, tg, openTg, haptic } from './lib.js';
 import { LoginSheet, LoginCard, InstallApp } from './screens/Login.jsx';
@@ -53,6 +53,8 @@ export default function App() {
     tab: (t) => { setStack([]); setTab(t); },
     refresh: () => setTabKey((k) => k + 1),
   }), []);
+  const navRef = useRef(null);
+  navRef.current = stack.length ? nav : null;
 
   useEffect(() => {
     tg?.ready();
@@ -81,6 +83,9 @@ export default function App() {
     const onLogin = (e) => setLogin(e.detail || {});
     const onLogout = () => { loadMe(); };
     const onPop = () => setStack((s) => s.slice(0, -1));
+    // Computer keyboards: Esc goes back when no window is open on top.
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.sheet-bg')) navRef.current?.pop(); };
+    if (!tg) window.addEventListener('keydown', onKey);
     window.addEventListener('chifche:login', onLogin);
     window.addEventListener('chifche:logout', onLogout);
     if (!tg) window.addEventListener('popstate', onPop);
@@ -90,7 +95,7 @@ export default function App() {
     window.addEventListener('chifche:phone', onPhone);
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('chifche:join', onJoin);
-    return () => { window.removeEventListener('chifche:login', onLogin); window.removeEventListener('chifche:logout', onLogout); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', vis); window.removeEventListener('chifche:join', onJoin); window.removeEventListener('chifche:phone', onPhone); };
+    return () => { window.removeEventListener('chifche:login', onLogin); window.removeEventListener('chifche:logout', onLogout); window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', vis); window.removeEventListener('chifche:join', onJoin); window.removeEventListener('chifche:phone', onPhone); };
   }, [loadMe, nav]);
 
   useEffect(() => {
@@ -128,7 +133,7 @@ export default function App() {
 
   return (
     <AppCtx.Provider value={ctx}>
-      <div className={`app ${top ? 'covered' : ''}`} aria-hidden={top ? 'true' : undefined}>
+      <div className={`app ${top ? 'covered' : ''}`}>
         <header className="topbar">
           <Wordmark />
           <div className="topbar-actions">
@@ -144,7 +149,7 @@ export default function App() {
             )}
           </div>
         </header>
-        <main key={`${tab}-${tabKey}`} className="tab-page">
+        <main key={`${tab}-${tabKey}`} className={`tab-page tab-${tab}`} aria-hidden={top ? 'true' : undefined}>
           {tab === 'market' && <Market kind="sale" />}
           {tab === 'rent' && <Market kind="rent" />}
           {tab === 'sell' && guest && <LoginCard icon="plus" title="Sell or rent out your car" onLogin={() => askLogin('Log in to list your car.')}>Listing is free. Log in with your Telegram account to post a car for sale or for rent.</LoginCard>}
@@ -165,7 +170,7 @@ export default function App() {
         </nav>
       </div>
       {Screen && (
-        <div className={`overlay ${top.s === 'admin' ? 'admin-overlay' : ''}`} key={stack.length}>
+        <div className={`overlay s-${top.s} ${top.s === 'admin' ? 'admin-overlay' : ''}`} key={stack.length}>
           {!tg?.BackButton && (
             <button className="back-link" onClick={nav.pop}><Icon n="back" size={18} />Back</button>
           )}
