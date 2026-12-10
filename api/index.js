@@ -155,6 +155,49 @@ function verifySigned(raw, maxAgeSec) {
   return p;
 }
 
+// ---------- broker import (tools/import-ads.mjs, run on the broker's computer) ----------
+// Protected by IMPORT_KEY. Imported cars go to the broker's account and wait in the review queue;
+// nothing goes live or to the channel until an admin approves it.
+async function importRoute(req, path) {
+  const key = String(env.IMPORT_KEY || '');
+  const given = String(req.headers['x-import-key'] || '');
+  if (key.length < 16) fail(403, 'import_off');
+  if (given.length !== key.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key))) fail(403, 'import_key');
+  const ownerName = String(env.IMPORT_OWNER || (env.ADMIN_USERNAMES || '').split(',')[0] || '').trim().replace(/^@/, '');
+  const owner = ownerName && await run(sb.from('users').select('*').ilike('username', ownerName).maybeSingle());
+  if (!owner) fail(400, 'import_owner_not_found');
+  const s = await settings();
+  const B = req.body || {};
+  if (path === 'import/whoami' && req.method === 'GET') return { owner: { id: owner.id, name: owner.name, username: owner.username, has_phone: !!owner.phone } };
+  if (path === 'import/sources' && req.method === 'GET') {
+    const rows = await run(sb.from('listing_sources').select('listing_id,url,listing:listings(id,title,status)').limit(2000));
+    return rows.filter((r) => r.listing && ['pending', 'approved', 'paused'].includes(r.listing.status));
+  }
+  if (path === 'import/photo' && req.method === 'POST') {
+    const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(B.data || '');
+    if (!m) fail(400, 'image');
+    const raw = Buffer.from(m[2], 'base64');
+    if (raw.length > 3_000_000) fail(400, 'too_large');
+    const buf = await watermark(raw, { enabled: s.watermark, position: s.watermark_position, size: s.watermark_size }).catch(() => fail(400, 'image'));
+    const p = `${owner.id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from('photos').upload(p, buf, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (error) throw error;
+    return { url: photoBase() + p };
+  }
+  if (path === 'import/listing' && req.method === 'POST') {
+    const url = String(B.source_url || '').trim().slice(0, 500);
+    if (!/^https?:\/\/\S+$/.test(url)) fail(400, 'invalid_source_url');
+    const dup = await run(sb.from('listing_sources').select('listing_id').eq('url', url).maybeSingle());
+    if (dup) return { id: dup.listing_id, duplicate: true };
+    const { source_url, owner_note, ...fields } = B;
+    const v = validate({ ...fields, kind: 'sale', show_phone: fields.show_phone ?? !owner.username }, { ...s, min_photos: 1 }, owner.id, false);
+    const [row] = await run(sb.from('listings').insert({ ...v, seller_id: owner.id, broker: true, status: 'pending' }).select());
+    await run(sb.from('listing_sources').insert({ listing_id: row.id, url, owner_note: String(owner_note || '').slice(0, 500) }));
+    return { id: row.id, status: 'pending' };
+  }
+  fail(404, 'not_found');
+}
+
 // ---------- website and app login (outside Telegram) ----------
 // The site asks for a login token, the person confirms it in the bot (/start login_<token>), and the site
 // swaps the confirmed token for a session: "<user id>.<expiry>.<signature>", signed with a key from BOT_TOKEN.
@@ -393,11 +436,11 @@ async function caption(l, sold, s) {
   const specs = isPartsCategory(l.category) ? '' : specLine(l);
   const where = place(l);
   if (st.post_style === 'simple') {
-    return tidy([`${catEmoji(l.category)} <b>${esc(headline(l))}</b>`, `💰 ${birr(l.price)} (${priceTerms(l)})`, specs && `⚙️ ${esc(specs)}`, where && `📍 ${esc(where)}`,
+    return tidy([`${catEmoji(l.category)} <b>${esc(headline(l))}</b>`, l.broker ? '🤝 Broker listing' : null, `💰 ${birr(l.price)} (${priceTerms(l)})`, specs && `⚙️ ${esc(specs)}`, where && `📍 ${esc(where)}`,
       '', l.descr ? esc(l.descr).slice(0, 600) : null, '', '⚠️ Check the libre and have a mechanic check the car before you pay.']).slice(0, 1020);
   }
   const { seller, stats, guide } = await postData(l);
-  const badges = [l.featured && '⭐ Featured', seller.verified && '🛡 Verified seller', l.duty === 'paid' && '🧾 Duty paid'].filter(Boolean);
+  const badges = [l.featured && '⭐ Featured', l.broker && '🤝 Broker listing', seller.verified && '🛡 Verified seller', l.duty === 'paid' && '🧾 Duty paid'].filter(Boolean);
   const extras = [
     l.body_type, l.engine_size, l.drive === '4wd' ? '4WD' : null, l.color,
     l.owners ? `${l.owners} owner${l.owners === 1 ? '' : 's'}` : null, l.plate_region ? `Plate ${String(l.plate_region).split(' ')[0]}` : null,
@@ -1007,8 +1050,9 @@ async function route(req, seg, me) {
       rent && (own || me.is_admin) ? run(sb.from('bookings').select(BSEL).eq('listing_id', l.id).order('start_date', { ascending: true }).limit(100)) : null,
     ]);
     const { msg_id, ...rest } = l;
+    const source = l.broker && (own || me.is_admin) ? await run(sb.from('listing_sources').select('url,owner_note,imported_at').eq('listing_id', l.id).maybeSingle()) : null;
     return {
-      ...rest, fav: fav.length > 0, own,
+      ...rest, fav: fav.length > 0, own, source,
       my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
       contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
@@ -1342,6 +1386,7 @@ async function route(req, seg, me) {
     if (t) q = /^\d+$/.test(t) && t.length < 7 ? q.or(`id.eq.${t},year.eq.${t}`) : q.or(`title.ilike.%${t}%,brand.ilike.%${t}%,model.ilike.%${t}%`);
     if (Q.seller) q = q.eq('seller_id', Q.seller);
     if (Q.kind === 'sale' || Q.kind === 'rent') q = q.eq('kind', Q.kind);
+    if (Q.broker) q = q.eq('broker', true);
     const rows = await run(q.range(page * 50, page * 50 + 49));
     return { items: rows, more: rows.length === 50 };
   }
@@ -1794,6 +1839,7 @@ export default async function handler(req, res) {
       await run(sb.from('login_tokens').delete().eq('token', t.token));
       return res.status(200).json({ session: signSession(t.user_id), days: SESSION_DAYS });
     }
+    if (path.startsWith('import/')) return res.status(200).json(await importRoute(req, path));
     const me = await auth(req);
     if (me.guest && !(req.method === 'GET' && GUEST_ROUTES.some((re) => re.test(path)))) return res.status(401).json({ error: 'login_required', bot: botName });
     const s = await settings();

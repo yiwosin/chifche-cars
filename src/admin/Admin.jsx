@@ -118,6 +118,7 @@ function Listings({ onChange }) {
   const { nav, me } = useApp();
   const [status, setStatus] = useState('pending');
   const [kind, setKind] = useState('');
+  const [broker, setBroker] = useState(false);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
@@ -125,10 +126,10 @@ function Listings({ onChange }) {
   const [reason, setReason] = useState('');
 
   const load = useCallback(() => {
-    api(`admin/listings?${qs({ status, q, page, kind })}`)
+    api(`admin/listings?${qs({ status, q, page, kind, broker: broker ? 1 : '' })}`)
       .then((r) => setData((d) => (page ? { items: [...(d?.items || []), ...r.items], more: r.more } : r)))
       .catch((e) => { toast(errText(e)); setData({ items: [], more: false }); });
-  }, [status, q, page, kind]);
+  }, [status, q, page, kind, broker]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
   const refresh = () => { setPage(0); load(); onChange(); };
   const act = (l, action, body, msg) => doAct(`admin/listings/${l.id}/${action}`, body, msg, refresh);
@@ -141,6 +142,8 @@ function Listings({ onChange }) {
       <Chips value={status} all={null} onChange={(v) => { setPage(0); setStatus(v || 'all'); }}
         options={[['pending', 'Waiting'], ['approved', 'Live'], ['sold', 'Sold'], ['paused', 'Paused'], ['rejected', 'Rejected'], ['removed', 'Removed'], ['all', 'All']]} />
       <Seg value={kind} onChange={(v) => { setPage(0); setKind(v); }} options={[['', 'Sale and rent'], ['sale', 'For sale'], ['rent', 'For rent']]} />
+      <Toggle checked={broker} onChange={(v) => { setPage(0); setBroker(v); }} label="Only broker listings" hint="Cars you imported to sell for their owners." />
+      {broker && status === 'pending' && <div className="notice info small">Approve a broker car only after its owner has agreed you can sell it. Open it to see the original ad.</div>}
       {!data ? <Loader /> : data.items.length === 0 ? <Empty icon="tag" title={status === 'pending' ? 'Nothing waiting for review' : 'No listings'} /> : (
         <div className="list">
           {data.items.map((l) => (
@@ -150,6 +153,7 @@ function Listings({ onChange }) {
                 right={<StatusChip s={l.status} />}>
                 <div className="tags">
                   {l.featured && <Badge tone="brass" icon="star">Featured</Badge>}
+                  {l.broker && <Badge tone="info" icon="user">Broker</Badge>}
                   {l.photos.length < 4 && <Badge tone="warn">{l.photos.length} photo{l.photos.length === 1 ? '' : 's'}</Badge>}
                   {l.kind === 'rent' && <Badge tone="brass" icon="key">For rent</Badge>}
                   {l.kind !== 'rent' && mileageCheck(l, me.settings.low_km_per_year) && <Badge tone="warn" icon="flag">Low km for its age: ~{num(mileageCheck(l, me.settings.low_km_per_year).avg)} km/yr</Badge>}

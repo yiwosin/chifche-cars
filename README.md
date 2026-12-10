@@ -120,6 +120,9 @@ The `mobile` folder is ready for Google Play and the App Store when you want the
 - **Google Play**: a one-time 25 USD developer account.
 - **App Store**: 99 USD a year, and a Mac (or a paid cloud Mac) to build. Apple may refuse apps that only show a website, so the installable website is the free option for iPhone for now.
 
+## Broker listings
+You can sell cars **for their owners** under your own account. `tools/import-ads.mjs` reads the ads on your computer (for example from mekina.net), removes the owners' phone numbers and sends the cars to your review queue. They only go live when you approve them, after the owner has agreed. Broker cars show a **Broker listing** badge, and only admins see the link to the original ad. To set it up, add `IMPORT_KEY` in Vercel, then follow [tools/IMPORT.md](tools/IMPORT.md).
+
 ## Channel links
 Choose what the **View & make an offer** button opens in **Admin > Settings > Channel links**:
 - **The Mini App** (default): opens the app straight on the listing (`t.me/YourBot/name?startapp=L123` with `APP_SHORT_NAME`, or `t.me/YourBot?startapp=L123` with the bot's main Mini App).
@@ -144,6 +147,7 @@ Everyone registers with their Telegram phone number (in the app with Telegram's 
 - `brand/`: launch graphics and `make-graphics.py`, which redraws them and the watermark. `make-app-icons.sh` redraws the app icons in `public/icons`.
 - `public/manifest.webmanifest` and `public/sw.js`: make the website installable and quick to open. The service worker never caches the API, so listings and prices are always current.
 - `mobile/`: the Android and iPhone store-app project (Capacitor).
+- `tools/import-ads.mjs`: the broker import tool (see `tools/IMPORT.md`).
 
 ## Running locally
 ```

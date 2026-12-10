@@ -92,6 +92,9 @@ alter table listings add column if not exists charging text;
 alter table listings add column if not exists battery_warranty text not null default '';
 alter table listings alter column price type bigint;
 
+-- Broker listings (cars sold on behalf of their owners).
+alter table listings add column if not exists broker boolean not null default false;
+
 create index if not exists listings_status_idx on listings (status, approved_at desc);
 create index if not exists listings_seller_idx on listings (seller_id);
 create index if not exists listings_brand_model_idx on listings (lower(brand), lower(model), year);
@@ -297,3 +300,12 @@ create table if not exists login_tokens (
   confirmed_at timestamptz
 );
 alter table login_tokens enable row level security;
+
+-- Where a broker listing was imported from. Kept apart from listings so the link is never sent to buyers.
+create table if not exists listing_sources (
+  listing_id bigint primary key references listings(id) on delete cascade,
+  url text not null unique,
+  imported_at timestamptz not null default now(),
+  owner_note text not null default ''
+);
+alter table listing_sources enable row level security;

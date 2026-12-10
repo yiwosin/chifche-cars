@@ -176,6 +176,7 @@ export function ListingCard({ l, onOpen }) {
         </span>
         {place(l) && <span className="card-meta">{place(l)}</span>}
         <span className="card-tags">
+          {l.broker && <Badge tone="info" icon="user">Broker</Badge>}
           {l.seller?.verified && <Badge tone="ok" icon="shield">Verified</Badge>}
           {l.kind !== 'rent' && l.duty === 'paid' && <Badge>Duty paid</Badge>}
           {l.fuel === 'electric' && <Badge tone="info" icon="bolt">{l.range_km ? `${l.range_km} km` : 'EV'}</Badge>}

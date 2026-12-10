@@ -267,6 +267,18 @@ export default function Listing({ id }) {
         <div className="muted small">Listed {ago(l.approved_at || l.created_at)} · <Icon n="eye" size={13} /> {l.views} {l.views === 1 ? 'view' : 'views'}</div>
       </section>
 
+      {l.broker && (
+        <div className="notice info">
+          <b>Broker listing.</b> {l.seller.name} is selling this car for its owner. Ask to see the car, the libre and the owner’s agreement before you pay.
+        </div>
+      )}
+      {l.source && (
+        <div className="notice small">
+          Only you see this: imported {ago(l.source.imported_at)} from <button className="link" onClick={() => openLink(l.source.url)}>the original ad</button>.
+          {l.status === 'pending' && ' Approve it only after the owner agrees you can sell it.'}
+          {l.source.owner_note && <><br />Note: {l.source.owner_note}</>}
+        </div>
+      )}
       {lowKm && (
         <div className="warn-box"><Icon n="flag" size={16} /><span><b>Check the mileage.</b> {km(l.mileage)} is about {lowKm.avg.toLocaleString('en-US')} km a year for a {lowKm.age}-year-old car, which is unusually low. Ask for service records and have a mechanic check for signs of wear.</span></div>
       )}
