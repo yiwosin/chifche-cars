@@ -5,10 +5,11 @@
 export const SIZE = 1080;
 const PAD = 80;
 const W = SIZE - PAD * 2;
-const NAVY = '#151b24';
-const PANEL = '#222b38';
-const BRASS = '#f5a524';
-const CREAM = '#f6f1e8';
+// Chifche Cars palette: charcoal, coral and yellow on cream.
+const NAVY = '#3a3a3a';
+const PANEL = '#484848';
+const BRASS = '#ec7a62';
+const CREAM = '#faf7f2';
 // The channel link printed in every footer. Change it here if your channel's username is different.
 export const CHANNEL_HANDLE = 't.me/chifchecars';
 const MUTED = '#bdb7ad';
@@ -138,7 +139,7 @@ function makeHelpers(ctx, v, imgs, k, preview) {
     ctx.beginPath(); ctx.moveTo(26, 14); ctx.lineTo(26, 9); ctx.lineTo(31, 9); ctx.lineTo(35, 14); ctx.closePath(); ctx.fill();
     for (const cx of [13, 36]) { ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(cx, 27, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, 27, 4.5, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.fillStyle = CREAM; ctx.font = font(30, 800); ctx.textBaseline = 'middle'; ctx.fillText('Chifche Cars', x + 60, y + 21); ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = CREAM; ctx.font = font(30, 800); ctx.textBaseline = 'middle'; ctx.fillText('CHIFCHE CARS.', x + 60, y + 21); ctx.textBaseline = 'alphabetic';
   }
   function header(tag) {
     logo(PAD, PAD + 4);
@@ -146,7 +147,7 @@ function makeHelpers(ctx, v, imgs, k, preview) {
       ctx.font = font(24, 700);
       const tw = ctx.measureText(tag).width;
       const pw = tw + 44, px = SIZE - PAD - pw;
-      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(245,165,36,0.45)', r: 25 });
+      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(236,122,98,0.5)', r: 25 });
       ctx.fillStyle = BRASS; ctx.textBaseline = 'middle'; ctx.fillText(tag, px + 22, PAD + 26); ctx.textBaseline = 'alphabetic';
     }
     return PAD + 50 + 40;
@@ -290,7 +291,7 @@ add({ id: 'spotlight', name: 'Spotlight', group: 'Stories', fields: [
     const { ctx } = H;
     H.photo('photo', 0, 0, H.SIZE, H.SIZE, { r: 0, label: 'Full photo' });
     const g = ctx.createLinearGradient(0, 0, 0, H.SIZE);
-    g.addColorStop(0, 'rgba(21,27,36,0.8)'); g.addColorStop(0.2, 'rgba(21,27,36,0.15)'); g.addColorStop(0.38, 'rgba(21,27,36,0.15)'); g.addColorStop(0.72, 'rgba(21,27,36,0.97)');
+    g.addColorStop(0, 'rgba(58,58,58,0.8)'); g.addColorStop(0.2, 'rgba(58,58,58,0.15)'); g.addColorStop(0.38, 'rgba(58,58,58,0.15)'); g.addColorStop(0.72, 'rgba(58,58,58,0.97)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, H.SIZE, H.SIZE);
     H.header('Spotlight');
     // build upwards from the footer

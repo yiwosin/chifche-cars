@@ -1,20 +1,25 @@
 :root {
-  --bg: #f4f3f1; --sf: #ffffff; --sf2: #ecebe8; --ink: #16191e; --mut: #5f646d; --ln: #e0dfdb;
-  --pri: #1d2633; --pri-ink: #ffffff; --pri-soft: #e5e8ee;
-  --brass: #a35c00; --brass-bg: #fdefd9; --brass-ln: #f0c98a;
-  --ok: #1d7347; --ok-bg: #dff2e7; --warn: #8f5300; --warn-bg: #fdf0d9;
-  --bad: #b3261e; --bad-bg: #fbe3e1; --info: #2a5aa0; --info-bg: #e3ecfa;
-  --r: 14px; --r-sm: 10px;
-  --shadow: 0 10px 30px rgba(20, 25, 40, .12);
+  /* Chifche Cars palette: coral #DD6652, yellow #ECB000, green #30E84A, charcoal #434343, grey #C8C8C8 on warm cream */
+  --bg: #faf7f2; --sf: #ffffff; --sf2: #f3efe8; --ink: #2b2b2b; --mut: #74706b; --ln: #ece6dd;
+  --pri: #dd6652; --pri-ink: #ffffff; --pri-soft: #fbe7e2; --pri-dark: #c4513e;
+  --char: #434343;
+  --brass: #8a6500; --brass-bg: #fdf2cf; --brass-ln: #ecb000;
+  --ok: #1b8a32; --ok-bg: #dcfbe2; --warn: #8a6500; --warn-bg: #fdf2cf;
+  --bad: #c0392b; --bad-bg: #fbe3e0; --info: #3b5f9a; --info-bg: #e7eef9;
+  --r: 18px; --r-sm: 12px;
+  --shadow: 0 10px 30px rgba(67, 67, 67, .12);
+  --card-shadow: 0 2px 10px rgba(67, 67, 67, .07);
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --bg: #0f1216; --sf: #181c22; --sf2: #21262e; --ink: #ecebe8; --mut: #a0a5ae; --ln: #2b3038;
-  --pri: #f5a524; --pri-ink: #151b24; --pri-soft: #3a2c12;
-  --brass: #f5a524; --brass-bg: #35260c; --brass-ln: #62461a;
-  --ok: #62cf96; --ok-bg: #133424; --warn: #f0b45a; --warn-bg: #3b2a0e;
+  --bg: #1a1918; --sf: #252321; --sf2: #2f2c29; --ink: #f2eee8; --mut: #a8a29a; --ln: #38342f;
+  --pri: #e8775f; --pri-ink: #ffffff; --pri-soft: #3d241e; --pri-dark: #dd6652;
+  --char: #d8d4ce;
+  --brass: #ecb000; --brass-bg: #3a2f0a; --brass-ln: #6b5410;
+  --ok: #5ee879; --ok-bg: #12351b; --warn: #ecb000; --warn-bg: #3a2f0a;
   --bad: #f08a83; --bad-bg: #3d1714; --info: #8fb4f0; --info-bg: #16233a;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --card-shadow: none;
   color-scheme: dark;
 }
 
@@ -348,7 +353,7 @@ input[type='range'] { padding: 0; min-height: 28px; border: 0; background: none;
 .pm-body { display: grid; gap: 20px; align-items: start; }
 @media (min-width: 900px) { .pm-body { grid-template-columns: minmax(0, 1fr) 460px; } .pm-preview { position: sticky; top: 12px; } }
 .pm-preview { display: grid; gap: 10px; }
-.pm-preview canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r); box-shadow: var(--shadow); background: #1c2750; }
+.pm-preview canvas { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r); box-shadow: var(--shadow); background: #2e2e2e; }
 .pm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pm-photo { display: flex; align-items: center; gap: 10px; }
 .pm-photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
@@ -443,3 +448,25 @@ input[type='range'] { padding: 0; min-height: 28px; border: 0; background: none;
 .paper { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .paper .ic { color: var(--ok); }
 .paper.warn .ic { color: var(--warn); }
+
+/* Chifche look: soft white cards, coral accents, yellow highlights */
+.card, .row, .block, .wanted, .menu, .stat, .post-card { border-color: transparent; box-shadow: var(--card-shadow); }
+[data-theme='dark'] .card, [data-theme='dark'] .row, [data-theme='dark'] .block { border-color: var(--ln); }
+.chip { background: var(--sf); border-color: transparent; box-shadow: var(--card-shadow); font-weight: 550; }
+.chip.on { box-shadow: 0 4px 12px rgba(221, 102, 82, .35); }
+.btn.pri { box-shadow: 0 6px 16px rgba(221, 102, 82, .3); }
+.btn.pri:active { background: var(--pri-dark); }
+.search { border-radius: 999px !important; }
+.card-price, .price { color: var(--ink); }
+.wordmark { color: var(--ink); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.wordmark b { color: var(--pri); }
+.wordmark svg { stroke: none !important; fill: var(--pri) !important; }
+.quick-links button.on { color: var(--pri); }
+
+/* The coral "sell your car" offer card on the Market, like the exclusive-offer card in the design */
+.promo { position: relative; overflow: hidden; display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--r); color: #fff; text-align: left; width: 100%;
+  background: radial-gradient(120% 140% at 100% 0%, #f08a6f 0%, #dd6652 45%, #c4513e 100%); box-shadow: 0 10px 24px rgba(221, 102, 82, .35); }
+.promo small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.promo strong { font-size: 19px; line-height: 1.2; max-width: 62%; }
+.promo span.go { margin-top: 8px; justify-self: start; background: #fff; color: var(--pri-dark); font-weight: 700; font-size: 13.5px; padding: 7px 14px; border-radius: 999px; }
+.promo svg.car { position: absolute; right: -14px; bottom: 6px; width: 46%; max-width: 190px; opacity: .95; }

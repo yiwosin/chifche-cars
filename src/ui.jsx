@@ -211,3 +211,13 @@ export const Row = ({ img, title, sub, right, onClick, children }) => (
     {right}
   </div>
 );
+
+// The Chifche Cars mark: a filled side view of a car (same drawing as the logo and the watermark).
+export const CarMark = ({ width = 40, color = 'currentColor', hole = 'var(--bg)', className }) => (
+  <svg className={className} width={width} height={(width * 40) / 64} viewBox="0 10 64 40" aria-hidden="true">
+    <path fill={color} d="M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z" />
+    <path fill={hole} d="M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z" />
+    <circle cx="16" cy="41" r="7" fill={hole} /><circle cx="16" cy="41" r="4" fill={color} />
+    <circle cx="48" cy="41" r="7" fill={hole} /><circle cx="48" cy="41" r="4" fill={color} />
+  </svg>
+);

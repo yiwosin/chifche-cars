@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppCtx, Icon, Loader, Btn } from './ui.jsx';
+import { AppCtx, Icon, Loader, Btn, CarMark } from './ui.jsx';
 import { api, tg, openTg, haptic } from './lib.js';
 import Market from './screens/Market.jsx';
 import Listing from './screens/Listing.jsx';
@@ -25,8 +25,8 @@ const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, 
 function applyTheme() {
   const dark = tg?.colorScheme === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? '#0f1216' : '#f4f3f1';
-  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#181c22' : '#ffffff'); } catch { /* older clients */ }
+  const bg = dark ? '#1a1918' : '#faf7f2';
+  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#252321' : '#ffffff'); } catch { /* older clients */ }
 }
 
 export default function App() {
@@ -154,8 +154,8 @@ export default function App() {
 
 export const Wordmark = () => (
   <span className="wordmark">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 15.5v-3l2.2-4.6A2 2 0 0 1 7 6.8h10a2 2 0 0 1 1.8 1.1l2.2 4.6v3a1 1 0 0 1-1 1h-1M5 16.5H4a1 1 0 0 1-1-1M9.5 16.5h5M3.5 12.5h17" /><circle cx="7.3" cy="16.5" r="1.9" /><circle cx="16.7" cy="16.5" r="1.9" /></svg>
-    Chifche Cars
+    <CarMark width={34} color="var(--pri)" />
+    <span>Chifche <b>Cars.</b></span>
   </span>
 );
 

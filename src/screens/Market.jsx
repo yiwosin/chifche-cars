@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, qs, errText, TRANSMISSIONS, FUELS, BODY_TYPES } from '../lib.js';
-import { useApp, Icon, Chips, ListingCard, Loader, Empty, Sheet, Field, Btn, Toggle, Seg, Strip } from '../ui.jsx';
+import { useApp, Icon, Chips, ListingCard, Loader, Empty, Sheet, Field, Btn, Toggle, Seg, Strip, CarMark } from '../ui.jsx';
 
 const BLANK = {
   make: '', model: '', year_min: '', year_max: '', min: '', max: '', km_max: '', transmission: '', fuel: '', body: '', city: '', area: '',
@@ -78,6 +78,14 @@ export default function Market() {
               <Strip title="Recently viewed" items={home.recent} onOpen={openListing} />
               {home.because && <Strip title="Because you viewed" sub={home.because.anchor.title} items={home.because.items} onOpen={openListing} />}
             </>
+          )}
+          {plain && !page && (
+            <button className="promo" onClick={() => nav.push({ s: 'sell' })}>
+              <small>Sell with Chifche</small>
+              <strong>List your car free in two minutes</strong>
+              <span className="go">Sell my car</span>
+              <CarMark className="car" width={190} color="#fff" hole="#dd6652" />
+            </button>
           )}
           {f.sort === 'foryou' && personal && <h2 className="feed-h"><Icon n="star" size={16} />{plain ? 'For you' : 'Best matches for you'}</h2>}
           <div className="grid">{items.map((l) => <ListingCard key={l.id} l={l} onOpen={openListing} />)}</div>
