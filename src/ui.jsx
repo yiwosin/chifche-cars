@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel } from './lib.js';
 
 export const AppCtx = createContext(null);
@@ -276,3 +276,8 @@ export function TrendChart({ months, height = 120 }) {
     </svg>
   );
 }
+
+// True on computer-sized screens (the website on a PC or laptop). Phones and Telegram get false.
+const DESKTOP_Q = '(min-width: 1024px)';
+const desktopSubscribe = (fn) => { const m = window.matchMedia(DESKTOP_Q); m.addEventListener('change', fn); return () => m.removeEventListener('change', fn); };
+export const useDesktop = () => useSyncExternalStore(desktopSubscribe, () => window.matchMedia(DESKTOP_Q).matches, () => false);

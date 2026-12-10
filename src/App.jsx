@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppCtx, Icon, Loader, Btn, BrandMark } from './ui.jsx';
+import { AppCtx, Icon, Loader, Btn, BrandMark, Avatar, useDesktop } from './ui.jsx';
 import { api, tg, openTg, haptic } from './lib.js';
 import { LoginSheet, LoginCard, InstallApp } from './screens/Login.jsx';
 import Market from './screens/Market.jsx';
@@ -55,6 +55,7 @@ export default function App() {
   }), []);
   const navRef = useRef(null);
   navRef.current = stack.length ? nav : null;
+  const desktop = useDesktop();
 
   useEffect(() => {
     tg?.ready();
@@ -135,9 +136,18 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       <div className={`app ${top ? 'covered' : ''}`}>
         <header className="topbar">
-          <Wordmark />
+          <button className="wordmark-btn" onClick={() => nav.tab('market')} aria-label="Chifche Cars home"><Wordmark /></button>
+          {desktop && (
+            <nav className="topnav" aria-label="Main">
+              {[['market', 'Buy a car'], ['rent', 'Rent a car'], ['guide', 'Price guide'], ['value', 'Car valuation']].map(([k, label]) => {
+                const on = k === tab && !top || top?.s === k;
+                return <button key={k} className={on ? 'on' : ''} onClick={() => (['guide', 'value'].includes(k) ? nav.push({ s: k }) : nav.tab(k))}>{label}</button>;
+              })}
+            </nav>
+          )}
           <div className="topbar-actions">
             {!tg && <InstallApp compact />}
+            {desktop && !guest && <button className={`icon-btn ${tab === 'saved' && !top ? 'on' : ''}`} onClick={() => nav.tab('saved')} aria-label="Saved cars"><Icon n="heart" /></button>}
             {guest ? <Btn size="sm" onClick={() => askLogin()}>Log in</Btn> : (
             <button className="icon-btn" onClick={() => nav.push({ s: 'offers' })} aria-label={`Offers and bookings${waiting ? `, ${waiting} waiting` : ''}`}>
               <Icon n="tag" />
@@ -147,6 +157,8 @@ export default function App() {
             {me.user.is_admin && (
               <button className="icon-btn" onClick={() => nav.push({ s: 'admin' })} aria-label="Admin dashboard"><Icon n="chart" /></button>
             )}
+            {desktop && !guest && <button className={`avatar-btn ${tab === 'me' && !top ? 'on' : ''}`} onClick={() => nav.tab('me')} aria-label="My account"><Avatar name={me.user.name} size={34} /></button>}
+            {desktop && <Btn size="sm" icon="plus" onClick={() => nav.tab('sell')}>Sell your car</Btn>}
           </div>
         </header>
         <main key={`${tab}-${tabKey}`} className={`tab-page tab-${tab}`} aria-hidden={top ? 'true' : undefined}>
@@ -158,6 +170,7 @@ export default function App() {
           {tab === 'saved' && !guest && <Saved />}
           {tab === 'me' && <Me />}
         </main>
+        {desktop && !top && <SiteFooter nav={nav} me={me} />}
         <nav className="tabbar">
           {TABS.map(([k, label, ic]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => { if (tab === k) nav.refresh(); nav.tab(k); }} aria-current={tab === k ? 'page' : undefined}>
@@ -175,6 +188,7 @@ export default function App() {
             <button className="back-link" onClick={nav.pop}><Icon n="back" size={18} />Back</button>
           )}
           <Screen {...top} />
+          {desktop && <SiteFooter nav={nav} me={me} />}
         </div>
       )}
       {loginSheet}
@@ -247,5 +261,38 @@ function PhoneGate({ info, onDone }) {
         {msg && <div className="notice warn small">{msg}</div>}
       </div>
     </div>
+  );
+}
+
+// Bottom of every page on computers.
+function SiteFooter({ nav, me }) {
+  const channel = 'chifchecars';
+  const links = [
+    ['Buy', [['Cars for sale', () => nav.tab('market')], ['Price guide', () => nav.push({ s: 'guide' })], ['Loan calculator', () => nav.push({ s: 'calc' })], ['Electric car garages', () => nav.push({ s: 'garages' })]]],
+    ['Sell & rent out', [['Sell your car', () => nav.tab('sell')], ['Rent out your car', () => nav.push({ s: 'sell', kind: 'rent' })], ['What’s my car worth?', () => nav.push({ s: 'value' })]]],
+    ['Rent', [['Cars for rent', () => nav.tab('rent')], ['Wedding & event cars', () => nav.tab('rent')]]],
+    ['Chifche Cars', [
+      ['Telegram channel', () => openTg(`https://t.me/${channel}`)],
+      ...(me.bot ? [['Telegram bot', () => openTg(`https://t.me/${me.bot}`)]] : []),
+      ...(me.settings.support_username ? [['Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
+    ]],
+  ];
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-in">
+        <div className="footer-brand">
+          <Wordmark />
+          <p>Buy, sell and rent cars in Ethiopia. Every listing is reviewed before it goes live.</p>
+          <InstallApp />
+        </div>
+        {links.map(([h, items]) => (
+          <div key={h} className="footer-col">
+            <h4>{h}</h4>
+            {items.map(([label, fn]) => <button key={label} onClick={fn}>{label}</button>)}
+          </div>
+        ))}
+      </div>
+      <div className="site-footer-base">© {new Date().getFullYear()} Chifche Cars · Addis Ababa, Ethiopia</div>
+    </footer>
   );
 }

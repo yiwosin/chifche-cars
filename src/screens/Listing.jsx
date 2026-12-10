@@ -4,7 +4,7 @@ import {
   transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
   mileageCheck, rentalDays, rentalQuote,
 } from '../lib.js';
-import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle } from '../ui.jsx';
+import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle, useDesktop } from '../ui.jsx';
 import { LoanCalc, RunningCost } from './Calc.jsx';
 import { OfferRow } from './Offers.jsx';
 import Comments from './Comments.jsx';
@@ -186,6 +186,7 @@ export default function Listing({ id }) {
   const [form, setForm] = useState({});
 
   const [similar, setSimilar] = useState(null);
+  const desktop = useDesktop();
   const load = useCallback(() => api(`listings/${id}`).then(setL).catch(setErr), [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api(`listings/${id}/similar`).then(setSimilar).catch(() => setSimilar([])); }, [id]);
@@ -240,20 +241,9 @@ export default function Listing({ id }) {
     setSheet('book');
   };
 
-  return (
-    <div className="page detail">
-      <Gallery photos={l.photos} />
-
-      {l.status !== 'approved' && (
-        <div className={`notice ${l.status === 'rejected' ? 'bad' : l.status === 'pending' ? 'warn' : ''}`}>
-          {l.status === 'pending' && 'This listing is waiting for review. Only you can see it.'}
-          {l.status === 'rejected' && <>Not approved: {l.reject_reason}. Edit it to resubmit.</>}
-          {l.status === 'sold' && `Sold ${l.sold_at ? ago(l.sold_at) : ''}.`}
-          {l.status === 'removed' && 'This listing was removed.'}
-          {l.status === 'paused' && (l.own ? 'Paused: hidden from the Rent tab until you resume it.' : 'Not available for rent right now.')}
-        </div>
-      )}
-
+  // Price, title, buttons and seller sit together in a box on the right on computers, and in the page flow on phones.
+  const headBox = (
+    <>
       <section className="detail-head">
         <div className="price-line">
           <span className="price xl">{birr(l.price)}{rent && <small className="per">/day</small>}</span>
@@ -278,6 +268,93 @@ export default function Listing({ id }) {
         </div>
         <div className="muted small">Listed {ago(l.approved_at || l.created_at)} · <Icon n="eye" size={13} /> {l.views} {l.views === 1 ? 'view' : 'views'}</div>
       </section>
+    </>
+  );
+  const rentctaBox = (
+    <>
+      {buyer && live && rent && (
+        <>
+          {mb && (
+            <div className={`notice ${mb.status === 'accepted' ? 'ok' : 'info'}`}>
+              {mb.status === 'requested' && <>Your request for {dates(mb.start_date, mb.end_date)} is waiting for the owner.</>}
+              {mb.status === 'accepted' && <>Booked for {dates(mb.start_date, mb.end_date)}. Contact the owner to arrange pick-up and payment.</>}
+              {' '}<button className="link" onClick={async () => { if (await confirmBox('Cancel this booking request?')) act(() => api(`bookings/${mb.id}/cancel`, { method: 'POST' }), 'Cancelled.'); }}>Cancel</button>
+            </div>
+          )}
+          <div className="cta">
+            <Btn icon="calendar" onClick={openBooking}>{mb ? 'Book other dates' : 'Book this car'}</Btn>
+            <Btn kind="ghost" icon="chat" onClick={contact}>Message owner</Btn>
+          </div>
+        </>
+      )}
+    </>
+  );
+  const salectaBox = (
+    <>
+      {buyer && live && !rent && (
+        <>
+          {mo && (
+            <div className={`notice ${mo.status === 'accepted' ? 'ok' : 'info'}`}>
+              {mo.status === 'pending' && <>Your offer of {birr(mo.amount)} is waiting for the seller.</>}
+              {mo.status === 'countered' && <>The seller countered at {birr(mo.counter_amount)}. Answer it in Offers.</>}
+              {mo.status === 'accepted' && <>Your offer of {birr(mo.amount)} was accepted. Contact the seller to arrange a test drive, and have a mechanic look before you pay.</>}
+            </div>
+          )}
+          <div className="cta">
+            <Btn icon="chat" onClick={contact}>Message seller</Btn>
+            <Btn kind="ghost" icon="tag" onClick={need('Log in to make an offer.', () => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); })}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
+          </div>
+        </>
+      )}
+    </>
+  );
+  const minorBox = (
+    <>
+      {buyer && (
+        <div className="minor-actions">
+          <button onClick={need('Log in to save cars.', () => act(async () => { const r = await api(`listings/${l.id}/fav`, { method: 'POST' }); setL({ ...l, fav: r.fav }); }))} className={l.fav ? 'on' : ''}>
+            <Icon n="heart" size={18} />{l.fav ? 'Saved' : 'Save'}
+          </button>
+          <button onClick={share}><Icon n="share" size={18} />Share</button>
+          <button onClick={need('Log in to report a listing.', () => { setForm({ reason: '' }); setSheet('report'); })}><Icon n="flag" size={18} />Report</button>
+        </div>
+      )}
+    </>
+  );
+  const sellerBox = (
+    <>
+      <section className="block seller" role="button" onClick={() => nav.push({ s: 'profile', id: l.seller.id })}>
+        <Avatar name={l.seller.name} size={44} />
+        <div className="grow">
+          <div className="row-title">{l.seller.name} {l.seller.verified && <Badge tone="ok" icon="shield">Verified</Badge>}</div>
+          <div className="muted small">
+            {rent ? `${l.seller.active} live` : `${l.seller.sold} sold · ${l.seller.active} live`}
+            {l.seller.response_hours !== null && ` · replies in ~${l.seller.response_hours < 1 ? '<1' : Math.round(l.seller.response_hours)} h`}
+            {' · member since '}{new Date(l.seller.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
+          </div>
+        </div>
+        <Icon n="chevron" />
+      </section>
+    </>
+  );
+  const buyBox = <>{headBox}{rentctaBox}{salectaBox}{minorBox}{sellerBox}</>;
+
+  return (
+    <div className="page detail">
+      <Gallery photos={l.photos} />
+      {desktop && <aside className="buy-box">{buyBox}</aside>}
+
+      {l.status !== 'approved' && (
+        <div className={`notice ${l.status === 'rejected' ? 'bad' : l.status === 'pending' ? 'warn' : ''}`}>
+          {l.status === 'pending' && 'This listing is waiting for review. Only you can see it.'}
+          {l.status === 'rejected' && <>Not approved: {l.reject_reason}. Edit it to resubmit.</>}
+          {l.status === 'sold' && `Sold ${l.sold_at ? ago(l.sold_at) : ''}.`}
+          {l.status === 'removed' && 'This listing was removed.'}
+          {l.status === 'paused' && (l.own ? 'Paused: hidden from the Rent tab until you resume it.' : 'Not available for rent right now.')}
+        </div>
+      )}
+
+      {!desktop && headBox}
 
       {l.broker && (
         <div className="notice info">
@@ -320,60 +397,10 @@ export default function Listing({ id }) {
 
       <Comments l={l} />
 
-      <section className="block seller" role="button" onClick={() => nav.push({ s: 'profile', id: l.seller.id })}>
-        <Avatar name={l.seller.name} size={44} />
-        <div className="grow">
-          <div className="row-title">{l.seller.name} {l.seller.verified && <Badge tone="ok" icon="shield">Verified</Badge>}</div>
-          <div className="muted small">
-            {rent ? `${l.seller.active} live` : `${l.seller.sold} sold · ${l.seller.active} live`}
-            {l.seller.response_hours !== null && ` · replies in ~${l.seller.response_hours < 1 ? '<1' : Math.round(l.seller.response_hours)} h`}
-            {' · member since '}{new Date(l.seller.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
-          </div>
-        </div>
-        <Icon n="chevron" />
-      </section>
+      {!desktop && <>{sellerBox}{rentctaBox}{salectaBox}{minorBox}</>}
 
-      {buyer && live && rent && (
-        <>
-          {mb && (
-            <div className={`notice ${mb.status === 'accepted' ? 'ok' : 'info'}`}>
-              {mb.status === 'requested' && <>Your request for {dates(mb.start_date, mb.end_date)} is waiting for the owner.</>}
-              {mb.status === 'accepted' && <>Booked for {dates(mb.start_date, mb.end_date)}. Contact the owner to arrange pick-up and payment.</>}
-              {' '}<button className="link" onClick={async () => { if (await confirmBox('Cancel this booking request?')) act(() => api(`bookings/${mb.id}/cancel`, { method: 'POST' }), 'Cancelled.'); }}>Cancel</button>
-            </div>
-          )}
-          <div className="cta">
-            <Btn icon="calendar" onClick={openBooking}>{mb ? 'Book other dates' : 'Book this car'}</Btn>
-            <Btn kind="ghost" icon="chat" onClick={contact}>Message owner</Btn>
-          </div>
-        </>
-      )}
 
-      {buyer && live && !rent && (
-        <>
-          {mo && (
-            <div className={`notice ${mo.status === 'accepted' ? 'ok' : 'info'}`}>
-              {mo.status === 'pending' && <>Your offer of {birr(mo.amount)} is waiting for the seller.</>}
-              {mo.status === 'countered' && <>The seller countered at {birr(mo.counter_amount)}. Answer it in Offers.</>}
-              {mo.status === 'accepted' && <>Your offer of {birr(mo.amount)} was accepted. Contact the seller to arrange a test drive, and have a mechanic look before you pay.</>}
-            </div>
-          )}
-          <div className="cta">
-            <Btn icon="chat" onClick={contact}>Message seller</Btn>
-            <Btn kind="ghost" icon="tag" onClick={need('Log in to make an offer.', () => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); })}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
-          </div>
-        </>
-      )}
 
-      {buyer && (
-        <div className="minor-actions">
-          <button onClick={need('Log in to save cars.', () => act(async () => { const r = await api(`listings/${l.id}/fav`, { method: 'POST' }); setL({ ...l, fav: r.fav }); }))} className={l.fav ? 'on' : ''}>
-            <Icon n="heart" size={18} />{l.fav ? 'Saved' : 'Save'}
-          </button>
-          <button onClick={share}><Icon n="share" size={18} />Share</button>
-          <button onClick={need('Log in to report a listing.', () => { setForm({ reason: '' }); setSheet('report'); })}><Icon n="flag" size={18} />Report</button>
-        </div>
-      )}
 
       <Strip title="Similar cars" items={similar} onOpen={(sid) => nav.push({ s: 'listing', id: sid })} />
 

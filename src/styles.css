@@ -522,93 +522,205 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6
 @media (min-width: 800px) { .topbar { padding-inline: calc((100% - 760px) / 2 + 16px); } }
 
 /* ======================================================================
-   Computers (website on a PC or laptop)
-   - Tabs move into the top bar, pages get wider, cars show 4–5 across.
-   - A car's page puts the photos on the left and the details on the right.
-   - Phones and the Telegram Mini App are unchanged.
+   Computers (the website on a PC or laptop, 1024 px and wider)
+   A full website layout: header with navigation, hero search, filter
+   sidebar, a car page with a sticky price panel, and a footer.
+   Phones and the Telegram Mini App keep the app layout above.
    ====================================================================== */
 .gallery-main { position: relative; }
-.gallery-arrow, .gallery-thumbs { display: none; }
+.gallery-arrow, .gallery-thumbs, .topnav, .site-footer { display: none; }
+.wordmark-btn { display: inline-flex; padding: 0; background: none; border: 0; color: inherit; }
 
 @media (min-width: 1024px) {
-  :root { --wide: 1200px; }
+  :root { --wide: 1240px; --gutter: 32px; }
+  body { background: var(--bg); }
   .app { padding-bottom: 0; }
+  .tabbar { display: none; }
   .tab-page, .overlay { max-width: var(--wide); }
-  .page { padding: 12px 24px 40px; }
-  .back-link { padding: 16px 24px 0; }
+  .page { padding: 20px var(--gutter) 48px; gap: 16px; }
+  .back-link { padding: 20px var(--gutter) 0; }
 
-  /* Top bar with the tabs in the middle */
-  .topbar { height: 64px; padding-block: 0; padding-inline: max(24px, calc((100% - var(--wide)) / 2 + 24px)); border-bottom: 1px solid var(--ln); }
-  .wordmark { font-size: 19px; }
-  .tabbar {
-    top: 0; bottom: auto; left: 50%; right: auto; transform: translateX(-50%); z-index: 11;
-    height: 64px; align-items: center; gap: 4px; padding: 0; background: transparent; border: 0;
+  /* ---------- header ---------- */
+  .topbar {
+    height: 72px; padding: 0 max(var(--gutter), calc((100% - var(--wide)) / 2 + var(--gutter)));
+    background: var(--sf); border-bottom: 1px solid var(--ln); backdrop-filter: none; gap: 32px; justify-content: flex-start;
   }
-  .tabbar button {
-    flex: none; max-width: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
-    border-radius: 999px; font-size: 14.5px; font-weight: 600;
+  .wordmark { font-size: 20px; }
+  .topnav { display: flex; gap: 4px; flex: 1; }
+  .topnav button { height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 15px; color: var(--mut); }
+  .topnav button:hover { color: var(--ink); background: var(--sf2); }
+  .topnav button.on { color: var(--ink); box-shadow: inset 0 -3px 0 var(--pri); border-radius: 0; }
+  .topbar-actions { align-items: center; gap: 8px; }
+  .topbar-actions .icon-btn.on { color: var(--pri); }
+  .topbar-actions .btn.sm { height: 40px; padding: 0 16px; font-size: 14.5px; }
+  .avatar-btn { padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .avatar-btn.on, .avatar-btn:hover { border-color: var(--pri); }
+
+  /* ---------- hero ---------- */
+  .market-d { display: grid; gap: 28px; padding: 24px var(--gutter) 56px; }
+  .hero {
+    position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center;
+    padding: 48px 52px; border-radius: 24px; color: #fff;
+    background: radial-gradient(120% 140% at 100% 0%, #5a3a33 0%, transparent 55%), linear-gradient(135deg, #3a3a3a 0%, #262626 100%);
   }
-  .tabbar button:hover { background: var(--sf2); color: var(--ink); }
-  .tabbar button.on { background: color-mix(in srgb, var(--pri) 12%, transparent); color: var(--pri); }
-  .tabbar .dot { top: -8px; right: -10px; }
+  .hero-rent { background: radial-gradient(120% 140% at 100% 0%, #c4513e 0%, transparent 60%), linear-gradient(135deg, #3a3a3a 0%, #262626 100%); }
+  .hero .eyebrow { display: inline-block; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: #f3a08f; }
+  .hero h1 { margin: 10px 0 10px; font-size: 42px; line-height: 1.12; letter-spacing: -.02em; }
+  .hero p { margin: 0 0 26px; max-width: 560px; color: rgba(255, 255, 255, .75); font-size: 16.5px; }
+  .hero-art { display: grid; place-items: center; opacity: .95; transform: rotate(-8deg); filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .35)); }
+  .hero-search {
+    display: flex; align-items: stretch; gap: 0; padding: 8px; max-width: 820px;
+    background: #fff; color: #2b2b2b; border-radius: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  }
+  .hs-field { display: grid; gap: 2px; padding: 6px 16px; min-width: 160px; border-right: 1px solid #ece6dd; }
+  .hs-field.grow { min-width: 0; }
+  .hs-field span { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #74706b; }
+  .hs-field input, .hs-field select { border: 0; padding: 2px 0; background: transparent; font-size: 15.5px; color: #2b2b2b; box-shadow: none; outline: none; min-height: 0; height: auto; }
+  .hs-field:focus-within span { color: var(--pri); }
+  .hero-search .btn { margin-left: 8px; height: auto; padding: 0 26px; border-radius: 12px; font-size: 16px; }
+  .hero-trust { display: flex; gap: 22px; margin-top: 22px; color: rgba(255, 255, 255, .8); font-size: 14px; }
+  .hero-trust span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-trust .ic { color: #7ee68f; }
 
-  /* Forms, account and small tools stay a comfortable reading width */
-  .tab-sell, .tab-me, .overlay.s-sell, .overlay.s-offers, .overlay.s-value, .overlay.s-calc,
-  .overlay.s-garages, .overlay.s-guide, .overlay.s-saved-search { max-width: 820px; }
-  .admin-overlay { max-width: var(--wide); }
+  /* ---------- tool cards ---------- */
+  .tool-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .tool-cards button {
+    display: grid; justify-items: start; gap: 6px; padding: 20px; text-align: left; border-radius: var(--r);
+    background: var(--sf); border: 1px solid var(--ln); transition: border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .tool-cards button .ic { color: var(--pri); background: var(--pri-soft); width: 42px; height: 42px; padding: 10px; border-radius: 12px; box-sizing: border-box; }
+  .tool-cards b { font-size: 16px; color: var(--ink); margin-top: 4px; }
+  .tool-cards span { font-size: 13.5px; color: var(--mut); line-height: 1.45; }
+  .tool-cards button:hover { border-color: var(--pri); transform: translateY(-2px); box-shadow: var(--shadow); }
 
-  /* Car grids */
-  .grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .card { transition: transform .15s ease, box-shadow .15s ease; cursor: pointer; }
-  .card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, .12); }
-  .card-img img { transition: transform .3s ease; }
-  .card:hover .card-img img { transform: scale(1.03); }
-  .card-title { font-size: 15px; }
+  /* ---------- filters + results ---------- */
+  .market-cols { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; align-items: start; scroll-margin-top: 90px; }
+  .filters-panel {
+    position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin;
+    background: var(--sf); border: 1px solid var(--ln); border-radius: var(--r); padding: 18px;
+  }
+  .fp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .fp-head h3 { margin: 0; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; }
+  .fp-head .count { background: var(--pri); color: #fff; font-size: 12px; border-radius: 10px; padding: 1px 8px; }
+  .fp-section { padding: 14px 0; border-top: 1px solid var(--ln); }
+  .fp-section h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
+  .fp-cats { display: grid; gap: 2px; }
+  .fp-cats button { text-align: left; padding: 7px 10px; border-radius: 8px; font-size: 14.5px; color: var(--ink); }
+  .fp-cats button:hover { background: var(--sf2); }
+  .fp-cats button.on { background: var(--pri-soft); color: var(--pri-dark); font-weight: 650; }
+  .fp-fields { display: grid; gap: 14px; }
+  .fp-fields .two { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fp-fields .seg { flex-wrap: wrap; }
+  .fp-fields .seg button { font-size: 13px; padding-inline: 8px; }
+  .fp-fields .field > span, .fp-fields label > span { font-size: 13px; }
+
+  .results { display: grid; gap: 18px; align-content: start; }
+  .results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .results-head h2 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .sort { display: inline-flex; align-items: center; gap: 8px; }
+  .sort select { width: auto; min-width: 190px; }
+  .load-more { justify-self: center; min-width: 240px; }
+
+  /* ---------- car cards ---------- */
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { border: 1px solid var(--ln); box-shadow: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, .12); border-color: transparent; }
+  .card-img { aspect-ratio: 4 / 3; }
+  .card-img img { transition: transform .35s ease; }
+  .card:hover .card-img img { transform: scale(1.04); }
+  .card-body { padding: 14px 16px 16px; gap: 4px; }
+  .card .price { font-size: 19px; }
+  .card-title { font-size: 15.5px; font-weight: 600; }
+  .card-meta { font-size: 13.5px; }
   .row[role="button"]:hover, .menu button:hover, .block[role="button"]:hover { background: var(--sf2); }
+  .strip-row { scrollbar-width: thin; }
 
-  /* A car's page: photos left (they stay in view), details right */
-  .page.detail { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); column-gap: 32px; align-items: start; }
-  .page.detail > * { grid-column: 2; }
-  .page.detail > .gallery { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 16px; margin: 0; }
-  .detail h1 { font-size: 26px; }
-  .cta { position: static; background: none; padding: 4px 0; }
+  /* ---------- a car's page ---------- */
+  .page.detail { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 32px; align-items: start; }
+  .page.detail > * { grid-column: 1; }
+  .page.detail > .buy-box { grid-column: 2; grid-row: 1 / span 80; position: sticky; top: 96px; }
+  .buy-box {
+    display: grid; gap: 14px; padding: 22px; border-radius: 20px; background: var(--sf);
+    border: 1px solid var(--ln); box-shadow: var(--shadow);
+  }
+  .buy-box .detail-head h1 { font-size: 24px; margin: 6px 0 2px; }
+  .buy-box .price.xl { font-size: 30px; }
+  .buy-box .cta { position: static; grid-template-columns: 1fr; background: none; padding: 0; }
+  .buy-box .cta .btn { height: 48px; font-size: 15.5px; }
+  .buy-box .minor-actions { border-top: 1px solid var(--ln); padding-top: 10px; }
+  .buy-box .seller { margin: 0; box-shadow: none; background: var(--sf2); }
+  .page.detail > .gallery { margin: 0; }
+  .detail .block { padding: 22px; }
+  .detail .block h2 { font-size: 18px; }
+  .detail .specs { grid-template-columns: repeat(3, 1fr); }
 
   .gallery { background: none; display: grid; gap: 10px; }
-  .gallery-main { border-radius: var(--r); overflow: hidden; background: var(--sf2); }
-  .gallery-track img { aspect-ratio: 4 / 3; }
+  .gallery-main { border-radius: 20px; overflow: hidden; background: var(--sf2); }
+  .gallery-track img { aspect-ratio: 16 / 10; }
   .gallery-arrow {
     display: grid; place-items: center; position: absolute; top: 50%; transform: translateY(-50%);
-    width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #222;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .2); opacity: 0; transition: opacity .15s;
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .94); color: #222;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .15s;
   }
   .gallery-main:hover .gallery-arrow, .gallery-arrow:focus-visible { opacity: 1; }
-  .gallery-arrow.prev { left: 12px; }
-  .gallery-arrow.next { right: 12px; }
-  .gallery-thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
-  .gallery-thumbs button { flex: none; width: 84px; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; border: 2px solid transparent; opacity: .7; padding: 0; }
+  .gallery-arrow.prev { left: 14px; }
+  .gallery-arrow.next { right: 14px; }
+  .gallery-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .gallery-thumbs button { flex: none; width: 96px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; border: 2px solid transparent; opacity: .65; padding: 0; }
   .gallery-thumbs button.on { border-color: var(--pri); opacity: 1; }
   .gallery-thumbs button:hover { opacity: 1; }
   .gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; }
 
-  /* Windows */
+  /* ---------- other pages: a readable column ---------- */
+  .tab-sell, .tab-me, .overlay.s-sell, .overlay.s-offers, .overlay.s-value, .overlay.s-calc,
+  .overlay.s-garages, .overlay.s-guide { max-width: 880px; }
+  .tab-saved .grid { grid-template-columns: repeat(4, 1fr); }
+  .admin-overlay { max-width: var(--wide); }
   .sheet { max-width: 560px; max-height: 86vh; }
   .sheet.wide { max-width: 820px; }
-  .tab-buy .login-card, .tab-rent .login-card { max-width: 560px; justify-self: center; width: 100%; }
-  /* Price, title and the buy/contact buttons sit at the top of the right column, next to the photos. */
-  .page.detail > .gallery, .page.detail > .detail-head, .page.detail > .cta, .page.detail > .minor-actions { order: -1; }
-}
+  .tab-sell .login-card, .tab-saved .login-card { max-width: 560px; justify-self: center; width: 100%; margin-top: 40px; }
 
-@media (min-width: 1360px) {
-  :root { --wide: 1320px; }
-  .grid { grid-template-columns: repeat(5, 1fr); }
-}
-
-/* Mouse users get pointer cursors; touch screens never see the hover effects above stick. */
-@media (hover: none) { .card:hover { transform: none; box-shadow: var(--card-shadow); } .gallery-arrow { opacity: 1; } }
-
-/* On computers the top bar and tabs stay visible while a car or tool is open. */
-@media (min-width: 1024px) {
+  /* Keep the header while a car or tool is open */
   .app.covered { display: block; min-height: 0; }
   .app.covered > main { display: none; }
-  .app.covered .tabbar button.on:not(:hover) { background: transparent; color: var(--mut); }
+
+  /* ---------- footer ---------- */
+  .site-footer { display: block; margin-top: 24px; background: #262626; color: rgba(255, 255, 255, .75); }
+  .site-footer-in { max-width: var(--wide); margin: 0 auto; padding: 48px var(--gutter) 32px; display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 32px; }
+  .site-footer .wordmark { color: #fff; }
+  .footer-brand p { margin: 12px 0 16px; max-width: 300px; font-size: 14px; line-height: 1.55; }
+  .footer-brand .install-card { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); color: #fff; max-width: 320px; }
+  .footer-brand .install-card .muted { color: rgba(255, 255, 255, .6); }
+  .footer-col { display: grid; align-content: start; gap: 8px; }
+  .footer-col h4 { margin: 0 0 4px; color: #fff; font-size: 14px; }
+  .footer-col button { text-align: left; padding: 0; font-size: 14px; color: rgba(255, 255, 255, .7); }
+  .footer-col button:hover { color: #fff; text-decoration: underline; }
+  .site-footer-base { max-width: var(--wide); margin: 0 auto; padding: 18px var(--gutter) 28px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 13px; color: rgba(255, 255, 255, .5); }
 }
+
+@media (min-width: 1440px) {
+  :root { --wide: 1360px; }
+  .grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (hover: none) { .card:hover, .tool-cards button:hover { transform: none; } .gallery-arrow { opacity: 1; } }
+/* Smaller computer screens (1024–1279 px): tighter header, no hero picture. */
+@media (min-width: 1024px) {
+  .topnav button { white-space: nowrap; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  :root { --gutter: 24px; }
+  .topbar { gap: 16px; }
+  .topnav button { padding: 0 10px; font-size: 14.5px; }
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 40px; }
+  .hero-art { display: none; }
+  .hero h1 { font-size: 36px; }
+  .hs-field { min-width: 140px; }
+  .market-cols { grid-template-columns: 244px minmax(0, 1fr); gap: 20px; }
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .tool-cards { grid-template-columns: repeat(2, 1fr); }
+  .page.detail { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; }
+}
+@media (min-width: 1280px) and (max-width: 1439px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1024px) { .wordmark-btn, .wordmark { flex: none; white-space: nowrap; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .topbar-actions .icon-btn[aria-label="Install the app"] { display: none; } .topbar-actions { gap: 4px; } .topnav { gap: 0; } }
