@@ -73,6 +73,25 @@ create table if not exists listings (
   approved_at timestamptz,
   sold_at timestamptz
 );
+-- Upgrading a database made with an earlier version of this file: add the newer columns.
+-- (Safe to run again: each line does nothing if the column already exists.)
+alter table listings add column if not exists kind text not null default 'sale';
+alter table listings add column if not exists rent_weekly bigint;
+alter table listings add column if not exists rent_monthly bigint;
+alter table listings add column if not exists rent_mode text;
+alter table listings add column if not exists driver_fee bigint;
+alter table listings add column if not exists delivery boolean not null default false;
+alter table listings add column if not exists delivery_fee bigint;
+alter table listings add column if not exists airport boolean not null default false;
+alter table listings add column if not exists min_days integer not null default 1;
+alter table listings add column if not exists deposit bigint;
+alter table listings add column if not exists rent_terms text not null default '';
+alter table listings add column if not exists battery_health integer check (battery_health is null or battery_health between 1 and 100);
+alter table listings add column if not exists range_km integer;
+alter table listings add column if not exists charging text;
+alter table listings add column if not exists battery_warranty text not null default '';
+alter table listings alter column price type bigint;
+
 create index if not exists listings_status_idx on listings (status, approved_at desc);
 create index if not exists listings_seller_idx on listings (seller_id);
 create index if not exists listings_brand_model_idx on listings (lower(brand), lower(model), year);
