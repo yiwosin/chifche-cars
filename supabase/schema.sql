@@ -95,22 +95,6 @@ create table if not exists offers (
 create index if not exists offers_seller_idx on offers (seller_id, created_at desc);
 create index if not exists offers_buyer_idx on offers (buyer_id, created_at desc);
 
-create table if not exists wanted (
-  id bigserial primary key,
-  user_id bigint not null references users(id) on delete cascade,
-  title text not null,
-  category text,
-  keywords text not null default '',
-  make text not null default '',
-  model text not null default '',
-  year_min integer,
-  year_max integer,
-  max_mileage integer,
-  max_price bigint,
-  area text not null default '',
-  status text not null default 'open',      -- open | closed
-  created_at timestamptz not null default now()
-);
 
 create table if not exists inspections (
   id bigserial primary key,
@@ -160,7 +144,6 @@ alter table listings enable row level security;
 alter table favs enable row level security;
 alter table reports enable row level security;
 alter table offers enable row level security;
-alter table wanted enable row level security;
 alter table inspections enable row level security;
 alter table price_guide enable row level security;
 alter table settings enable row level security;
@@ -179,7 +162,7 @@ create table if not exists bot_sessions (
 );
 alter table bot_sessions enable row level security;
 
--- Comments on listings (public questions and answers) and the community forum.
+-- Comments on listings (public questions and answers).
 create table if not exists comments (
   id bigserial primary key,
   listing_id bigint not null references listings(id) on delete cascade,
@@ -192,47 +175,10 @@ create table if not exists comments (
 create index if not exists comments_listing_idx on comments (listing_id, created_at);
 create index if not exists comments_user_idx on comments (user_id, created_at desc);
 
-create table if not exists forum_posts (
-  id bigserial primary key,
-  user_id bigint not null references users(id) on delete cascade,
-  topic text not null,
-  title text not null,
-  body text not null default '',
-  photos text[] not null default '{}',
-  listing_id bigint references listings(id) on delete set null, -- gear this post is about (optional)
-  pinned boolean not null default false,
-  locked boolean not null default false,                          -- no new replies
-  hidden boolean not null default false,
-  reply_count integer not null default 0,
-  like_count integer not null default 0,
-  bumped_at timestamptz not null default now(),                   -- last activity, for sorting
-  created_at timestamptz not null default now()
-);
-create index if not exists forum_posts_feed_idx on forum_posts (hidden, pinned desc, bumped_at desc);
-create index if not exists forum_posts_user_idx on forum_posts (user_id, created_at desc);
-
-create table if not exists forum_replies (
-  id bigserial primary key,
-  post_id bigint not null references forum_posts(id) on delete cascade,
-  user_id bigint not null references users(id) on delete cascade,
-  body text not null,
-  hidden boolean not null default false,
-  created_at timestamptz not null default now()
-);
-create index if not exists forum_replies_post_idx on forum_replies (post_id, created_at);
-create index if not exists forum_replies_user_idx on forum_replies (user_id, created_at desc);
-
-create table if not exists forum_likes (
-  post_id bigint not null references forum_posts(id) on delete cascade,
-  user_id bigint not null references users(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (post_id, user_id)
-);
-
--- Reports on comments, forum posts and replies (listing reports stay in "reports")
+-- Reports on listing comments (listing reports stay in "reports")
 create table if not exists flags (
   id bigserial primary key,
-  kind text not null,                 -- comment | post | reply
+  kind text not null,                 -- comment
   target_id bigint not null,
   reporter_id bigint not null references users(id) on delete cascade,
   reason text not null default '',
@@ -243,9 +189,6 @@ create table if not exists flags (
 create index if not exists flags_open_idx on flags (resolved, created_at desc);
 
 alter table comments enable row level security;
-alter table forum_posts enable row level security;
-alter table forum_replies enable row level security;
-alter table forum_likes enable row level security;
 alter table flags enable row level security;
 
 -- Signals for the personalised "For you" feed: views, long looks, saves, offers, comments, shares,

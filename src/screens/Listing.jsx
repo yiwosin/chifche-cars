@@ -179,9 +179,6 @@ export default function Listing({ id }) {
       {l.video_url && <Btn kind="ghost" icon="link" onClick={() => openLink(l.video_url)}>Watch the video</Btn>}
 
       <Comments l={l} />
-      {me.settings.forum_enabled !== false && ['approved', 'sold'].includes(l.status) && (
-        <Btn kind="ghost" icon="forum" onClick={() => nav.push({ s: 'newpost', listing: { id: l.id, title: l.title, price: l.price, photos: l.photos } })}>Ask the community about this car</Btn>
-      )}
 
       <section className="block seller" role="button" onClick={() => nav.push({ s: 'profile', id: l.seller.id })}>
         <Avatar name={l.seller.name} size={44} />

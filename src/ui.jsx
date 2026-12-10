@@ -34,7 +34,6 @@ const PATHS = {
   megaphone: 'M4 10v4h3l7 4V6L7 10zM17 9a3 3 0 0 1 0 6',
   book: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',
   chevron: 'M9 5l7 7-7 7',
-  forum: 'M3 4h12v8H8l-5 4zM9 15v1h7l5 4V8h-3',
   send: 'M4 12l16-8-6 16-2-6z',
   pin: 'M9 3h6l-1 6 3 3H7l3-3zM12 12v9',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',

@@ -7,7 +7,7 @@ const SECTIONS = [
   ['overview', 'Overview', 'chart'],
   ['listings', 'Listings', 'tag'],
   ['reports', 'Reports', 'flag'],
-  ['community', 'Community', 'forum'],
+  ['community', 'Comments', 'chat'],
   ['users', 'Users', 'user'],
   ['inspections', 'Inspections', 'wrench'],
   ['guide', 'Price guide', 'book'],
@@ -69,7 +69,6 @@ function Overview({ stats: s, go }) {
         <Stat label="Waiting for review" value={num(s.pending)} tone={s.pending ? 'hot' : ''} onClick={() => go('listings')} />
         <Stat label="Open reports" value={num(s.reports)} tone={s.reports ? 'hot' : ''} onClick={() => go('reports')} />
         <Stat label="Community reports" value={num(s.flags)} tone={s.flags ? 'hot' : ''} onClick={() => go('community')} />
-        <Stat label="Forum posts, 7 days" value={num(s.forum_posts_7d)} onClick={() => go('community')} />
         <Stat label="Inspection requests" value={num(s.inspections)} tone={s.inspections ? 'hot' : ''} onClick={() => go('inspections')} />
         <Stat label="Live listings" value={num(s.live)} />
         <Stat label="Sold, last 30 days" value={num(s.sales_30d)} />
@@ -466,14 +465,14 @@ function Settings() {
   const [busy, setBusy] = useState(false);
   const [links, setLinks] = useState(null);
   const [saved, setSaved] = useState(null);
-  const loadSettings = () => api('admin/settings').then(({ _links, ...r }) => { setLinks(_links); setSaved(r); setS({ ...r, categories: r.categories.join('\n'), makes: (r.makes || []).join('\n'), plate_regions: (r.plate_regions || []).join('\n'), forum_topics: (r.forum_topics || []).join('\n') }); }).catch((e) => toast(errText(e)));
+  const loadSettings = () => api('admin/settings').then(({ _links, ...r }) => { setLinks(_links); setSaved(r); setS({ ...r, categories: r.categories.join('\n'), makes: (r.makes || []).join('\n'), plate_regions: (r.plate_regions || []).join('\n') }); }).catch((e) => toast(errText(e)));
   useEffect(() => { loadSettings(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <Loader />;
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value });
   const save = async () => {
     setBusy(true);
     const linkChanged = saved && saved.channel_link !== s.channel_link;
-    if (await doAct('admin/settings', { ...s, categories: s.categories.split('\n'), makes: s.makes.split('\n'), plate_regions: s.plate_regions.split('\n'), forum_topics: s.forum_topics.split('\n') }, linkChanged ? null : 'Settings saved.')) {
+    if (await doAct('admin/settings', { ...s, categories: s.categories.split('\n'), makes: s.makes.split('\n'), plate_regions: s.plate_regions.split('\n') }, linkChanged ? null : 'Settings saved.')) {
       reloadMe();
       if (linkChanged) {
         try { const r = await api('admin/channel/relink', { method: 'POST' }); toast(`Settings saved. ${r.fixed} channel posts now use: ${r.link_example}`); }
@@ -514,11 +513,9 @@ function Settings() {
         </div>
       </section>
       <section className="block">
-        <h2>Community</h2>
+        <h2>Feed and comments</h2>
         <Toggle label="Personalised “For you” feed" hint="Ranks the Market for each person from what they view, save, offer on and search, and shows Recently viewed and Because you viewed. Off: newest first." checked={s.personalized_feed} onChange={(v) => setS({ ...s, personalized_feed: v })} />
         <Toggle label="Comments on listings" hint="Buyers ask questions under a listing and everyone sees the seller’s answers." checked={s.comments_enabled} onChange={(v) => setS({ ...s, comments_enabled: v })} />
-        <Toggle label="Forum" hint="The Forum tab, where members post questions, setups and recommendations." checked={s.forum_enabled} onChange={(v) => setS({ ...s, forum_enabled: v })} />
-        <Field label="Forum topics" hint="One per line. Renaming a topic doesn’t move existing posts."><textarea rows={8} value={s.forum_topics} onChange={set('forum_topics')} /></Field>
       </section>
       <section className="block">
         <h2>Channel posts</h2>
@@ -605,10 +602,10 @@ function Settings() {
 
 // ---------- broadcast ----------
 const BUTTON_ACTIONS = [
-  ['app', 'Open the app'], ['market', 'Open the Market'], ['sell', 'Open Sell'], ['wanted', 'Open Wanted'], ['forum', 'Open the Forum'],
+  ['app', 'Open the app'], ['market', 'Open the Market'], ['sell', 'Open Sell'],
   ['offers', 'Open Offers'], ['listing', 'Open a listing'], ['url', 'Open a web link'],
 ];
-const BUTTON_PRESETS = { app: '🚗 Open Chifche Cars', market: '🛒 Browse cars', sell: '➕ Sell your car', wanted: '🔔 Post what you need', offers: '💬 See my offers', listing: '👀 View listing', url: '🔗 Learn more', forum: '💬 Join the conversation' };
+const BUTTON_PRESETS = { app: '🚗 Open Chifche Cars', market: '🛒 Browse cars', sell: '➕ Sell your car', offers: '💬 See my offers', listing: '👀 View listing', url: '🔗 Learn more' };
 
 function Broadcast() {
   const [text, setText] = useState('');
@@ -728,62 +725,52 @@ function previewHtml(t) {
 }
 
 // ---------- log ----------
-// ---------- community: comments and forum ----------
-const KIND_LABEL = { comment: 'Listing comment', post: 'Forum post', reply: 'Forum reply' };
+// ---------- comments moderation ----------
 function Community({ onChange }) {
   const { nav } = useApp();
   const [view, setView] = useState('flags');
   const [resolved, setResolved] = useState('0');
   const [items, load] = useLoad(() => api(`admin/community?${qs({ view, resolved })}`), [view, resolved]);
   const after = async () => { await load(); onChange(); };
-  const act = (kind, id, action, msg) => doAct(`admin/community/${kind}/${id}`, { action }, msg, after);
-  const del = async (kind, id) => {
-    if (!(await confirmBox('Delete this for good?'))) return;
-    const path = kind === 'comment' ? `comments/${id}` : kind === 'post' ? `forum/${id}` : `forum/replies/${id}`;
-    try { await api(path, { method: 'DELETE' }); toast('Deleted.'); await after(); } catch (e) { toast(errText(e)); }
-  };
-  const open = (kind, t) => {
-    if (kind === 'comment') nav.push({ s: 'listing', id: t.listing_id || t.listing?.id });
-    else nav.push({ s: 'post', id: kind === 'post' ? t.id : t.post_id || t.post?.id });
+  const act = (id, action, msg) => doAct(`admin/community/comment/${id}`, { action }, msg, after);
+  const del = async (id) => {
+    if (!(await confirmBox('Delete this comment for good?'))) return;
+    try { await api(`comments/${id}`, { method: 'DELETE' }); toast('Deleted.'); await after(); } catch (e) { toast(errText(e)); }
   };
   const who = (u) => (u ? `${u.name || 'Member'}${u.username ? ` (@${u.username})` : ''}` : 'Deleted user');
-  const tools = (kind, t, extra) => (
+  const tools = (t, extra) => (
     <div className="offer-actions">
-      <Btn size="sm" kind="ghost" icon="eye" onClick={() => open(kind, t)}>Open</Btn>
-      <Btn size="sm" kind="ghost" onClick={() => act(kind, t.id, t.hidden ? 'unhide' : 'hide', t.hidden ? 'Visible again.' : 'Hidden.')}>{t.hidden ? 'Unhide' : 'Hide'}</Btn>
-      {kind === 'post' && <Btn size="sm" kind="ghost" icon="pin" onClick={() => act('post', t.id, 'pin', t.pinned ? 'Unpinned.' : 'Pinned.')}>{t.pinned ? 'Unpin' : 'Pin'}</Btn>}
-      {kind === 'post' && <Btn size="sm" kind="ghost" icon="lock" onClick={() => act('post', t.id, 'lock', t.locked ? 'Unlocked.' : 'Locked.')}>{t.locked ? 'Unlock' : 'Lock'}</Btn>}
-      <Btn size="sm" kind="danger" icon="trash" onClick={() => del(kind, t.id)}>Delete</Btn>
+      <Btn size="sm" kind="ghost" icon="eye" onClick={() => nav.push({ s: 'listing', id: t.listing_id || t.listing?.id })}>Open</Btn>
+      <Btn size="sm" kind="ghost" onClick={() => act(t.id, t.hidden ? 'unhide' : 'hide', t.hidden ? 'Visible again.' : 'Hidden.')}>{t.hidden ? 'Unhide' : 'Hide'}</Btn>
+      <Btn size="sm" kind="danger" icon="trash" onClick={() => del(t.id)}>Delete</Btn>
       {extra}
     </div>
   );
-  const kindOf = { comments: 'comment', posts: 'post', replies: 'reply' }[view];
   return (
     <>
-      <Seg value={view} onChange={setView} options={[['flags', 'Reports'], ['comments', 'Comments'], ['posts', 'Forum posts'], ['replies', 'Replies']]} />
+      <Seg value={view} onChange={setView} options={[['flags', 'Reports'], ['comments', 'All comments']]} />
       {view === 'flags' && <Chips value={resolved} all={null} onChange={(v) => setResolved(v || '0')} options={[['0', 'Open'], ['1', 'Resolved']]} />}
-      {!items ? <Loader /> : items.length === 0 ? <Empty icon="forum" title={view === 'flags' ? 'No reports' : 'Nothing here yet'} /> : (
+      {!items ? <Loader /> : items.length === 0 ? <Empty icon="chat" title={view === 'flags' ? 'No reports' : 'No comments yet'} /> : (
         <div className="list">
           {view === 'flags' ? items.map((f) => (
             <div key={f.id} className="admin-item">
-              <Row title={`${KIND_LABEL[f.kind]}${f.target ? ` by ${who(f.target.user)}` : ' (deleted)'}`}
+              <Row title={`Comment${f.target ? ` by ${who(f.target.user)}` : ' (deleted)'}`}
                 sub={`Reported by ${who(f.reporter)} · ${ago(f.created_at)}${f.reason ? ` · “${f.reason}”` : ''}`}
                 right={f.target?.hidden && <Badge tone="bad">Hidden</Badge>}>
-                {f.target && <div className="quote">{f.target.title ? <b>{f.target.title}. </b> : null}{String(f.target.body || '').slice(0, 280)}</div>}
+                {f.target && <div className="quote">{String(f.target.body || '').slice(0, 280)}</div>}
               </Row>
               {(() => {
                 const done = !f.resolved && <Btn size="sm" kind="ghost" icon="check" onClick={() => doAct(`admin/flags/${f.id}/resolve`, {}, null, after)}>Mark resolved</Btn>;
-                return f.target ? tools(f.kind, f.target, done) : done && <div className="offer-actions">{done}</div>;
+                return f.target ? tools(f.target, done) : done && <div className="offer-actions">{done}</div>;
               })()}
             </div>
           )) : items.map((t) => (
             <div key={t.id} className="admin-item">
-              <Row title={t.title || (t.listing ? `On “${t.listing.title}”` : t.post ? `On “${t.post.title}”` : '')}
-                sub={`${who(t.user)} · ${ago(t.created_at)}${t.topic ? ` · ${t.topic}` : ''}${t.reply_count !== undefined ? ` · ${t.reply_count} replies` : ''}`}
-                right={<span>{t.pinned && <Badge tone="brass">Pinned</Badge>} {t.locked && <Badge>Locked</Badge>} {t.hidden && <Badge tone="bad">Hidden</Badge>}</span>}>
+              <Row title={t.listing ? `On “${t.listing.title}”` : 'Comment'} sub={`${who(t.user)} · ${ago(t.created_at)}`}
+                right={t.hidden && <Badge tone="bad">Hidden</Badge>}>
                 <div className="quote">{String(t.body || '').slice(0, 280)}</div>
               </Row>
-              {tools(kindOf, t)}
+              {tools(t)}
             </div>
           ))}
         </div>

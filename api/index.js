@@ -37,16 +37,14 @@ const DEFAULTS = {
   channel_join_url: '',
   join_message: 'Join the Chifche Cars channel to keep using the marketplace. New cars, price drops and hot deals are posted there first.',
   comments_enabled: true,
-  forum_enabled: true,
   personalized_feed: true,
-  forum_topics: ['Buying advice', 'Maintenance & repairs', 'Mechanics & garages', 'Imports & customs', 'Fuel & running costs', 'Electric cars', 'Off topic'],
 };
 const SETTING_TYPES = {
   categories: 'list', makes: 'list', plate_regions: 'list', rules: 'text', announcement: 'text', channel_enabled: 'bool', auto_approve_verified: 'bool',
   min_photos: 'int', max_photos: 'int', daily_limit: 'int', inspection_info: 'text', support_username: 'text',
   watermark: 'bool', watermark_position: 'text', watermark_size: 'int', channel_link: 'text',
   require_phone: 'bool', require_channel: 'bool', channel_join_url: 'text', join_message: 'text', post_style: 'text', bot_mode: 'text', post_templates: 'json',
-  comments_enabled: 'bool', forum_enabled: 'bool', forum_topics: 'list', personalized_feed: 'bool',
+  comments_enabled: 'bool', personalized_feed: 'bool',
 };
 const WM_POSITIONS = ['bottom-right', 'bottom-left', 'center'];
 
@@ -199,8 +197,8 @@ async function saveContact(me, body) {
 }
 
 // ---------- broadcasts ----------
-// Buttons either open the Mini App at a place (home, market, sell, wanted, offers, a listing) or a web link.
-const BROADCAST_TARGETS = { app: '', market: 'M', sell: 'S', wanted: 'W', offers: 'O', forum: 'F' };
+// Buttons either open the Mini App at a place (home, market, sell, offers, a listing) or a web link.
+const BROADCAST_TARGETS = { app: '', market: 'M', sell: 'S', offers: 'O' };
 function broadcastMessage(B) {
   const text = String(B.text || '').trim();
   const photo = B.photo ? String(B.photo) : null;
@@ -366,43 +364,11 @@ async function unpublish(l) {
 }
 
 // ---------- alerts ----------
-const STOP = new Set(['looking', 'for', 'want', 'wanted', 'need', 'needed', 'a', 'an', 'the', 'used', 'good', 'any', 'buy', 'to', 'and', 'or', 'in', 'with']);
-const tokens = (s) => String(s || '').toLowerCase().split(/[^a-z0-9ሀ-፿]+/).filter((t) => t.length >= 2 && !STOP.has(t));
-
-// A wanted request matches when every detail the buyer gave fits: category, make, model, years, mileage, price
-// and (if they only wrote words) most of their keywords.
-function wantedMatches(w, l) {
-  if (w.category && w.category !== l.category) return false;
-  if (w.max_price && l.price > w.max_price) return false;
-  const lc = (x) => String(x || '').toLowerCase().trim();
-  if (w.make && lc(w.make) !== lc(l.brand)) return false;
-  if (w.model && !lc(l.model).includes(lc(w.model)) && !lc(l.title).includes(lc(w.model))) return false;
-  if (w.year_min && (!l.year || l.year < w.year_min)) return false;
-  if (w.year_max && (!l.year || l.year > w.year_max)) return false;
-  if (w.max_mileage && (l.mileage === null || l.mileage === undefined || l.mileage > w.max_mileage)) return false;
-  const t = tokens(w.keywords || (w.make ? '' : w.title));
-  if (!t.length) return !!(w.category || w.make || w.model);
-  const hay = `${l.title} ${l.brand} ${l.model} ${l.year || ''} ${l.body_type || ''} ${l.fuel || ''} ${l.transmission || ''}`.toLowerCase();
-  // Every keyword must match; with three or more, one may miss ("toyota vitz white" still finds a silver Vitz).
-  return t.filter((x) => hay.includes(x)).length >= Math.max(1, t.length - (t.length >= 3 ? 1 : 0));
-}
-
-async function wantedAlerts(l) {
-  const ws = await run(sb.from('wanted').select('*').eq('status', 'open').neq('user_id', l.seller_id).limit(2000));
-  const seen = new Set();
-  for (const w of ws.filter((x) => wantedMatches(x, l))) {
-    if (seen.has(w.user_id)) continue;
-    seen.add(w.user_id);
-    const specs = specLine(l);
-    await notify(w.user_id, `🔔 Match for your request “${esc(w.title)}”\n<b>${esc(headline(l))}</b> · ${birr(l.price)}${specs ? `\n⚙️ ${esc(specs)}` : ''}${place(l) ? `\n📍 ${esc(place(l))}` : ''}`, `L${l.id}`);
-  }
-}
 
 async function approve(l, me, s) {
   const [row] = await run(sb.from('listings').update({ status: 'approved', reject_reason: null, approved_at: l.approved_at || now(), updated_at: now() }).eq('id', l.id).select());
   await publish(row, s);
   await notify(row.seller_id, `✅ Your listing “${esc(row.title)}” is live.`, `L${row.id}`);
-  await wantedAlerts(row);
   if (me) await logAction(me, 'approve_listing', row.id, row.title);
   return row;
 }
@@ -582,6 +548,10 @@ async function guideFor({ brand, model, category, year, mileage }) {
   return { entries, sold, band, category: category || null };
 }
 
+// Search words used to filter price-guide groups.
+const STOP = new Set(['for', 'a', 'an', 'the', 'used', 'good', 'any', 'to', 'and', 'or', 'in', 'with']);
+const tokens = (s) => String(s || '').toLowerCase().split(/[^a-z0-9ሀ-፿]+/).filter((t) => t.length >= 2 && !STOP.has(t));
+
 // Real sales grouped by make + model + 5-year band, each with a breakdown by mileage band.
 async function soldGroups(q, cat) {
   let qb = sb.from('listings').select('brand,model,year,mileage,category,sold_price,price').eq('status', 'sold').neq('brand', '').neq('model', '').gte('sold_at', ago(730)).limit(3000);
@@ -609,12 +579,10 @@ async function soldGroups(q, cat) {
     .slice(0, 150);
 }
 
-// ---------- community (comments and forum) ----------
+// ---------- listing comments ----------
 const USEL = (fk) => `user:users!${fk}(id,name,username,verified,is_admin)`;
 const CSEL = `*, ${USEL('comments_user_id_fkey')}`;
-const FSEL = `*, ${USEL('forum_posts_user_id_fkey')}`;
-const RSEL = `*, ${USEL('forum_replies_user_id_fkey')}`;
-const FLAG_TABLES = { comment: 'comments', post: 'forum_posts', reply: 'forum_replies' };
+const FLAG_TABLES = { comment: 'comments' };
 function textBody(v, max) {
   const t = String(v ?? '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (t.length < 2) fail(400, 'invalid_body');
@@ -626,11 +594,6 @@ async function slowDown(table, me, limit, days) {
   const n = await cnt(sb.from(table).select('id', { count: 'exact', head: true }).eq('user_id', me.id).gte('created_at', ago(days)));
   if (n >= limit) fail(429, 'slow_down');
 }
-async function syncReplies(postId, bump) {
-  const reply_count = await cnt(sb.from('forum_replies').select('id', { count: 'exact', head: true }).eq('post_id', postId).eq('hidden', false));
-  await run(sb.from('forum_posts').update({ reply_count, ...(bump && { bumped_at: now() }) }).eq('id', postId));
-}
-
 // ---------- personalisation ("For you", similar cars) ----------
 // Logs a signal about what this person is interested in. Never blocks or breaks the request.
 async function track(me, kind, listingId, q) {
@@ -678,7 +641,7 @@ async function route(req, seg, me) {
     return {
       user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at },
       settings: { categories: s.categories, makes: s.makes, plate_regions: s.plate_regions, rules: s.rules, announcement: s.announcement, min_photos: s.min_photos, max_photos: s.max_photos, inspection_info: s.inspection_info, support_username: s.support_username,
-        comments_enabled: s.comments_enabled, forum_enabled: s.forum_enabled, forum_topics: s.forum_topics },
+        comments_enabled: s.comments_enabled },
       bot: botName, offers_waiting: pending + countered,
     };
   }
@@ -986,40 +949,6 @@ async function route(req, seg, me) {
     return { ok: true };
   }
 
-  // ----- wanted -----
-  if (is('GET', 'wanted')) {
-    let q = sb.from('wanted').select('*, user:users(id,name,username,verified)').order('created_at', { ascending: false }).limit(100);
-    if (Q.mine) q = q.eq('user_id', me.id).neq('status', 'deleted');
-    else q = q.eq('status', 'open');
-    if (Q.cat) q = q.eq('category', Q.cat);
-    return run(q);
-  }
-  if (is('POST', 'wanted')) {
-    const s = await settings();
-    const title = String(B.title || '').trim().slice(0, 80);
-    if (title.length < 3) fail(400, 'invalid_title');
-    if (B.category && !s.categories.includes(B.category)) fail(400, 'invalid_category');
-    const open = await cnt(sb.from('wanted').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('status', 'open'));
-    if (open >= 5) fail(400, 'wanted_limit');
-    const int = (v) => { const x = parseInt(String(v ?? '').replace(/[^\d]/g, ''), 10); return x > 0 ? x : null; };
-    const yMin = int(B.year_min), yMax = int(B.year_max);
-    if ((yMin && (yMin < 1950 || yMin > 2100)) || (yMax && (yMax < 1950 || yMax > 2100)) || (yMin && yMax && yMin > yMax)) fail(400, 'invalid_year');
-    await run(sb.from('wanted').insert({
-      user_id: me.id, title, category: B.category || null, keywords: String(B.keywords || '').slice(0, 80),
-      make: String(B.make || '').trim().slice(0, 40), model: String(B.model || '').trim().slice(0, 60),
-      year_min: yMin, year_max: yMax, max_mileage: int(B.max_mileage),
-      max_price: int(B.max_price), area: String(B.area || '').slice(0, 60),
-    }));
-    return { ok: true };
-  }
-  if ((p = is('DELETE', 'wanted/:id'))) {
-    const w = await run(sb.from('wanted').select('*').eq('id', p.id).maybeSingle());
-    if (!w || (w.user_id !== me.id && !me.is_admin)) fail(404, 'not_found');
-    await run(sb.from('wanted').update({ status: 'closed' }).eq('id', w.id));
-    if (w.user_id !== me.id) await logAction(me, 'close_wanted', w.id, w.title);
-    return { ok: true };
-  }
-
   // ----- profiles -----
   if ((p = is('GET', 'users/:id'))) {
     const u = await run(sb.from('users').select('id,name,username,verified,created_at,banned').eq('id', p.id).maybeSingle());
@@ -1036,7 +965,7 @@ async function route(req, seg, me) {
   if (is('GET', 'admin/stats')) {
     const c = (q) => cnt(q);
     const L = () => sb.from('listings').select('id', { count: 'exact', head: true });
-    const [pending, live, sold, rejected, reports, inspections, users, newUsers, newListings, offers7, sales, cats, top, flags, posts7] = await Promise.all([
+    const [pending, live, sold, rejected, reports, inspections, users, newUsers, newListings, offers7, sales, cats, top, flags] = await Promise.all([
       c(L().eq('status', 'pending')), c(L().eq('status', 'approved')), c(L().eq('status', 'sold')), c(L().eq('status', 'rejected')),
       c(sb.from('reports').select('id', { count: 'exact', head: true }).eq('resolved', false)),
       c(sb.from('inspections').select('id', { count: 'exact', head: true }).eq('status', 'requested')),
@@ -1048,12 +977,11 @@ async function route(req, seg, me) {
       run(sb.from('listings').select('category').eq('status', 'approved').limit(5000)),
       run(sb.from('listings').select('id,title,views,price,brand').eq('status', 'approved').order('views', { ascending: false }).limit(5)),
       c(sb.from('flags').select('id', { count: 'exact', head: true }).eq('resolved', false)),
-      c(sb.from('forum_posts').select('id', { count: 'exact', head: true }).gte('created_at', ago(7))),
     ]);
     const byCat = {};
     cats.forEach((r) => { byCat[r.category] = (byCat[r.category] || 0) + 1; });
     return {
-      pending, live, sold, rejected, reports, inspections, flags, forum_posts_7d: posts7, users, new_users: newUsers, new_listings: newListings, offers_7d: offers7,
+      pending, live, sold, rejected, reports, inspections, flags, users, new_users: newUsers, new_listings: newListings, offers_7d: offers7,
       sales_30d: sales.length, sales_value_30d: sales.reduce((a, r) => a + (r.sold_price || r.price), 0),
       by_category: Object.entries(byCat).sort((a, b) => b[1] - a[1]), top_viewed: top,
     };
@@ -1183,7 +1111,6 @@ async function route(req, seg, me) {
     if (patch.banned) {
       const live = await run(sb.from('listings').select('*').eq('seller_id', u.id).in('status', ['pending', 'approved']));
       for (const l of live) { await run(sb.from('listings').update({ status: 'removed' }).eq('id', l.id)); await unpublish(l); }
-      await run(sb.from('wanted').update({ status: 'closed' }).eq('user_id', u.id).eq('status', 'open'));
     }
     if (patch.verified && !u.verified) await notify(u.id, '✅ You are now a verified seller on Chifche Cars. Your listings show the Verified seller badge.');
     await logAction(me, 'update_user', u.id, `${u.name}: ${JSON.stringify(patch)}`);
@@ -1256,7 +1183,7 @@ async function route(req, seg, me) {
       else if (k === 'post_style') { val = String(v); if (!['fun', 'simple'].includes(val)) fail(400, 'invalid_post_style'); }
       else if (k === 'channel_link') { val = String(v); if (!['bot', 'app'].includes(val)) fail(400, 'invalid_channel_link'); }
       else if (t === 'text') val = String(v ?? '').slice(0, 2000);
-      else { val = (Array.isArray(v) ? v : String(v).split('\n')).map((x) => String(x).trim().slice(0, 40)).filter(Boolean); if (!val.length) fail(400, k === 'forum_topics' ? 'invalid_topics' : k === 'categories' ? 'invalid_categories' : `invalid_${k}`); val = [...new Set(val)]; }
+      else { val = (Array.isArray(v) ? v : String(v).split('\n')).map((x) => String(x).trim().slice(0, 40)).filter(Boolean); if (!val.length) fail(400, k === 'categories' ? 'invalid_categories' : `invalid_${k}`); val = [...new Set(val)]; }
       rows.push({ key: k, value: val });
     }
     const merged = { ...(await settings()), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
@@ -1374,96 +1301,7 @@ async function route(req, seg, me) {
     return { ok: true };
   }
 
-  // ----- forum -----
-  if (is('GET', 'forum')) {
-    const page = Math.max(0, parseInt(Q.page || '0', 10));
-    let q = sb.from('forum_posts').select(FSEL);
-    if (!me.is_admin || !Q.all) q = q.eq('hidden', false);
-    if (Q.topic) q = q.eq('topic', String(Q.topic));
-    if (Q.mine) q = q.eq('user_id', me.id);
-    if (Q.listing) q = q.eq('listing_id', parseInt(Q.listing, 10) || 0);
-    const t = clean(Q.q);
-    if (t) q = q.or(`title.ilike.%${t}%,body.ilike.%${t}%`);
-    q = Q.sort === 'top' ? q.order('like_count', { ascending: false }).order('bumped_at', { ascending: false })
-      : q.order('pinned', { ascending: false }).order('bumped_at', { ascending: false });
-    const rows = await run(q.range(page * 20, page * 20 + 19));
-    const liked = rows.length ? await run(sb.from('forum_likes').select('post_id').eq('user_id', me.id).in('post_id', rows.map((r) => r.id))) : [];
-    const ls = new Set(liked.map((x) => x.post_id));
-    return { items: rows.map((r) => ({ ...r, liked: ls.has(r.id), body: r.body.slice(0, 220) })), more: rows.length === 20 };
-  }
-  if (is('POST', 'forum')) {
-    const s = await settings();
-    if (!s.forum_enabled) fail(400, 'forum_off');
-    const topic = String(B.topic || '');
-    if (!s.forum_topics.includes(topic)) fail(400, 'invalid_topic');
-    const title = String(B.title || '').trim().slice(0, 120);
-    if (title.length < 5) fail(400, 'invalid_post_title');
-    const body = String(B.body || '').trim().slice(0, 4000);
-    const base = `${photoBase()}${me.id}/`;
-    const photos = (Array.isArray(B.photos) ? B.photos : []).filter((u) => typeof u === 'string' && u.startsWith(base)).slice(0, 4);
-    let listing_id = null;
-    if (B.listing_id) {
-      const l = await run(sb.from('listings').select('id,status').eq('id', B.listing_id).maybeSingle());
-      if (l && ['approved', 'sold'].includes(l.status)) listing_id = l.id;
-    }
-    await slowDown('forum_posts', me, 5, 1);
-    const [row] = await run(sb.from('forum_posts').insert({ user_id: me.id, topic, title, body, photos, listing_id }).select());
-    return row;
-  }
-  if ((p = is('GET', 'forum/:id'))) {
-    const post = await run(sb.from('forum_posts').select(`${FSEL}, listing:listings(id,title,price,photos,status,negotiable)`).eq('id', p.id).maybeSingle());
-    if (!post || (post.hidden && !me.is_admin && post.user_id !== me.id)) fail(404, 'not_found');
-    let rq = sb.from('forum_replies').select(RSEL).eq('post_id', post.id).order('created_at', { ascending: true }).limit(500);
-    if (!me.is_admin) rq = rq.eq('hidden', false);
-    const [replies, liked] = await Promise.all([run(rq), run(sb.from('forum_likes').select('post_id').eq('post_id', post.id).eq('user_id', me.id))]);
-    return {
-      ...post, liked: liked.length > 0, mine: post.user_id === me.id, can_delete: post.user_id === me.id || me.is_admin,
-      share_url: deepLink(`F${post.id}`),
-      replies: replies.map((r) => ({ ...r, mine: r.user_id === me.id, is_op: r.user_id === post.user_id, can_delete: r.user_id === me.id || me.is_admin })),
-    };
-  }
-  if ((p = is('DELETE', 'forum/:id'))) {
-    const post = await run(sb.from('forum_posts').select('id,user_id,title').eq('id', p.id).maybeSingle());
-    if (!post) fail(404, 'not_found');
-    if (post.user_id !== me.id && !me.is_admin) fail(403, 'forbidden');
-    await run(sb.from('forum_posts').delete().eq('id', post.id));
-    if (post.user_id !== me.id) await logAction(me, 'delete_forum_post', post.id, post.title);
-    return { ok: true };
-  }
-  if ((p = is('POST', 'forum/:id/replies'))) {
-    const s = await settings();
-    if (!s.forum_enabled) fail(400, 'forum_off');
-    const post = await run(sb.from('forum_posts').select('id,user_id,title,locked,hidden').eq('id', p.id).maybeSingle());
-    if (!post || post.hidden) fail(404, 'not_found');
-    if (post.locked && !me.is_admin) fail(400, 'locked');
-    const body = textBody(B.body, 2000);
-    await slowDown('forum_replies', me, 20, 1 / 24);
-    const [row] = await run(sb.from('forum_replies').insert({ post_id: post.id, user_id: me.id, body }).select());
-    await syncReplies(post.id, true);
-    if (post.user_id !== me.id) await notify(post.user_id, `💬 ${esc(me.name || 'Someone')} replied to your post <b>${esc(post.title)}</b>:\n“${esc(body.slice(0, 300))}”`, `F${post.id}`);
-    return row;
-  }
-  if ((p = is('DELETE', 'forum/replies/:id'))) {
-    const r = await run(sb.from('forum_replies').select('*').eq('id', p.id).maybeSingle());
-    if (!r) fail(404, 'not_found');
-    if (r.user_id !== me.id && !me.is_admin) fail(403, 'forbidden');
-    await run(sb.from('forum_replies').delete().eq('id', r.id));
-    await syncReplies(r.post_id);
-    if (r.user_id !== me.id) await logAction(me, 'delete_forum_reply', r.id, r.body);
-    return { ok: true };
-  }
-  if ((p = is('POST', 'forum/:id/like'))) {
-    const post = await run(sb.from('forum_posts').select('id').eq('id', p.id).eq('hidden', false).maybeSingle());
-    if (!post) fail(404, 'not_found');
-    const had = await run(sb.from('forum_likes').select('post_id').eq('post_id', post.id).eq('user_id', me.id));
-    if (had.length) await run(sb.from('forum_likes').delete().eq('post_id', post.id).eq('user_id', me.id));
-    else await run(sb.from('forum_likes').insert({ post_id: post.id, user_id: me.id }));
-    const like_count = await cnt(sb.from('forum_likes').select('post_id', { count: 'exact', head: true }).eq('post_id', post.id));
-    await run(sb.from('forum_posts').update({ like_count }).eq('id', post.id));
-    return { liked: !had.length, like_count };
-  }
-
-  // ----- reports on comments, posts and replies -----
+  // ----- reports on comments -----
   if ((p = is('POST', 'flag/:kind/:id'))) {
     const table = FLAG_TABLES[p.kind];
     if (!table) fail(400, 'kind');
@@ -1472,7 +1310,7 @@ async function route(req, seg, me) {
     if (t.user_id === me.id) fail(400, 'own_content');
     const { error } = await sb.from('flags').insert({ kind: p.kind, target_id: t.id, reporter_id: me.id, reason: String(B.reason || '').slice(0, 300) });
     if (error && error.code !== '23505') throw error;
-    if (!error) await notifyAdmins(`🚩 New report on a ${p.kind === 'comment' ? 'listing comment' : p.kind === 'post' ? 'forum post' : 'forum reply'}${B.reason ? `: ${esc(String(B.reason).slice(0, 100))}` : ''}`, 'A');
+    if (!error) await notifyAdmins(`🚩 New report on a listing comment${B.reason ? `: ${esc(String(B.reason).slice(0, 100))}` : ''}`, 'A');
     return { ok: true };
   }
 
@@ -1485,14 +1323,12 @@ async function route(req, seg, me) {
       flags.forEach((f) => { (byKind[f.kind] ||= new Set()).add(f.target_id); });
       const targets = {};
       await Promise.all(Object.entries(byKind).map(async ([k, ids]) => {
-        const rows = await run(sb.from(FLAG_TABLES[k]).select(`id,body,hidden,user_id,user:users!${FLAG_TABLES[k]}_user_id_fkey(id,name,username)${k === 'post' ? ',title,pinned,locked' : k === 'comment' ? ',listing_id' : ',post_id'}`).in('id', [...ids]));
+        const rows = await run(sb.from(FLAG_TABLES[k]).select(`id,body,hidden,user_id,listing_id,user:users!${FLAG_TABLES[k]}_user_id_fkey(id,name,username)`).in('id', [...ids]));
         rows.forEach((r) => { targets[`${k}:${r.id}`] = r; });
       }));
       return flags.map((f) => ({ ...f, target: targets[`${f.kind}:${f.target_id}`] || null }));
     }
     if (view === 'comments') return run(sb.from('comments').select(`${CSEL}, listing:listings(id,title)`).order('created_at', { ascending: false }).limit(150));
-    if (view === 'posts') return run(sb.from('forum_posts').select(FSEL).order('created_at', { ascending: false }).limit(150));
-    if (view === 'replies') return run(sb.from('forum_replies').select(`${RSEL}, post:forum_posts(id,title)`).order('created_at', { ascending: false }).limit(150));
     fail(400, 'view');
   }
   if ((p = is('POST', 'admin/community/:kind/:id'))) {
@@ -1503,9 +1339,6 @@ async function route(req, seg, me) {
     const a = B.action;
     if (a === 'hide' || a === 'unhide') {
       await run(sb.from(table).update({ hidden: a === 'hide' }).eq('id', row.id));
-      if (p.kind === 'reply') await syncReplies(row.post_id);
-    } else if ((a === 'pin' || a === 'lock') && p.kind === 'post') {
-      await run(sb.from(table).update(a === 'pin' ? { pinned: !row.pinned } : { locked: !row.locked }).eq('id', row.id));
     } else fail(400, 'action');
     if (a === 'hide') await run(sb.from('flags').update({ resolved: true }).eq('kind', p.kind).eq('target_id', row.id));
     await logAction(me, `${a}_${p.kind}`, row.id, row.title || row.body);
@@ -1569,7 +1402,6 @@ export default async function handler(req, res) {
     }
     if (path === 'cron') {
       if (env.CRON_SECRET && req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) return res.status(401).end();
-      await run(sb.from('wanted').update({ status: 'closed' }).eq('status', 'open').lt('created_at', ago(60)));
       await run(sb.from('events').delete().lt('created_at', ago(120)));
       return res.status(200).json({ ok: true });
     }
@@ -1591,4 +1423,4 @@ export default async function handler(req, res) {
 }
 
 // Internal helpers exposed for local checks (node scripts); not used by the app.
-export const __test = { validate, caption, wantedMatches, dealRating, DEFAULTS };
+export const __test = { validate, caption, dealRating, DEFAULTS };

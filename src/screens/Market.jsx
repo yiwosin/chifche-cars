@@ -60,7 +60,6 @@ export default function Market() {
       <Chips value={cat} onChange={reset(setCat)} options={me.settings.categories} />
       <div className="quick-links">
         <button onClick={() => nav.push({ s: 'guide' })}><Icon n="book" size={16} />Price guide</button>
-        <button onClick={() => nav.push({ s: 'saved' })}><Icon n="heart" size={16} />Saved</button>
         <button onClick={() => reset(setF)({ ...f, tested: !f.tested })} className={f.tested ? 'on' : ''}><Icon n="check" size={16} />Inspected</button>
         <button onClick={() => reset(setF)({ ...f, duty: !f.duty })} className={f.duty ? 'on' : ''}><Icon n="doc" size={16} />Duty paid</button>
       </div>
@@ -68,8 +67,7 @@ export default function Market() {
       {error && <div className="notice bad">{error}</div>}
       {items === null ? <Loader /> : items.length === 0 ? (
         <Empty icon="bell" title="Nothing matches yet">
-          Post a wanted request and we’ll message you when a matching car is listed.
-          <Btn kind="ghost" onClick={() => nav.push({ s: 'wanted', compose: true })}>Post a wanted request</Btn>
+          Try fewer filters, or check again soon: new cars are added every day.
         </Empty>
       ) : (
         <>

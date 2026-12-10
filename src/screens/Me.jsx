@@ -11,10 +11,8 @@ export default function Me() {
 
   const shown = (items || []).filter((l) => (filter === 'active' ? ['approved', 'pending', 'rejected'].includes(l.status) : l.status === 'sold'));
   const links = [
-    ['heart', 'Saved items', () => nav.push({ s: 'saved' })],
     ['user', 'My public profile', () => nav.push({ s: 'profile', id: u.id })],
     ['tag', `My offers${me.offers_waiting ? ` · ${me.offers_waiting} waiting` : ''}`, () => nav.push({ s: 'offers' })],
-    ['bell', 'My wanted requests', () => nav.push({ s: 'wanted', mine: true })],
     ['book', 'Price guide', () => nav.push({ s: 'guide' })],
     ['eye', 'Clear my browsing history', async () => {
       if (!(await confirmBox('Clear your browsing history? Your “For you” feed and “Recently viewed” will start fresh.'))) return;

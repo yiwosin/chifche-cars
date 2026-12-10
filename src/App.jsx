@@ -4,23 +4,20 @@ import { api, tg, openTg, haptic } from './lib.js';
 import Market from './screens/Market.jsx';
 import Listing from './screens/Listing.jsx';
 import Sell from './screens/Sell.jsx';
-import Wanted from './screens/Wanted.jsx';
 import Offers from './screens/Offers.jsx';
 import Me from './screens/Me.jsx';
 import Profile from './screens/Profile.jsx';
 import Saved from './screens/Saved.jsx';
 import PriceGuide from './screens/PriceGuide.jsx';
-import Forum, { ForumPost, NewPost } from './screens/Forum.jsx';
 import Admin from './admin/Admin.jsx';
 
 const TABS = [
   ['market', 'Market', 'store'],
-  ['wanted', 'Wanted', 'bell'],
+  ['saved', 'Saved', 'heart'],
   ['sell', 'Sell', 'plus'],
-  ['forum', 'Forum', 'forum'],
   ['me', 'Me', 'user'],
 ];
-const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, wanted: Wanted, offers: Offers, admin: Admin, post: ForumPost, newpost: NewPost };
+const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin };
 
 function applyTheme() {
   const dark = tg?.colorScheme === 'dark';
@@ -56,17 +53,17 @@ export default function App() {
     tg?.onEvent?.('themeChanged', applyTheme);
     loadMe();
     const start = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('open') || '';
-    const m = /^([LPAOWSMEF])(\d*)$/.exec(start);
+    const m = /^([LPAOSMEGV])(\d*)$/.exec(start);
     if (m) {
       if (m[1] === 'L' && m[2]) nav.push({ s: 'listing', id: m[2] });
       if (m[1] === 'P' && m[2]) nav.push({ s: 'profile', id: m[2] });
       if (m[1] === 'A') nav.push({ s: 'admin' });
       if (m[1] === 'O') nav.push({ s: 'offers' });
-      if (m[1] === 'W') setTab('wanted');
       if (m[1] === 'S') setTab('sell');
       if (m[1] === 'M') setTab('market');
       if (m[1] === 'E') setTab('me');
-      if (m[1] === 'F') { setTab('forum'); if (m[2]) nav.push({ s: 'post', id: m[2] }); }
+      if (m[1] === 'G') nav.push({ s: 'guide' });
+      if (m[1] === 'V') setTab('saved');
     }
     const vis = () => document.visibilityState === 'visible' && loadMe();
     const onJoin = (e) => setJoin(e.detail);
@@ -125,8 +122,7 @@ export default function App() {
         <main key={`${tab}-${tabKey}`} className="tab-page">
           {tab === 'market' && <Market />}
           {tab === 'sell' && <Sell onDone={(id) => { nav.tab('me'); if (id) nav.push({ s: 'listing', id }); }} />}
-          {tab === 'forum' && <Forum />}
-          {tab === 'wanted' && <Wanted />}
+          {tab === 'saved' && <Saved />}
           {tab === 'me' && <Me />}
         </main>
         <nav className="tabbar">

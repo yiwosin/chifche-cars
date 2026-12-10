@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ago, errText, toast, haptic, confirmBox } from '../lib.js';
 import { useApp, Icon, Badge, Loader, Avatar } from '../ui.jsx';
 
-// One message in a comment thread or a forum reply list.
+// One message in a comment thread.
 export function Msg({ m, role, small, onReply, onDelete, onReport }) {
   const { nav } = useApp();
   const u = m.user || {};

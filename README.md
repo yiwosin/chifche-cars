@@ -14,9 +14,9 @@ Built from the Ahadu Audio marketplace, with the same stack and features, change
 - Listing page: photos, key specs (km · gearbox · fuel), a details table, a Papers box (duty and libre), the price guide, seller profile, comments, Similar cars and the safety rules
 - Offers: make, counter, accept, decline and withdraw, with Telegram notifications. Negotiable or fixed price per listing
 - Personalised "For you" Market (default sort): learns from what each person views, looks at for long, saves, offers on, comments on, shares, searches and taps. It learns makes, models, body types, the model years they look at and their price range (both the centre and how wide), with recent activity counting most (14-day half-life). Mixes in fresh and popular cars, Inspected / Verified / Featured, a little daily variety, and avoids long runs of one category or seller. Also "Recently viewed", "Because you viewed…" and "Similar cars" (same make/model, then category and body type, close in year and price). Logic is in `lib/recommend.js`
-- Comments (questions and answers) on listings, and a Community forum with topics, photos, replies, likes and share links
-- Saved cars with price-drop alerts
-- Wanted board: post what you're looking for by make, model, year range, maximum mileage, budget and keywords, and get a Telegram alert when a matching car is approved
+- Comments (questions and answers) on listings
+- Bottom bar: Market, Saved, Sell, Me, with Offers in the top bar
+- Saved cars (their own tab) with price-drop alerts
 - Seller profiles with levels (New, Rising, Trusted, Top seller), live and sold counts, inspected count and typical reply time. Verified sellers get a badge
 - Price guide by make + model + year range (set by admins) and from real sales, grouped by make, model and 5-year band, with the median price for each mileage band (under 50,000 km, 50–100k, 100–150k, 150–200k, over 200k)
 - **Inspected by Chifche**: sellers request a mechanic check; cars that pass get the badge and the mechanic's note
@@ -32,11 +32,11 @@ Built from the Ahadu Audio marketplace, with the same stack and features, change
 - Sell in the chat: choose the category, send photos, then make, model, year, mileage, gearbox, fuel, duty, libre, price (with the typical price), negotiable or fixed, location and description; preview and send for review. Colour, engine, owners, plate and history can be added later in the app
 - Search by typing (e.g. *toyota vitz 2014*), browse by category or Inspected only, My listings (mark sold or delete)
 - Admins get every new listing with ✅ Approve and ❌ Reject buttons; `/pending` shows the queue
-- Deep links: `?start=L123` (listing), `?start=F12` (forum post), `?start=sell`, `?start=forum`, and `startapp=` links straight into the Mini App
+- Deep links: `?start=L123` (listing), `?start=sell`, and `startapp=` links straight into the Mini App (`L123` listing, `M` Market, `S` Sell, `V` Saved, `G` Price guide, `O` Offers)
 
 **Admin dashboard** (chart icon in the header)
-- Overview, Listings (approve, reject, feature, mark inspected, edit, mark sold, remove, restore, repost), Reports, Community moderation, Users (search by name, @username, id or phone; verify, ban, make admin; **Export all to Telegram** as a CSV), Inspections (schedule, record pass or fail with the mechanic's note, cancel), Price guide (make, model, year range, low and high; suggestions from real sales), Settings, Broadcast with an image and up to 6 buttons, Post maker, Activity log
-- Settings include categories, the makes suggested in forms, the plate region codes, safety rules, channel posting, auto-approve verified sellers, photo limits (default 4 to 15), daily listing limit, inspection text, watermark (on/off, position, size), forum topics, registration and the channel check
+- Overview, Listings (approve, reject, feature, mark inspected, edit, mark sold, remove, restore, repost), Reports, Comments moderation, Users (search by name, @username, id or phone; verify, ban, make admin; **Export all to Telegram** as a CSV), Inspections (schedule, record pass or fail with the mechanic's note, cancel), Price guide (make, model, year range, low and high; suggestions from real sales), Settings, Broadcast with an image and up to 6 buttons, Post maker, Activity log
+- Settings include categories, the makes suggested in forms, the plate region codes, safety rules, channel posting, auto-approve verified sellers, photo limits (default 4 to 15), daily listing limit, inspection text, watermark (on/off, position, size), comments on/off, registration and the channel check
 - **Post maker**: 13 branded 1080 × 1080 templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic). Edit every text and photo with a live preview, post straight to the channel with an Open Chifche Cars button, send it to yourself, or download it
 
 **Photo watermark**: every new photo, from the app or the bot, gets the Chifche Cars logo on the server. Change the position and size (10% to 60%) in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
@@ -95,7 +95,7 @@ Saving a change updates the buttons on posts already in the channel. **Fix links
 Everyone registers with their Telegram phone number (in the app with Telegram's share prompt, or in the bot with **Share my number**). From a person's second visit, the app and the bot ask them to join the channel; membership is rechecked every 12 hours. Admins are never blocked, and if Telegram can't be reached people are let through. Both can be turned off in **Admin > Settings**.
 
 ## Free plan notes
-- **Supabase free projects pause after a week with no activity.** The daily job (`/api/cron`, in `vercel.json`) touches the database to keep it awake. It also closes wanted requests older than 60 days and removes "For you" history older than 120 days.
+- **Supabase free projects pause after a week with no activity.** The daily job (`/api/cron`, in `vercel.json`) touches the database to keep it awake. It also removes "For you" history older than 120 days.
 - Supabase free gives 500 MB of database and 1 GB of file storage. Photos are compressed to about 150 to 300 KB; with 4 to 15 photos per car that's roughly 400 to 1,000 listings' photos. Videos are links (YouTube, TikTok, Telegram), not uploads.
 - **Vercel's free Hobby plan is meant for non-commercial use.** It's fine to build and test on; once Chifche Cars earns money, plan to move to Vercel Pro or another host.
 
