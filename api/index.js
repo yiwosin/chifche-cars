@@ -39,7 +39,7 @@ const DEFAULTS = {
   comments_enabled: true,
   forum_enabled: true,
   personalized_feed: true,
-  forum_topics: ['Buying advice', 'Maintenance & repairs', 'Prices & market', 'Papers, duty & libre', 'Mechanics & garages', 'Electric & hybrid', 'Show your ride', 'Off topic'],
+  forum_topics: ['Buying advice', 'Maintenance & repairs', 'Mechanics & garages', 'Imports & customs', 'Fuel & running costs', 'Electric cars', 'Off topic'],
 };
 const SETTING_TYPES = {
   categories: 'list', makes: 'list', plate_regions: 'list', rules: 'text', announcement: 'text', channel_enabled: 'bool', auto_approve_verified: 'bool',

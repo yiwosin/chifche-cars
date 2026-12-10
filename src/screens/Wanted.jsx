@@ -85,7 +85,7 @@ export default function Wanted({ mine, compose }) {
       )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="What are you looking for?">
-        <Field label="Title"><input autoFocus maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Toyota Vitz or Yaris, automatic, under 1.8M" /></Field>
+        <Field label="Title"><input autoFocus maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Looking for a Toyota Vitz 2010–2014 under 1.5M birr" /></Field>
         <Field label="Category (optional)">
           <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
             <option value="">Any category</option>
@@ -100,11 +100,11 @@ export default function Wanted({ mine, compose }) {
           <Field label="Model (optional)"><input maxLength={60} value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder="Vitz" /></Field>
         </div>
         <div className="two">
-          <Field label="Year from"><input inputMode="numeric" maxLength={4} value={f.year_min} onChange={(e) => setF({ ...f, year_min: e.target.value.replace(/\D/g, '') })} placeholder="2012" /></Field>
-          <Field label="Year to"><input inputMode="numeric" maxLength={4} value={f.year_max} onChange={(e) => setF({ ...f, year_max: e.target.value.replace(/\D/g, '') })} placeholder="2018" /></Field>
+          <Field label="Year from"><input inputMode="numeric" maxLength={4} value={f.year_min} onChange={(e) => setF({ ...f, year_min: e.target.value.replace(/\D/g, '') })} placeholder="2010" /></Field>
+          <Field label="Year to"><input inputMode="numeric" maxLength={4} value={f.year_max} onChange={(e) => setF({ ...f, year_max: e.target.value.replace(/\D/g, '') })} placeholder="2014" /></Field>
         </div>
         <div className="two">
-          <Field label="Budget up to (birr)"><input inputMode="numeric" value={f.max_price} onChange={(e) => setF({ ...f, max_price: e.target.value.replace(/\D/g, '') })} /></Field>
+          <Field label="Budget up to (birr)"><input inputMode="numeric" placeholder="1500000" value={f.max_price} onChange={(e) => setF({ ...f, max_price: e.target.value.replace(/\D/g, '') })} /></Field>
           <Field label="Mileage up to (km)"><input inputMode="numeric" value={f.max_mileage} onChange={(e) => setF({ ...f, max_mileage: e.target.value.replace(/\D/g, '') })} /></Field>
         </div>
         <Field label="Other keywords (optional)" hint="e.g. “automatic hybrid”. We alert you when a new listing matches everything you filled in."><input maxLength={80} value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /></Field>

@@ -51,15 +51,15 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 3. Open **Project Settings > API keys**. Copy the **Project URL** and the **secret (service_role) key**. Keep the secret key private: it only goes into Vercel.
 
 ### 2. Vercel (the app)
-1. In Vercel, click **Add New > Project** and import `yiwosin/chifche-cars`. Vercel detects Vite automatically.
+1. In Vercel, click **Add New > Project**, import `yiwosin/chifche-cars` and name the project `chifche-cars`. Vercel detects Vite automatically.
 2. Under **Environment Variables**, add:
 
    | Name | Value |
    |---|---|
    | `BOT_TOKEN` | Your Chifche Cars bot token from @BotFather |
-   | `BOT_USERNAME` | Bot username (optional: the app reads it from Telegram) |
-   | `CHANNEL_ID` | Your channel, e.g. `@chifchecars` (or its numeric id) |
-   | `APP_URL` | Your Vercel URL, e.g. `https://chifche-cars.vercel.app` (fill in after the first deploy if you don't know it yet) |
+   | `BOT_USERNAME` | `chifchecarsbot` |
+   | `CHANNEL_ID` | `@chifchecars` |
+   | `APP_URL` | `https://chifche-cars.vercel.app` (check the exact address Vercel gives you after the first deploy) |
    | `ADMIN_USERNAMES` | `yiwosin` |
    | `WEBHOOK_SECRET` | Any long random string |
    | `SUPABASE_URL` | Project URL from step 1 |
@@ -70,18 +70,18 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 3. Click **Deploy**. If you set `APP_URL` afterwards, redeploy once (Deployments > ... > Redeploy).
 
 ### 3. Telegram
-1. In @BotFather: **/mybots > your bot > Bot Settings > Configure Mini App > Enable Mini App**, and set the URL to your `APP_URL`.
-2. Set the bot's photo and description picture from the `brand` folder (`bot-profile-photo-640.png`, `bot-description-picture-640x360.png`), and the channel photo (`channel-photo-640.png`).
-3. Add the bot to the Chifche Cars channel as an **admin** that can post, edit and delete messages.
+1. In @BotFather: **/mybots > @chifchecarsbot > Bot Settings > Configure Mini App > Enable Mini App**, and set the URL to your `APP_URL`.
+2. Set @chifchecarsbot's photo and description picture from the `brand` folder (`bot-profile-photo-640.png`, `bot-description-picture-640x360.png`), and the channel photo (`channel-photo-640.png`).
+3. Add @chifchecarsbot to @chifchecars as an **admin** that can post, edit and delete messages.
 4. Connect the bot by opening this link once in your browser:
-   `https://YOUR-APP-URL/api/setup?secret=YOUR_WEBHOOK_SECRET`
+   `https://chifche-cars.vercel.app/api/setup?secret=YOUR_WEBHOOK_SECRET`
    You should see the bot's username, an example listing link, and `"ok": true` for the webhook, menu button and commands.
 5. Open the bot, send **/start**, share your phone number and open the app. Because your username is in `ADMIN_USERNAMES`, you'll see the admin dashboard.
 
 ### 4. First things to do as admin
 - **Settings**: check the categories, makes, plate region codes and safety rules; set the inspection text (your inspection point's address and hours); add your support username.
 - **Price guide**: add typical ranges for the 20 to 50 make/model/year groups you see most (e.g. Toyota Vitz 2012–2016, Suzuki Dzire 2018–2022, Toyota Hilux 2010–2015).
-- **Post maker**: the footer shows `t.me/chifchecars`. If your channel's username is different, change `CHANNEL_HANDLE` at the top of `src/admin/postTemplates.js` (and `HANDLE` in `brand/make-graphics.py` for the brand images).
+- Listings are free. To promote a car, an admin taps **Feature** on it (no payments are built in).
 - Approve a test listing and check it appears in the channel.
 
 ## Channel links
