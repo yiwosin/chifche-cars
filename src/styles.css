@@ -152,7 +152,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .notice.info { background: var(--info-bg); color: var(--info); }
 .announce { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: var(--r-sm); background: var(--brass-bg); color: var(--brass); font-weight: 550; }
 
-/* the one signature element: the Inspected by Chifche seal */
+/* badges */
 .seal {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 999px;
   background: var(--brass-bg); color: var(--brass); border: 1px solid var(--brass-ln);
@@ -161,7 +161,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .seal .ic { stroke-width: 2.6; background: var(--brass); color: var(--brass-bg); border-radius: 50%; padding: 2px; width: 18px; height: 18px; }
 .seal.sm { font-size: 11px; padding: 2px 8px 2px 4px; }
 .seal.sm .ic { width: 14px; height: 14px; padding: 1.5px; }
-.tested-box { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-sm); border: 1px dashed var(--brass-ln); background: color-mix(in srgb, var(--brass-bg) 45%, transparent); font-size: 14px; }
 
 /* market */
 .searchbar { display: flex; gap: 8px; }
@@ -465,3 +464,35 @@ input[type='range'] { padding: 0; min-height: 28px; border: 0; background: none;
 .promo strong { font-size: 19px; line-height: 1.2; max-width: 62%; }
 .promo span.go { margin-top: 8px; justify-self: start; background: #fff; color: var(--pri-dark); font-weight: 700; font-size: 13.5px; padding: 7px 14px; border-radius: 999px; }
 .promo svg.car { position: absolute; right: -14px; bottom: 6px; width: 46%; max-width: 190px; opacity: .95; }
+
+/* rentals, EV, calculators, trends */
+.price .per, small.per { font-size: .72em; font-weight: 600; color: var(--mut); margin-left: 1px; }
+.trend { width: 100%; height: auto; display: block; margin-top: 6px; }
+.trend .grid-l { stroke: var(--ln); stroke-width: 1; }
+.trend .tick { fill: var(--mut); font-size: 10px; }
+.trend .ln { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.trend .ln.ask { stroke: var(--pri); }
+.trend .ln.sold { stroke: var(--char); stroke-dasharray: 4 4; stroke-width: 2; }
+.trend .dot-a { fill: var(--pri); }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--mut); }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: var(--pri); }
+.legend i.sold { background: repeating-linear-gradient(90deg, var(--char) 0 4px, transparent 4px 7px); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+.kv dt { color: var(--mut); } .kv dd { margin: 0; font-weight: 650; text-align: right; }
+.kv .total { font-size: 16px; border-top: 1px solid var(--ln); padding-top: 6px; }
+.big-num { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.estimate { display: grid; gap: 4px; padding: 16px; border-radius: var(--r); background: var(--pri-soft); }
+.rent-prices { display: flex; flex-wrap: wrap; gap: 8px; }
+.rent-prices span { padding: 8px 12px; border-radius: var(--r-sm); background: var(--sf); box-shadow: var(--card-shadow); font-size: 13px; color: var(--mut); }
+.rent-prices b { display: block; color: var(--ink); font-size: 16px; }
+.booked { display: flex; flex-wrap: wrap; gap: 6px; }
+.booked span { font-size: 12.5px; padding: 4px 9px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+.garage { display: grid; gap: 6px; }
+.garage .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+input[type=range] { padding: 0; min-height: 28px; accent-color: var(--pri); border: 0; background: none; }
+input[type=date] { min-height: 44px; }
+.warn-box { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+.warn-box .ic { flex: none; margin-top: 2px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.link-row { display: inline-flex; align-items: center; gap: 6px; color: var(--pri); font-weight: 650; font-size: 14px; padding: 4px 0; }

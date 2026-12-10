@@ -6,7 +6,8 @@ import { watermark } from '../lib/watermark.js';
 import { WEIGHTS, buildProfile, rankForYou, rankSimilar } from '../lib/recommend.js';
 import {
   TRANSMISSIONS, FUELS, DRIVES, DUTY, LIBRE, ACCIDENTS, SERVICE, BODY_TYPES, DEFAULT_MAKES, DEFAULT_PLATE_REGIONS,
-  isPartsCategory, isTwoOrThreeWheeler, bodyForCategory, carName, specLine, place, km, transLabel, fuelLabel, mileageBand, MILEAGE_BANDS, yearBand, yearBandLabel,
+  isPartsCategory, isTwoOrThreeWheeler, bodyForCategory, RENT_MODES, CHARGING, DEFAULT_RENT_CATEGORIES, isRent, rentalDays, rentalQuote,
+  rentModeLabel, chargingLabel, isEV, mileageCheck, carName, specLine, place, km, transLabel, fuelLabel, mileageBand, MILEAGE_BANDS, yearBand, yearBandLabel,
 } from '../lib/cars.js';
 
 const env = process.env;
@@ -16,14 +17,13 @@ const DEFAULTS = {
   categories: ['Sedans', 'SUVs', 'Pickups', 'Hatchbacks', 'Minibuses & vans', 'Trucks', 'Motorcycles', 'Bajaj/three-wheelers', 'Electric', 'Parts & accessories'],
   makes: DEFAULT_MAKES,
   plate_regions: DEFAULT_PLATE_REGIONS,
-  rules: "Check that the libre (ownership booklet) and the plate match the car and the seller's ID.\nTest drive with the seller present.\nHave a mechanic inspect the car before you pay.\nNever pay a deposit to someone you don't know.\nMeet in a public place or at the Chifche inspection point.\nSee something suspicious? Tap Report.",
+  rules: "Check that the libre (ownership booklet) and the plate match the car and the seller's ID.\nTest drive with the seller present.\nHave your own mechanic check the car before you pay.\nNever pay a deposit to someone you don't know.\nMeet in a public place.\nSee something suspicious? Tap Report.",
   announcement: '',
   channel_enabled: true,
   auto_approve_verified: false,
   min_photos: 4,
   max_photos: 15,
   daily_limit: 10,
-  inspection_info: 'Bring the car to the Chifche inspection point at the scheduled time, with the libre. Our mechanic checks the engine, gearbox, brakes, suspension, body and papers, and passed cars get the Inspected by Chifche badge.',
   support_username: '',
   watermark: true,
   watermark_position: 'bottom-right',
@@ -35,16 +35,33 @@ const DEFAULTS = {
   require_phone: true,
   require_channel: true,
   channel_join_url: '',
-  join_message: 'Join the Chifche Cars channel to keep using the marketplace. New cars, price drops and hot deals are posted there first.',
+  join_message: 'Join the Chifche Cars channel to keep using the marketplace. New cars for sale and for rent, price drops and the weekly price index are posted there first.',
   comments_enabled: true,
   personalized_feed: true,
+  // rentals
+  rent_categories: DEFAULT_RENT_CATEGORIES,
+  rent_rules: "Owners: check the renter's driving licence and ID, and agree the deposit and fuel policy in writing.\nRenters: check the car, the bolo and the insurance before driving off, and photograph any damage.\nNever pay the full amount before you see the car.\nSee something suspicious? Tap Report.",
+  // calculators (birr): fuel per litre, electricity per kWh, loan interest % a year
+  fuel_petrol: 167.5,
+  fuel_diesel: 180.46,
+  power_home: 4.5,
+  power_public: 16.57,
+  loan_rate: 15,
+  loan_min_down: 20,
+  loan_max_months: 60,
+  finance_partners: '',
+  low_km_per_year: 8000,
+  price_index_weekly: true,
+  price_index_last: '',
 };
 const SETTING_TYPES = {
   categories: 'list', makes: 'list', plate_regions: 'list', rules: 'text', announcement: 'text', channel_enabled: 'bool', auto_approve_verified: 'bool',
-  min_photos: 'int', max_photos: 'int', daily_limit: 'int', inspection_info: 'text', support_username: 'text',
+  min_photos: 'int', max_photos: 'int', daily_limit: 'int', support_username: 'text',
   watermark: 'bool', watermark_position: 'text', watermark_size: 'int', channel_link: 'text',
   require_phone: 'bool', require_channel: 'bool', channel_join_url: 'text', join_message: 'text', post_style: 'text', bot_mode: 'text', post_templates: 'json',
   comments_enabled: 'bool', personalized_feed: 'bool',
+  rent_categories: 'list', rent_rules: 'text', fuel_petrol: 'num', fuel_diesel: 'num', power_home: 'num', power_public: 'num',
+  loan_rate: 'num', loan_min_down: 'int', loan_max_months: 'int', finance_partners: 'text', low_km_per_year: 'num', price_index_weekly: 'bool',
 };
 const WM_POSITIONS = ['bottom-right', 'bottom-left', 'center'];
 
@@ -281,8 +298,48 @@ async function postData(l) {
   return { seller: seller || {}, stats, guide };
 }
 
+const birrNum = (n) => Number(n).toLocaleString('en-US');
+async function rentCaption(l, st, paused) {
+  const name = headline(l);
+  if (paused) return `⏸ <b>Not available right now</b>\n<s>${esc(name)}</s>\n\n🔑 More cars for rent in the app.`;
+  const specs = specLine(l);
+  const prices = [`<b>${birrNum(l.price)} birr/day</b>`, l.rent_weekly && `${birrNum(l.rent_weekly)}/week`, l.rent_monthly && `${birrNum(l.rent_monthly)}/month`].filter(Boolean).join(' · ');
+  const mode = l.rent_mode === 'both' ? `🧑‍✈️ Self-drive or with driver${l.driver_fee ? ` (+${birrNum(l.driver_fee)} birr/day)` : ''}` : l.rent_mode === 'driver' ? '🧑‍✈️ With driver' : '🔑 Self-drive';
+  const extras = [l.delivery && `🚚 Delivery${l.delivery_fee ? ` (+${birrNum(l.delivery_fee)} birr)` : ''}`, l.airport && '✈️ Bole airport pickup'].filter(Boolean).join(' · ');
+  const terms = [l.min_days > 1 && `Minimum ${l.min_days} days`, l.deposit && `Deposit ${birr(l.deposit)}`].filter(Boolean).join(' · ');
+  if (st.post_style === 'simple') {
+    return tidy([`🔑 FOR RENT: <b>${esc(name)}</b>`, `💰 ${prices}`, mode, specs && `⚙️ ${esc(specs)}`, place(l) && `📍 ${esc(place(l))}`]).slice(0, 1020);
+  }
+  const seller = (await run(sb.from('users').select('name,verified').eq('id', l.seller_id).maybeSingle())) || {};
+  const badges = [l.featured && '⭐ Featured', seller.verified && '🛡 Verified owner', isEV(l) && '⚡ Electric', /wedding|event/i.test(l.category) && '💐 Weddings & events'].filter(Boolean);
+  const sub = subTitle(l);
+  const tags = ['#ForRent', hashtag(l.brand), hashtag(l.model), hashtag(l.category), hashtag(l.city || l.area)].filter(Boolean);
+  const head = [
+    `🔑 <b>FOR RENT</b>  ${catEmoji(l.category)} <b>${esc(name)}</b>`,
+    sub ? `<i>${esc(sub)}</i>` : null,
+    badges.length ? badges.join('  ') : null,
+    '',
+    `💰 ${prices}`,
+    mode,
+    extras || null,
+    '',
+    specs ? `⚙️ ${esc(specs)}` : null,
+    isEV(l) && (l.range_km || l.battery_health) ? `🔋 ${[l.range_km && `${l.range_km} km range`, l.battery_health && `battery ${l.battery_health}%`].filter(Boolean).join(' · ')}` : null,
+    place(l) ? `📍 ${esc(place(l))}` : null,
+    terms ? `📅 ${terms}` : null,
+    `📷 ${l.photos.length} photo${l.photos.length === 1 ? '' : 's'}`,
+    '',
+    `👤 ${esc(seller.name || 'Owner')}${seller.verified ? ' ✓' : ''}`,
+  ].filter((x) => x !== null && x !== false);
+  const tail = ['', '📅 Pick your dates in the app: the owner confirms in Telegram.', `\n${tags.join(' ')}`];
+  const room = 1000 - head.join('\n').length - tail.join('\n').length;
+  const descr = l.descr && room > 60 ? ['', `📝 ${esc(l.descr.length > room - 10 ? `${l.descr.slice(0, room - 12).trim()}…` : l.descr)}`] : [];
+  return tidy([...head, ...descr, ...tail]).slice(0, 1024);
+}
+
 async function caption(l, sold, s) {
   const st = s || await settings();
+  if (isRent(l)) return rentCaption(l, st, sold);
   if (sold) {
     const days = l.approved_at ? Math.max(1, Math.round((new Date(l.sold_at || Date.now()) - new Date(l.approved_at)) / 864e5)) : null;
     if (st.post_style === 'simple') return `❌ SOLD: <s>${esc(headline(l))}</s>`;
@@ -297,11 +354,11 @@ async function caption(l, sold, s) {
   const specs = isPartsCategory(l.category) ? '' : specLine(l);
   const where = place(l);
   if (st.post_style === 'simple') {
-    return tidy([`${catEmoji(l.category)} <b>${esc(headline(l))}</b>`, `💰 ${birr(l.price)} (${priceTerms(l)})`, specs && `⚙️ ${esc(specs)}`, where && `📍 ${esc(where)}`, l.tested && '✅ Inspected by Chifche',
-      '', l.descr ? esc(l.descr).slice(0, 600) : null, '', '⚠️ Check the libre and get a mechanic inspection before you pay.']).slice(0, 1020);
+    return tidy([`${catEmoji(l.category)} <b>${esc(headline(l))}</b>`, `💰 ${birr(l.price)} (${priceTerms(l)})`, specs && `⚙️ ${esc(specs)}`, where && `📍 ${esc(where)}`,
+      '', l.descr ? esc(l.descr).slice(0, 600) : null, '', '⚠️ Check the libre and have a mechanic check the car before you pay.']).slice(0, 1020);
   }
   const { seller, stats, guide } = await postData(l);
-  const badges = [l.featured && '⭐ Featured', l.tested && '✅ Inspected by Chifche', seller.verified && '🛡 Verified seller', l.duty === 'paid' && '🧾 Duty paid'].filter(Boolean);
+  const badges = [l.featured && '⭐ Featured', seller.verified && '🛡 Verified seller', l.duty === 'paid' && '🧾 Duty paid'].filter(Boolean);
   const extras = [
     l.body_type, l.engine_size, l.drive === '4wd' ? '4WD' : null, l.color,
     l.owners ? `${l.owners} owner${l.owners === 1 ? '' : 's'}` : null, l.plate_region ? `Plate ${String(l.plate_region).split(' ')[0]}` : null,
@@ -323,21 +380,20 @@ async function caption(l, sold, s) {
     PAPERS[l.libre] || null,
     ACCIDENT_LINE[l.accident] || null,
     `📷 ${l.photos.length} photo${l.photos.length === 1 ? '' : 's'}${l.video_url ? '  🎬 video' : ''}`,
-    l.tested && l.tested_note ? `🔧 <i>${esc(l.tested_note).slice(0, 160)}</i>` : null,
     '',
     `👤 ${esc(seller.name || 'Seller')}: ${sellerLevel(stats.sold)}${stats.sold ? `, ${stats.sold} sold` : ''}`,
   ].filter((x) => x !== null && x !== false);
-  const tail = ['', l.negotiable === false ? '🛒 Fixed price: tap below to request it at this price.' : '⚡ Make an offer in the app: the seller sees it instantly.', '🛡 Check the libre, test drive, and get it inspected before you pay.', tags.length ? `\n${tags.join(' ')}` : null].filter((x) => x !== null);
+  const tail = ['', l.negotiable === false ? '🛒 Fixed price: tap below to request it at this price.' : '⚡ Make an offer in the app: the seller sees it instantly.', '🛡 Check the libre, test drive, and have a mechanic look before you pay.', tags.length ? `\n${tags.join(' ')}` : null].filter((x) => x !== null);
   const room = 1000 - head.join('\n').length - tail.join('\n').length;
   const descr = l.descr && room > 60 ? ['', `📝 ${esc(l.descr.length > room - 10 ? `${l.descr.slice(0, room - 12).trim()}…` : l.descr)}`] : [];
   return tidy([...head, ...descr, ...tail]).slice(0, 1024);
 }
 const priceTerms = (l) => (l.negotiable === false ? 'fixed price' : 'negotiable');
 const channelButton = (l) => ({ inline_keyboard: [
-  [{ text: l.negotiable === false ? '🛒 View & buy' : '👀 View & make an offer', url: deepLink(`L${l.id}`) }],
+  [{ text: isRent(l) ? '📅 View & book' : l.negotiable === false ? '🛒 View & buy' : '👀 View & make an offer', url: deepLink(`L${l.id}`) }],
   [{ text: '📤 Share', url: `https://t.me/share/url?url=${encodeURIComponent(deepLink(`L${l.id}`))}&text=${encodeURIComponent(`${headline(l)} · ${birr(l.price)} on Chifche Cars`)}` }],
 ] });
-const soldButton = () => ({ inline_keyboard: [[{ text: '➕ Sell your car', url: `https://t.me/${botName}?start=sell` }]] });
+const soldButton = (l) => ({ inline_keyboard: [[isRent(l) ? { text: '🔑 See cars for rent', url: deepLink('R') } : { text: '➕ Sell your car', url: `https://t.me/${botName}?start=sell` }]] });
 
 async function publish(l, s) {
   if (!s.channel_enabled || !env.CHANNEL_ID || l.msg_id || !l.photos?.length) return null;
@@ -350,7 +406,7 @@ async function syncCaption(l, sold = false) {
   const s = await settings();
   await tg('editMessageCaption', {
     chat_id: env.CHANNEL_ID, message_id: l.msg_id, caption: await caption(l, sold, s), parse_mode: 'HTML',
-    reply_markup: sold ? (s.post_style === 'simple' ? { inline_keyboard: [] } : soldButton()) : channelButton(l),
+    reply_markup: sold ? (s.post_style === 'simple' ? { inline_keyboard: [] } : soldButton(l)) : channelButton(l),
   });
 }
 async function unpublish(l) {
@@ -376,7 +432,8 @@ async function approve(l, me, s) {
 async function notifyNewListing(row) {
   const admins = await run(sb.from('users').select('id').eq('is_admin', true).eq('banned', false));
   const specs = specLine(row);
-  const cap = `🆕 Waiting for review\n<b>${esc(row.title)}</b>\n💰 ${birr(row.price)} (${priceTerms(row)}) · ${esc(row.category)}${specs ? `\n⚙️ ${esc(specs)}` : ''}${place(row) ? `\n📍 ${esc(place(row))}` : ''}${row.descr ? `\n\n${esc(row.descr).slice(0, 400)}` : ''}`;
+  const low = !isRent(row) && mileageCheck(row, (await settings()).low_km_per_year);
+  const cap = `🆕 Waiting for review${isRent(row) ? ' · 🔑 FOR RENT' : ''}\n<b>${esc(row.title)}</b>\n💰 ${isRent(row) ? `${birr(row.price)}/day` : `${birr(row.price)} (${priceTerms(row)})`} · ${esc(row.category)}${low ? `\n⚠️ Low mileage for its age: about ${birrNum(low.avg)} km a year` : ''}${specs ? `\n⚙️ ${esc(specs)}` : ''}${place(row) ? `\n📍 ${esc(place(row))}` : ''}${row.descr ? `\n\n${esc(row.descr).slice(0, 400)}` : ''}`;
   const kb = { inline_keyboard: [
     [{ text: '✅ Approve', callback_data: `ap:${row.id}` }, { text: '❌ Reject', callback_data: `rj:${row.id}` }],
     ...(APP_URL ? [[{ text: 'Open in app', web_app: { url: `${APP_URL}/?open=L${row.id}` } }]] : []),
@@ -405,6 +462,7 @@ async function rejectListing(l, me, reasonIn) {
 }
 
 async function markSold(l, me, price) {
+  if (isRent(l)) fail(400, 'rent_listing');
   if (l.status !== 'approved') fail(400, 'not_live');
   const sp = parseInt(price, 10);
   const [row] = await run(sb.from('listings').update({ status: 'sold', sold_at: now(), sold_price: sp > 0 ? sp : l.price, updated_at: now() }).eq('id', l.id).select());
@@ -418,18 +476,153 @@ async function removeListing(l, me) {
   await run(sb.from('listings').update({ status: 'removed', updated_at: now() }).eq('id', l.id));
   await unpublish(l);
   await run(sb.from('offers').update({ status: 'closed' }).eq('listing_id', l.id).in('status', ['pending', 'countered']));
+  await run(sb.from('bookings').update({ status: 'cancelled' }).eq('listing_id', l.id).eq('status', 'requested'));
   if (l.seller_id !== me.id) await logAction(me, 'remove_listing', l.id, l.title);
 }
 
+// ---------- rental bookings ----------
+async function overlapping(listingId, start, end, exceptId) {
+  let q = sb.from('bookings').select('id', { count: 'exact', head: true }).eq('listing_id', listingId).eq('status', 'accepted').lte('start_date', end).gte('end_date', start);
+  if (exceptId) q = q.neq('id', exceptId);
+  return cnt(q);
+}
+// Owner accepts or declines a request, from the app or from the buttons in their Telegram message.
+async function respondBooking(id, me, action, note) {
+  const b = await run(sb.from('bookings').select(BSEL).eq('id', id).maybeSingle());
+  if (!b) fail(404, 'not_found');
+  if (b.owner_id !== me.id && !me.is_admin) fail(403, 'forbidden');
+  if (b.status !== 'requested') fail(400, 'state');
+  const title = esc(b.listing.title), when = dateRange(b.start_date, b.end_date);
+  const ownerNote = String(note || '').trim().slice(0, 300);
+  if (action === 'accept') {
+    if (await overlapping(b.listing_id, b.start_date, b.end_date, b.id)) fail(400, 'dates_taken');
+    await run(sb.from('bookings').update({ status: 'accepted', owner_note: ownerNote, responded_at: now() }).eq('id', b.id));
+    const owner = await run(sb.from('users').select('name,username,phone').eq('id', b.owner_id).single());
+    const contact = owner.username ? `@${owner.username}` : owner.phone ? owner.phone : 'the owner in the app';
+    await notify(b.renter_id, `🎉 Booking confirmed: <b>${title}</b>, ${when}.${ownerNote ? `\n“${esc(ownerNote)}”` : ''}\nContact ${esc(contact)} to arrange pick-up, the deposit and payment. Check the car, the bolo and the insurance before you drive off.`, `L${b.listing_id}`);
+    // Other requests for the same dates can no longer be accepted.
+    const clash = await run(sb.from('bookings').update({ status: 'declined', owner_note: 'Those dates were booked by someone else.', responded_at: now() })
+      .eq('listing_id', b.listing_id).eq('status', 'requested').lte('start_date', b.end_date).gte('end_date', b.start_date).select('renter_id'));
+    for (const c of clash) await notify(c.renter_id, `Sorry, <b>${title}</b> was booked by someone else for those dates. Try other dates or another car.`, 'R');
+  } else if (action === 'decline') {
+    await run(sb.from('bookings').update({ status: 'declined', owner_note: ownerNote, responded_at: now() }).eq('id', b.id));
+    await notify(b.renter_id, `Your booking request for <b>${title}</b> (${when}) was declined.${ownerNote ? `\n“${esc(ownerNote)}”` : ''}`, 'R');
+  } else fail(400, 'action');
+  if (b.owner_id !== me.id) await logAction(me, `${action}_booking`, b.id, b.listing.title);
+  return b;
+}
+
+// ---------- price trends, valuation and the weekly price index ----------
+const median = (a) => (a.length ? pct([...a].sort((x, y) => x - y), 0.5) : null);
+const monthKey = (iso) => String(iso).slice(0, 7);
+// Monthly asking prices (cars listed) and selling prices for a make/model, within two years of `year`.
+async function trendFor({ brand, model, year }) {
+  const b = clean(brand), m = clean(model);
+  if (!b || !m) return { months: [], change_3m: null };
+  const y = parseInt(year, 10) || null;
+  let q = sb.from('listings').select('price,sold_price,approved_at,sold_at,status').eq('kind', 'sale').in('status', ['approved', 'sold'])
+    .ilike('brand', b).ilike('model', `%${m}%`).gte('approved_at', ago(400));
+  if (y) q = q.gte('year', y - 2).lte('year', y + 2);
+  const rows = await run(q.limit(2000));
+  const months = [];
+  const d = new Date();
+  for (let i = 11; i >= 0; i--) months.push(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
+  const out = months.map((mk) => {
+    const ask = rows.filter((r) => monthKey(r.approved_at) === mk).map((r) => r.price);
+    const sold = rows.filter((r) => r.sold_at && monthKey(r.sold_at) === mk).map((r) => r.sold_price || r.price);
+    return { month: mk, asking: median(ask), asking_n: ask.length, sold: median(sold), sold_n: sold.length };
+  });
+  // Change over three months, from the last month with prices against the months three before it.
+  const withData = out.filter((x) => x.asking);
+  let change_3m = null;
+  if (withData.length >= 2) {
+    const last = withData[withData.length - 1];
+    const prev = withData.filter((x) => x.month <= months[Math.max(0, months.indexOf(last.month) - 3)]).pop();
+    if (prev && prev !== last) change_3m = Math.round(((last.asking - prev.asking) / prev.asking) * 100);
+  }
+  return { months: out, change_3m, count: rows.length };
+}
+
+// "What is my car worth?": real sales first, then the admin guide, then current asking prices.
+async function valuation({ brand, model, year, mileage }) {
+  const b = clean(brand), m = clean(model), y = parseInt(year, 10) || null;
+  const km = mileage === '' || mileage === undefined || mileage === null ? null : parseInt(String(mileage).replace(/[^\d]/g, ''), 10);
+  if (!b || !m || !y) fail(400, 'missing_car');
+  let cq = sb.from('listings').select(LSEL).eq('kind', 'sale').eq('status', 'approved').ilike('brand', b).ilike('model', `%${m}%`).gte('year', y - 2).lte('year', y + 2);
+  const [guide, comps, trend] = await Promise.all([guideFor({ brand: b, model: m, year: y, mileage: km }), run(cq.order('approved_at', { ascending: false }).limit(60)), trendFor({ brand: b, model: m, year: y })]);
+  let base = null, basis = null, count = 0;
+  if (guide.band) { base = guide.band; basis = 'sales_band'; count = guide.band.count; }
+  else if (guide.sold) { base = guide.sold; basis = 'sales'; count = guide.sold.count; }
+  else if (guide.entries?.[0]) { const e = guide.entries[0]; base = { low: e.low, high: e.high, median: Math.round((e.low + e.high) / 2) }; basis = 'guide'; }
+  else if (comps.length >= 2) {
+    // Asking prices are usually above what cars sell for, so take 5% off.
+    const st = priceStats(comps.map((c) => c.price));
+    base = { low: Math.round(st.low * 0.95), median: Math.round(st.median * 0.95), high: Math.round(st.high * 0.95) };
+    basis = 'asking'; count = comps.length;
+  }
+  if (!base) return { estimate: null, comps: [], trend };
+  // Adjust for mileage against similar cars (about 3% per 20,000 km), unless the estimate already matches the mileage band.
+  let adjust = 0;
+  const kms = comps.map((c) => c.mileage).filter((x) => x || x === 0);
+  if (basis !== 'sales_band' && km !== null && kms.length >= 2) adjust = Math.max(-0.2, Math.min(0.15, (-(km - median(kms)) / 20000) * 0.03));
+  const f = (v) => Math.round((v * (1 + adjust)) / 1000) * 1000;
+  return {
+    estimate: { low: f(base.low), mid: f(base.median), high: f(base.high), basis, count, adjust_pct: Math.round(adjust * 100) },
+    comps: comps.slice(0, 6).map(({ msg_id, ...r }) => r), trend,
+  };
+}
+
+// Weekly channel post: typical asking prices for the most-listed models, last 30 days against the 30 before.
+async function priceIndex() {
+  const rows = await run(sb.from('listings').select('brand,model,year,price,approved_at,kind').in('status', ['approved', 'sold']).gte('approved_at', ago(60)).limit(5000));
+  const sale = rows.filter((r) => r.kind !== 'rent' && r.brand && r.model && r.year);
+  const g = new Map();
+  for (const r of sale) {
+    const yb = yearBand(r.year), k = `${r.brand.toLowerCase()}|${r.model.toLowerCase()}|${yb}`;
+    if (!g.has(k)) g.set(k, { name: `${r.brand} ${r.model} ${yearBandLabel(yb)}`, now: [], before: [] });
+    (r.approved_at >= ago(30) ? g.get(k).now : g.get(k).before).push(r.price);
+  }
+  const items = [...g.values()].filter((x) => x.now.length >= 3).map((x) => ({
+    name: x.name, count: x.now.length, median: median(x.now),
+    change: x.before.length >= 2 ? Math.round(((median(x.now) - median(x.before)) / median(x.before)) * 100) : null,
+  })).sort((a, b) => b.count - a.count).slice(0, 8);
+  const week = rows.filter((r) => r.approved_at >= ago(7));
+  const short = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2).replace(/\.?0+$/, '')}M` : `${Math.round(v / 1000)}K`);
+  const arrow = (c) => (c === null ? '🆕' : c >= 2 ? '🔺' : c <= -2 ? '🔻' : '➖');
+  const text = [
+    `📊 <b>Chifche Price Index</b> · week of ${niceDate(today())}`,
+    'Typical asking prices on Chifche Cars, last 30 days vs the 30 days before:',
+    '',
+    ...items.map((x) => `${arrow(x.change)} ${esc(x.name)}: <b>${short(x.median)} birr</b>${x.change === null ? '' : ` (${x.change > 0 ? '+' : ''}${x.change}%)`}`),
+    '',
+    `🚗 ${week.filter((r) => r.kind !== 'rent').length} cars listed for sale this week · 🔑 ${week.filter((r) => r.kind === 'rent').length} for rent`,
+    'Check what your car is worth in the app 👇',
+  ].join('\n');
+  return { items, text };
+}
+async function postPriceIndex() {
+  const idx = await priceIndex();
+  if (idx.items.length < 3 || !env.CHANNEL_ID) return { posted: false, ...idx };
+  const r = await tg('sendMessage', { chat_id: env.CHANNEL_ID, text: idx.text, parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '💰 What is my car worth?', url: deepLink('W') }], [{ text: '📊 Price guide', url: deepLink('G') }]] } });
+  if (r.ok) await run(sb.from('settings').upsert({ key: 'price_index_last', value: today() }));
+  return { posted: !!r.ok, ...idx };
+}
+
 // ---------- validation ----------
-const OPT = { transmission: TRANSMISSIONS, fuel: FUELS, drive: DRIVES, duty: DUTY, libre: LIBRE, accident: ACCIDENTS, service_history: SERVICE };
+const OPT = { transmission: TRANSMISSIONS, fuel: FUELS, drive: DRIVES, duty: DUTY, libre: LIBRE, accident: ACCIDENTS, service_history: SERVICE, rent_mode: RENT_MODES, charging: CHARGING };
 const MAX_PRICE = 2_000_000_000;
 function validate(b, s, ownerId, partial, current = {}) {
   const out = {};
+  // Sale or rental is fixed when the listing is created.
+  const kind = partial ? (current.kind || 'sale') : (b.kind === 'rent' ? 'rent' : 'sale');
+  if (!partial) out.kind = kind;
+  const rent = kind === 'rent';
   const str = (k, max) => { if (b[k] !== undefined) out[k] = String(b[k] ?? '').trim().slice(0, max); };
   str('title', 80); str('brand', 40); str('model', 60); str('descr', 2000); str('area', 60); str('city', 40);
-  str('engine_size', 20); str('color', 30); str('plate_region', 40);
-  if (b.category !== undefined) { if (!s.categories.includes(b.category)) fail(400, 'invalid_category'); out.category = b.category; }
+  str('engine_size', 20); str('color', 30); str('plate_region', 40); str('battery_warranty', 60);
+  if (rent) str('rent_terms', 500);
+  const cats = rent ? s.rent_categories : s.categories;
+  if (b.category !== undefined) { if (!cats.includes(b.category)) fail(400, 'invalid_category'); out.category = b.category; }
   if (b.price !== undefined) { const p = parseInt(b.price, 10); if (!(p > 0 && p < MAX_PRICE)) fail(400, 'invalid_price'); out.price = p; }
   const int = (k, min, max, code) => {
     if (b[k] === undefined) return;
@@ -441,8 +634,21 @@ function validate(b, s, ownerId, partial, current = {}) {
   int('year', 1950, new Date().getFullYear() + 1, 'invalid_year');
   int('mileage', 0, 3_000_000, 'invalid_mileage');
   int('owners', 0, 50, 'invalid_owners');
+  int('battery_health', 1, 100, 'invalid_battery_health');
+  int('range_km', 10, 2000, 'invalid_range_km');
+  if (rent) {
+    int('rent_weekly', 1, MAX_PRICE, 'invalid_price');
+    int('rent_monthly', 1, MAX_PRICE, 'invalid_price');
+    int('driver_fee', 0, 1_000_000, 'invalid_price');
+    int('delivery_fee', 0, 1_000_000, 'invalid_price');
+    int('deposit', 0, MAX_PRICE, 'invalid_price');
+    int('min_days', 1, 90, 'invalid_min_days');
+    if (out.min_days === null) out.min_days = 1;
+    if (b.delivery !== undefined) out.delivery = !!b.delivery;
+    if (b.airport !== undefined) out.airport = !!b.airport;
+  }
   for (const [k, list] of Object.entries(OPT)) {
-    if (b[k] === undefined) continue;
+    if (b[k] === undefined || (k === 'rent_mode' && !rent)) continue;
     if (b[k] === '' || b[k] === null) { out[k] = null; continue; }
     if (!list.some(([v]) => v === b[k])) fail(400, `invalid_${k}`);
     out[k] = b[k];
@@ -467,13 +673,14 @@ function validate(b, s, ownerId, partial, current = {}) {
   }
   // A vehicle needs its make, model, year, mileage, gearbox and fuel; parts and accessories only need a title.
   const m = { ...current, ...out };
-  const vehicle = !isPartsCategory(m.category);
+  const vehicle = rent || !isPartsCategory(m.category);
+  if (rent && !partial && !m.rent_mode) out.rent_mode = 'self';
   if (vehicle) {
     if (!partial || ['brand', 'model', 'year', 'mileage', 'category'].some((k) => k in out)) {
       if (!m.brand) fail(400, 'missing_make');
       if (!m.model) fail(400, 'missing_model');
       if (!m.year) fail(400, 'missing_year');
-      if (m.mileage === null || m.mileage === undefined) fail(400, 'missing_mileage');
+      if (!rent && (m.mileage === null || m.mileage === undefined)) fail(400, 'missing_mileage');
     }
     if (!partial && !m.fuel) fail(400, 'missing_fuel');
     if (!partial && !m.transmission && !isTwoOrThreeWheeler(m.category)) fail(400, 'missing_transmission');
@@ -488,6 +695,12 @@ function validate(b, s, ownerId, partial, current = {}) {
 
 // ---------- shared reads ----------
 const LSEL = '*, seller:users!listings_seller_id_fkey(id,name,username,verified)';
+const BSEL = '*, listing:listings(id,title,price,photos,status,kind,rent_mode,driver_fee,delivery,delivery_fee,airport,rent_weekly,rent_monthly), renter:users!bookings_renter_id_fkey(id,name,username), owner:users!bookings_owner_id_fkey(id,name,username)';
+// Today's date in Addis Ababa (YYYY-MM-DD).
+const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const niceDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dateRange = (a, b) => (a === b ? niceDate(a) : `${niceDate(a)} – ${niceDate(b)}`);
 const OSEL = '*, listing:listings(id,title,price,photos,status), buyer:users!offers_buyer_id_fkey(id,name,username), seller:users!offers_seller_id_fkey(id,name,username)';
 
 async function getListing(id) {
@@ -503,14 +716,13 @@ async function withFavs(rows, me) {
 }
 
 async function sellerStats(id) {
-  const [active, sold, tested, resp] = await Promise.all([
+  const [active, sold, resp] = await Promise.all([
     cnt(sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller_id', id).eq('status', 'approved')),
     cnt(sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller_id', id).eq('status', 'sold')),
-    cnt(sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller_id', id).eq('tested', true).in('status', ['approved', 'sold'])),
     run(sb.from('offers').select('created_at,responded_at').eq('seller_id', id).not('responded_at', 'is', null).order('created_at', { ascending: false }).limit(30)),
   ]);
   const hrs = resp.map((o) => (new Date(o.responded_at) - new Date(o.created_at)) / 36e5).sort((a, b) => a - b);
-  return { active, sold, tested, response_hours: hrs.length >= 2 ? Math.round(pct(hrs, 0.5) * 10) / 10 : null };
+  return { active, sold, response_hours: hrs.length >= 2 ? Math.round(pct(hrs, 0.5) * 10) / 10 : null };
 }
 
 // Price guide for a car: the admin guide entry for its make/model/years, prices from real sales of the same
@@ -608,8 +820,8 @@ async function interestProfile(userId) {
 }
 async function similarListings(anchor, limit, exclude = []) {
   const [sameCat, sameBrand] = await Promise.all([
-    run(sb.from('listings').select(LSEL).eq('status', 'approved').eq('category', anchor.category).neq('id', anchor.id).order('approved_at', { ascending: false }).limit(150)),
-    anchor.brand ? run(sb.from('listings').select(LSEL).eq('status', 'approved').ilike('brand', clean(anchor.brand) || '-').neq('id', anchor.id).order('approved_at', { ascending: false }).limit(80)) : [],
+    run(sb.from('listings').select(LSEL).eq('status', 'approved').eq('kind', anchor.kind || 'sale').eq('category', anchor.category).neq('id', anchor.id).order('approved_at', { ascending: false }).limit(150)),
+    anchor.brand ? run(sb.from('listings').select(LSEL).eq('status', 'approved').eq('kind', anchor.kind || 'sale').ilike('brand', clean(anchor.brand) || '-').neq('id', anchor.id).order('approved_at', { ascending: false }).limit(80)) : [],
   ]);
   const seen = new Set(exclude.map(Number));
   const pool = [...new Map([...sameCat, ...sameBrand].filter((l) => !seen.has(l.id)).map((l) => [l.id, l])).values()];
@@ -638,11 +850,14 @@ async function route(req, seg, me) {
     const s = await settings();
     const pending = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('seller_id', me.id).eq('status', 'pending'));
     const countered = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('buyer_id', me.id).eq('status', 'countered'));
+    const bookings = await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('owner_id', me.id).eq('status', 'requested'));
     return {
       user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at },
-      settings: { categories: s.categories, makes: s.makes, plate_regions: s.plate_regions, rules: s.rules, announcement: s.announcement, min_photos: s.min_photos, max_photos: s.max_photos, inspection_info: s.inspection_info, support_username: s.support_username,
-        comments_enabled: s.comments_enabled },
-      bot: botName, offers_waiting: pending + countered,
+      settings: { categories: s.categories, makes: s.makes, plate_regions: s.plate_regions, rules: s.rules, announcement: s.announcement, min_photos: s.min_photos, max_photos: s.max_photos, support_username: s.support_username,
+        comments_enabled: s.comments_enabled, rent_categories: s.rent_categories, rent_rules: s.rent_rules,
+        fuel_petrol: s.fuel_petrol, fuel_diesel: s.fuel_diesel, power_home: s.power_home, power_public: s.power_public,
+        loan_rate: s.loan_rate, loan_min_down: s.loan_min_down, loan_max_months: s.loan_max_months, finance_partners: s.finance_partners, low_km_per_year: s.low_km_per_year },
+      bot: botName, offers_waiting: pending + countered, bookings_waiting: bookings,
     };
   }
 
@@ -671,7 +886,7 @@ async function route(req, seg, me) {
     if (Q.saved) {
       const f = await run(sb.from('favs').select('listing_id').eq('user_id', me.id));
       q = q.in('id', f.length ? f.map((x) => x.listing_id) : [0]).in('status', ['approved', 'sold']);
-    } else q = q.eq('status', 'approved');
+    } else q = q.eq('status', 'approved').eq('kind', Q.kind === 'rent' ? 'rent' : 'sale');
     const t = clean(Q.q);
     if (t) {
       // "toyota vitz 2015": every word must appear in the title, make, model or description.
@@ -692,8 +907,13 @@ async function route(req, seg, me) {
     if (Q.city) q = q.ilike('city', `%${clean(Q.city)}%`);
     if (Q.area) q = q.ilike('area', `%${clean(Q.area)}%`);
     if (Q.duty) q = q.eq('duty', 'paid');
-    if (Q.tested) q = q.eq('tested', true);
     if (Q.negotiable) q = q.eq('negotiable', true);
+    if (Q.soh_min) q = q.gte('battery_health', n(Q.soh_min));
+    if (Q.range_min) q = q.gte('range_km', n(Q.range_min));
+    if (Q.mode === 'self') q = q.in('rent_mode', ['self', 'both']);
+    if (Q.mode === 'driver') q = q.in('rent_mode', ['driver', 'both']);
+    if (Q.delivery) q = q.eq('delivery', true);
+    if (Q.airport) q = q.eq('airport', true);
     if (page === 0 && !Q.saved) {
       if (t.length >= 3) {
         // One search event per search: typing "yam", "yamaha" keeps only the last.
@@ -724,21 +944,24 @@ async function route(req, seg, me) {
   if ((p = is('GET', 'listings/:id'))) {
     const [l] = await Promise.all([getListing(p.id), settings()]);
     const own = l.seller_id === me.id;
-    if (!['approved', 'sold'].includes(l.status) && !own && !me.is_admin) fail(404, 'not_found');
+    if (!['approved', 'sold', 'paused'].includes(l.status) && !own && !me.is_admin) fail(404, 'not_found');
     if (!own) await Promise.all([sb.rpc('bump_views', { lid: l.id }), track(me, 'view', l.id)]);
-    const [fav, myOffer, offers, inspection, guide, stats, seller] = await Promise.all([
+    const rent = isRent(l);
+    const [fav, myOffer, offers, guide, stats, seller, booked, myBooking, bookings] = await Promise.all([
       run(sb.from('favs').select('listing_id').eq('user_id', me.id).eq('listing_id', l.id)),
-      own ? null : run(sb.from('offers').select('*').eq('listing_id', l.id).eq('buyer_id', me.id).order('created_at', { ascending: false }).limit(1)),
-      own || me.is_admin ? run(sb.from('offers').select(OSEL).eq('listing_id', l.id).order('created_at', { ascending: false })) : null,
-      own || me.is_admin ? run(sb.from('inspections').select('*').eq('listing_id', l.id).order('created_at', { ascending: false }).limit(1)) : null,
-      guideFor(l),
+      own || rent ? null : run(sb.from('offers').select('*').eq('listing_id', l.id).eq('buyer_id', me.id).order('created_at', { ascending: false }).limit(1)),
+      !rent && (own || me.is_admin) ? run(sb.from('offers').select(OSEL).eq('listing_id', l.id).order('created_at', { ascending: false })) : null,
+      rent ? null : guideFor(l),
       sellerStats(l.seller_id),
       run(sb.from('users').select('phone,created_at').eq('id', l.seller_id).single()),
+      rent ? run(sb.from('bookings').select('start_date,end_date').eq('listing_id', l.id).eq('status', 'accepted').gte('end_date', today()).order('start_date')) : null,
+      rent && !own ? run(sb.from('bookings').select('*').eq('listing_id', l.id).eq('renter_id', me.id).in('status', ['requested', 'accepted']).gte('end_date', today()).order('created_at', { ascending: false }).limit(1)) : null,
+      rent && (own || me.is_admin) ? run(sb.from('bookings').select(BSEL).eq('listing_id', l.id).order('start_date', { ascending: true }).limit(100)) : null,
     ]);
     const { msg_id, ...rest } = l;
     return {
       ...rest, fav: fav.length > 0, own,
-      my_offer: myOffer?.[0] || null, offers, inspection: inspection?.[0] || null,
+      my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
       contact: { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
       share_url: deepLink(`L${l.id}`),
@@ -746,6 +969,102 @@ async function route(req, seg, me) {
   }
 
   if (is('GET', 'guide')) return guideFor(Q);
+  if (is('GET', 'trend')) return trendFor(Q);
+  if (is('GET', 'value')) return valuation(Q);
+
+  // ----- rentals -----
+  if ((p = is('POST', 'listings/:id/pause'))) {
+    const l = await getListing(p.id);
+    if (l.seller_id !== me.id && !me.is_admin) fail(403, 'forbidden');
+    if (!isRent(l)) fail(400, 'not_rent');
+    const pause = B.paused !== false;
+    if (pause ? l.status !== 'approved' : l.status !== 'paused') fail(400, 'state');
+    const [row] = await run(sb.from('listings').update({ status: pause ? 'paused' : 'approved', updated_at: now() }).eq('id', l.id).select());
+    await syncCaption(row, pause);
+    return { ok: true };
+  }
+  if ((p = is('POST', 'listings/:id/bookings'))) {
+    const l = await getListing(p.id);
+    if (!isRent(l)) fail(400, 'not_rent');
+    if (l.status !== 'approved') fail(400, 'not_live');
+    if (l.seller_id === me.id) fail(400, 'own_listing');
+    const start = String(B.start || ''), end = String(B.end || '');
+    if (!isDate(start) || !isDate(end) || end < start) fail(400, 'invalid_dates');
+    if (start < today()) fail(400, 'past_dates');
+    const days = rentalDays(start, end);
+    if (days > 365) fail(400, 'invalid_dates');
+    if (days < (l.min_days || 1)) fail(400, 'min_days');
+    if (await overlapping(l.id, start, end)) fail(400, 'dates_taken');
+    const with_driver = l.rent_mode === 'driver' || (l.rent_mode === 'both' && !!B.with_driver);
+    const delivery = !!l.delivery && !!B.delivery, airport = !!l.airport && !!B.airport;
+    const q = rentalQuote(l, { days, driver: with_driver, delivery });
+    const note = String(B.note || '').trim().slice(0, 300);
+    if (!me.is_admin && await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('renter_id', me.id).gte('created_at', ago(1))) >= 15) fail(429, 'slow_down');
+    const open = await run(sb.from('bookings').select('id').eq('listing_id', l.id).eq('renter_id', me.id).eq('status', 'requested'));
+    if (open.length) await run(sb.from('bookings').update({ status: 'cancelled' }).in('id', open.map((x) => x.id)));
+    const [row] = await run(sb.from('bookings').insert({ listing_id: l.id, renter_id: me.id, owner_id: l.seller_id, start_date: start, end_date: end, with_driver, delivery, airport, note, quote: q.total }).select());
+    await track(me, 'offer', l.id);
+    const lines = [
+      `📅 <b>Booking request</b> for <b>${esc(l.title)}</b>`,
+      `${dateRange(start, end)} · ${days} day${days === 1 ? '' : 's'}`,
+      [with_driver ? '🧑‍✈️ With driver' : '🔑 Self-drive', delivery && '🚚 Delivery', airport && '✈️ Airport pickup'].filter(Boolean).join(' · '),
+      `💰 About ${birr(q.total)}`,
+      `👤 ${esc(me.name)}${me.username ? ` (@${me.username})` : ''}`,
+      note ? `“${esc(note)}”` : null,
+    ].filter(Boolean).join('\n');
+    await tg('sendMessage', { chat_id: l.seller_id, text: lines, parse_mode: 'HTML', reply_markup: { inline_keyboard: [
+      [{ text: '✅ Accept', callback_data: `bk:a:${row.id}` }, { text: '❌ Decline', callback_data: `bk:d:${row.id}` }],
+      ...(APP_URL ? [[{ text: 'Open in app', web_app: { url: `${APP_URL}/?open=O` } }]] : []),
+    ] } });
+    return { ok: true, id: row.id, quote: q };
+  }
+  if (is('GET', 'bookings')) {
+    const [received, sent] = await Promise.all([
+      run(sb.from('bookings').select(BSEL).eq('owner_id', me.id).order('created_at', { ascending: false }).limit(100)),
+      run(sb.from('bookings').select(BSEL).eq('renter_id', me.id).order('created_at', { ascending: false }).limit(100)),
+    ]);
+    return { received, sent };
+  }
+  if ((p = is('POST', 'bookings/:id/respond'))) {
+    await respondBooking(p.id, me, B.action, B.note);
+    return { ok: true };
+  }
+  if ((p = is('POST', 'bookings/:id/cancel'))) {
+    const b = await run(sb.from('bookings').select(BSEL).eq('id', p.id).maybeSingle());
+    if (!b || (b.renter_id !== me.id && b.owner_id !== me.id)) fail(404, 'not_found');
+    if (!['requested', 'accepted'].includes(b.status) || (b.owner_id === me.id && b.status !== 'accepted')) fail(400, 'state');
+    await run(sb.from('bookings').update({ status: 'cancelled', responded_at: now() }).eq('id', b.id));
+    const other = b.renter_id === me.id ? b.owner_id : b.renter_id;
+    await notify(other, `❌ The booking for <b>${esc(b.listing.title)}</b> (${dateRange(b.start_date, b.end_date)}) was cancelled by ${b.renter_id === me.id ? 'the renter' : 'the owner'}.`, 'O');
+    return { ok: true };
+  }
+
+  // ----- car loans -----
+  if (is('POST', 'finance-requests')) {
+    const s = await settings();
+    const int = (v) => parseInt(String(v ?? '').replace(/[^\d]/g, ''), 10) || 0;
+    const price = int(B.price), down = int(B.down_payment), months = int(B.months);
+    if (!(price > 0 && price < MAX_PRICE)) fail(400, 'invalid_price');
+    if (down < Math.round((price * s.loan_min_down) / 100) || down >= price) fail(400, 'invalid_down');
+    if (!(months >= 6 && months <= s.loan_max_months)) fail(400, 'invalid_months');
+    if (!me.phone) fail(400, 'phone');
+    await slowDown('finance_requests', me, 3, 1);
+    const listing_id = parseInt(B.listing_id, 10) || null;
+    const row = { user_id: me.id, listing_id, price, down_payment: down, months, monthly_income: int(B.monthly_income) || null,
+      employment: String(B.employment || '').slice(0, 80), note: String(B.note || '').trim().slice(0, 500) };
+    await run(sb.from('finance_requests').insert(row));
+    await notifyAdmins(`💳 <b>Car loan request</b>\n${esc(me.name)}${me.username ? ` (@${me.username})` : ''} · ${esc(me.phone)}\nCar price ${birr(price)}, down payment ${birr(down)}, ${months} months${row.monthly_income ? `\nIncome ${birr(row.monthly_income)}/month` : ''}${row.employment ? ` · ${esc(row.employment)}` : ''}`, 'A');
+    return { ok: true };
+  }
+
+  // ----- garages -----
+  if (is('GET', 'garages')) {
+    let q = sb.from('garages').select('*').eq('hidden', false).order('ev', { ascending: false }).order('name').limit(300);
+    if (Q.ev) q = q.eq('ev', true);
+    const t = clean(Q.q);
+    if (t) q = q.or(`name.ilike.%${t}%,area.ilike.%${t}%,city.ilike.%${t}%,makes.ilike.%${t}%,services.ilike.%${t}%`);
+    return run(q);
+  }
 
   // ----- personalisation -----
   if (is('POST', 'events')) {
@@ -850,41 +1169,18 @@ async function route(req, seg, me) {
     return { ok: true };
   }
 
-  if ((p = is('POST', 'listings/:id/inspection'))) {
-    const l = await getListing(p.id);
-    if (l.seller_id !== me.id) fail(403, 'forbidden');
-    if (!['approved', 'pending'].includes(l.status)) fail(400, 'not_live');
-    if (l.tested) fail(400, 'already_tested');
-    const active = await cnt(sb.from('inspections').select('id', { count: 'exact', head: true }).eq('listing_id', l.id).in('status', ['requested', 'scheduled']));
-    if (active) fail(400, 'already_requested');
-    await run(sb.from('inspections').insert({ listing_id: l.id, seller_id: me.id, preferred: String(B.preferred || '').slice(0, 120), note: String(B.note || '').slice(0, 300) }));
-    await notifyAdmins(`🔧 Mechanic inspection requested for <b>${esc(l.title)}</b>${B.preferred ? `\nPreferred time: ${esc(String(B.preferred).slice(0, 120))}` : ''}`, 'A');
-    return { ok: true };
-  }
-
-  if ((p = is('POST', 'inspections/:id/cancel'))) {
-    const i = await run(sb.from('inspections').select('*').eq('id', p.id).maybeSingle());
-    if (!i || i.seller_id !== me.id) fail(404, 'not_found');
-    if (!['requested', 'scheduled'].includes(i.status)) fail(400, 'state');
-    await run(sb.from('inspections').update({ status: 'cancelled', updated_at: now() }).eq('id', i.id));
-    return { ok: true };
-  }
-
   if (is('GET', 'my/listings')) {
     const rows = await run(sb.from('listings').select('*').eq('seller_id', me.id).neq('status', 'removed').order('created_at', { ascending: false }));
     const ids = rows.map((r) => r.id);
-    const [ins, offs] = ids.length ? await Promise.all([
-      run(sb.from('inspections').select('listing_id,status,scheduled_at').in('listing_id', ids).order('created_at', { ascending: false })),
-      run(sb.from('offers').select('listing_id').in('listing_id', ids).eq('status', 'pending')),
-    ]) : [[], []];
-    const im = {}; ins.forEach((i) => { if (!im[i.listing_id]) im[i.listing_id] = i; });
+    const offs = ids.length ? await run(sb.from('offers').select('listing_id').in('listing_id', ids).eq('status', 'pending')) : [];
     const om = {}; offs.forEach((o) => { om[o.listing_id] = (om[o.listing_id] || 0) + 1; });
-    return rows.map(({ msg_id, ...r }) => ({ ...r, inspection: im[r.id] || null, pending_offers: om[r.id] || 0 }));
+    return rows.map(({ msg_id, ...r }) => ({ ...r, pending_offers: om[r.id] || 0 }));
   }
 
   // ----- offers -----
   if ((p = is('POST', 'listings/:id/offers'))) {
     const l = await getListing(p.id);
+    if (isRent(l)) fail(400, 'rent_listing');
     if (l.status !== 'approved') fail(400, 'not_live');
     if (l.seller_id === me.id) fail(400, 'own_listing');
     const amount = parseInt(B.amount, 10);
@@ -919,7 +1215,7 @@ async function route(req, seg, me) {
       if (action === 'accept') {
         await run(sb.from('offers').update({ status: 'accepted', responded_at: now() }).eq('id', o.id));
         const contact = me.username ? `@${me.username}` : 'the seller in the app';
-        await notify(o.buyer_id, `🎉 Your offer of ${birr(o.amount)} on <b>${title}</b> was accepted. Contact ${contact} to arrange a test drive, check the libre and book an inspection before paying.`, 'O');
+        await notify(o.buyer_id, `🎉 Your offer of ${birr(o.amount)} on <b>${title}</b> was accepted. Contact ${contact} to arrange a test drive, check the libre and have a mechanic look before paying.`, 'O');
       } else if (action === 'decline') {
         await run(sb.from('offers').update({ status: 'declined', responded_at: now() }).eq('id', o.id));
         await notify(o.buyer_id, `Your offer on <b>${title}</b> was declined.`, `L${o.listing_id}`);
@@ -965,23 +1261,26 @@ async function route(req, seg, me) {
   if (is('GET', 'admin/stats')) {
     const c = (q) => cnt(q);
     const L = () => sb.from('listings').select('id', { count: 'exact', head: true });
-    const [pending, live, sold, rejected, reports, inspections, users, newUsers, newListings, offers7, sales, cats, top, flags] = await Promise.all([
+    const [pending, live, sold, rejected, reports, users, newUsers, newListings, offers7, sales, cats, top, flags, rentals, bookingsWaiting, bookings7, financeNew] = await Promise.all([
       c(L().eq('status', 'pending')), c(L().eq('status', 'approved')), c(L().eq('status', 'sold')), c(L().eq('status', 'rejected')),
       c(sb.from('reports').select('id', { count: 'exact', head: true }).eq('resolved', false)),
-      c(sb.from('inspections').select('id', { count: 'exact', head: true }).eq('status', 'requested')),
       c(sb.from('users').select('id', { count: 'exact', head: true })),
       c(sb.from('users').select('id', { count: 'exact', head: true }).gte('created_at', ago(7))),
       c(L().gte('created_at', ago(7))),
       c(sb.from('offers').select('id', { count: 'exact', head: true }).gte('created_at', ago(7))),
       run(sb.from('listings').select('sold_price,price').eq('status', 'sold').gte('sold_at', ago(30)).limit(2000)),
-      run(sb.from('listings').select('category').eq('status', 'approved').limit(5000)),
+      run(sb.from('listings').select('category').eq('status', 'approved').eq('kind', 'sale').limit(5000)),
       run(sb.from('listings').select('id,title,views,price,brand').eq('status', 'approved').order('views', { ascending: false }).limit(5)),
       c(sb.from('flags').select('id', { count: 'exact', head: true }).eq('resolved', false)),
+      c(L().eq('status', 'approved').eq('kind', 'rent')),
+      c(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'requested')),
+      c(sb.from('bookings').select('id', { count: 'exact', head: true }).gte('created_at', ago(7))),
+      c(sb.from('finance_requests').select('id', { count: 'exact', head: true }).eq('status', 'new')),
     ]);
     const byCat = {};
     cats.forEach((r) => { byCat[r.category] = (byCat[r.category] || 0) + 1; });
     return {
-      pending, live, sold, rejected, reports, inspections, flags, users, new_users: newUsers, new_listings: newListings, offers_7d: offers7,
+      pending, live, sold, rejected, reports, flags, rentals, bookings_waiting: bookingsWaiting, bookings_7d: bookings7, finance_new: financeNew, users, new_users: newUsers, new_listings: newListings, offers_7d: offers7,
       sales_30d: sales.length, sales_value_30d: sales.reduce((a, r) => a + (r.sold_price || r.price), 0),
       by_category: Object.entries(byCat).sort((a, b) => b[1] - a[1]), top_viewed: top,
     };
@@ -994,6 +1293,7 @@ async function route(req, seg, me) {
     const t = clean(Q.q);
     if (t) q = /^\d+$/.test(t) && t.length < 7 ? q.or(`id.eq.${t},year.eq.${t}`) : q.or(`title.ilike.%${t}%,brand.ilike.%${t}%,model.ilike.%${t}%`);
     if (Q.seller) q = q.eq('seller_id', Q.seller);
+    if (Q.kind === 'sale' || Q.kind === 'rent') q = q.eq('kind', Q.kind);
     const rows = await run(q.range(page * 50, page * 50 + 49));
     return { items: rows, more: rows.length === 50 };
   }
@@ -1008,13 +1308,6 @@ async function route(req, seg, me) {
         await run(sb.from('listings').update({ featured: !l.featured }).eq('id', l.id));
         await logAction(me, l.featured ? 'unfeature_listing' : 'feature_listing', l.id, l.title);
         break;
-      case 'tested': {
-        const tested = B.tested !== undefined ? !!B.tested : !l.tested;
-        const [row] = await run(sb.from('listings').update({ tested, tested_note: tested ? String(B.note || l.tested_note || '').slice(0, 300) : null }).eq('id', l.id).select());
-        if (row.status === 'approved') await syncCaption(row);
-        await logAction(me, tested ? 'mark_tested' : 'unmark_tested', l.id, l.title);
-        break;
-      }
       case 'repost':
         if (l.status !== 'approved') fail(400, 'not_live');
         await unpublish(l);
@@ -1117,36 +1410,6 @@ async function route(req, seg, me) {
     return { ok: true };
   }
 
-  if (is('GET', 'admin/inspections')) {
-    let q = sb.from('inspections').select('*, listing:listings(id,title,status,photos,price,tested,year,brand,model,mileage,plate_region), seller:users(id,name,username,phone)').order('created_at', { ascending: true }).limit(200);
-    if (Q.status && Q.status !== 'all') q = q.eq('status', Q.status);
-    return run(q);
-  }
-  if ((p = is('POST', 'admin/inspections/:id'))) {
-    const i = await run(sb.from('inspections').select('*, listing:listings(*)').eq('id', p.id).maybeSingle());
-    if (!i) fail(404, 'not_found');
-    const title = esc(i.listing.title);
-    if (B.action === 'schedule') {
-      const at = new Date(B.scheduled_at);
-      if (isNaN(at)) fail(400, 'invalid_date');
-      await run(sb.from('inspections').update({ status: 'scheduled', scheduled_at: at.toISOString(), admin_note: String(B.admin_note || '').slice(0, 300), updated_at: now() }).eq('id', i.id));
-      const when = at.toLocaleString('en-GB', { timeZone: 'Africa/Addis_Ababa', dateStyle: 'medium', timeStyle: 'short' });
-      await notify(i.seller_id, `🔧 Mechanic inspection for <b>${title}</b> is scheduled for ${when}. Bring the car and the libre.${B.admin_note ? `\n${esc(B.admin_note)}` : ''}`, `L${i.listing_id}`);
-    } else if (B.action === 'done') {
-      await run(sb.from('inspections').update({ status: 'done', admin_note: String(B.admin_note || i.admin_note || '').slice(0, 300), updated_at: now() }).eq('id', i.id));
-      if (B.passed !== false) {
-        const [row] = await run(sb.from('listings').update({ tested: true, tested_note: String(B.tested_note || '').slice(0, 300) }).eq('id', i.listing_id).select());
-        if (row.status === 'approved') await syncCaption(row);
-        await notify(i.seller_id, `✅ <b>${title}</b> passed the mechanic inspection and now shows the Inspected by Chifche badge.`, `L${i.listing_id}`);
-      } else await notify(i.seller_id, `<b>${title}</b> did not pass inspection.${B.admin_note ? `\n${esc(B.admin_note)}` : ''}`, `L${i.listing_id}`);
-    } else if (B.action === 'cancel') {
-      await run(sb.from('inspections').update({ status: 'cancelled', admin_note: String(B.admin_note || '').slice(0, 300), updated_at: now() }).eq('id', i.id));
-      await notify(i.seller_id, `Inspection for <b>${title}</b> was cancelled.${B.admin_note ? `\n${esc(B.admin_note)}` : ''}`);
-    } else fail(400, 'action');
-    await logAction(me, `inspection_${B.action}`, i.id, i.listing.title);
-    return { ok: true };
-  }
-
   if (is('POST', 'admin/price-guide')) {
     const low = parseInt(B.low, 10), high = parseInt(B.high, 10);
     const brand = String(B.brand || '').trim().slice(0, 40);
@@ -1176,6 +1439,7 @@ async function route(req, seg, me) {
       if (t === 'bool') val = !!v;
       else if (k === 'watermark_size') { val = parseInt(v, 10); if (!(val >= 10 && val <= 60)) fail(400, 'invalid_watermark_size'); }
       else if (t === 'int') { val = parseInt(v, 10); if (!(val >= 0 && val <= 1000)) fail(400, `invalid_${k}`); }
+      else if (t === 'num') { val = Math.round(parseFloat(v) * 100) / 100; if (!(val >= 0 && val <= 1_000_000)) fail(400, `invalid_${k}`); }
       else if (k === 'watermark_position') { val = String(v); if (!WM_POSITIONS.includes(val)) fail(400, 'invalid_watermark_position'); }
       else if (k === 'channel_join_url') { val = String(v || '').trim(); if (val && !/^https:\/\/t\.me\/\S+$/.test(val)) fail(400, 'invalid_join_url'); }
       else if (t === 'json') { val = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; if (JSON.stringify(val).length > 60000) fail(400, 'too_large'); }
@@ -1188,6 +1452,7 @@ async function route(req, seg, me) {
     }
     const merged = { ...(await settings()), ...Object.fromEntries(rows.map((r) => [r.key, r.value])) };
     if (merged.min_photos < 1 || merged.max_photos < merged.min_photos || merged.max_photos > 20) fail(400, 'invalid_photo_limits');
+    if (merged.loan_min_down > 90 || merged.loan_max_months < 6 || merged.loan_max_months > 120) fail(400, 'invalid_loan');
     if (rows.length) await run(sb.from('settings').upsert(rows));
     await logAction(me, 'update_settings', '', rows.map((r) => r.key).join(', '));
     return { ok: true };
@@ -1350,6 +1615,58 @@ async function route(req, seg, me) {
     return { ok: true };
   }
 
+  if (is('GET', 'admin/bookings')) {
+    let q = sb.from('bookings').select(BSEL).order('created_at', { ascending: false }).limit(200);
+    if (Q.status && Q.status !== 'all') q = q.eq('status', Q.status);
+    return run(q);
+  }
+  if ((p = is('POST', 'admin/bookings/:id/:action'))) {
+    if (!['accept', 'decline'].includes(p.action)) fail(400, 'action');
+    await respondBooking(p.id, me, p.action, B.note);
+    return { ok: true };
+  }
+
+  if (is('GET', 'admin/finance')) {
+    let q = sb.from('finance_requests').select('*, user:users(id,name,username,phone), listing:listings(id,title,price)').order('created_at', { ascending: false }).limit(200);
+    if (Q.status && Q.status !== 'all') q = q.eq('status', Q.status);
+    return run(q);
+  }
+  if ((p = is('POST', 'admin/finance/:id'))) {
+    const r = await run(sb.from('finance_requests').select('*').eq('id', p.id).maybeSingle());
+    if (!r) fail(404, 'not_found');
+    if (!['new', 'contacted', 'sent', 'closed'].includes(B.status)) fail(400, 'status');
+    await run(sb.from('finance_requests').update({ status: B.status, admin_note: String(B.admin_note ?? r.admin_note).slice(0, 300) }).eq('id', r.id));
+    if (B.notify && B.status === 'sent') await notify(r.user_id, `💳 Your car loan request was sent to ${esc(String(B.partner || 'our finance partner').slice(0, 60))}. They will contact you directly.`);
+    await logAction(me, 'finance_status', r.id, B.status);
+    return { ok: true };
+  }
+
+  if (is('GET', 'admin/garages')) return run(sb.from('garages').select('*').order('name').limit(500));
+  if (is('POST', 'admin/garages')) {
+    const str = (k, max) => String(B[k] ?? '').trim().slice(0, max);
+    const row = { name: str('name', 80), city: str('city', 40) || 'Addis Ababa', area: str('area', 60), phone: str('phone', 40), telegram: str('telegram', 40).replace(/^@/, ''),
+      map_url: str('map_url', 300), ev: !!B.ev, hybrid: !!B.hybrid, services: str('services', 200), makes: str('makes', 120), note: str('note', 300), hidden: !!B.hidden };
+    if (row.name.length < 2) fail(400, 'invalid_name');
+    if (row.map_url && !/^https:\/\/\S+$/.test(row.map_url)) fail(400, 'invalid_link');
+    if (B.id) await run(sb.from('garages').update(row).eq('id', B.id));
+    else await run(sb.from('garages').insert(row));
+    await logAction(me, B.id ? 'edit_garage' : 'add_garage', B.id || '', row.name);
+    return { ok: true };
+  }
+  if ((p = is('DELETE', 'admin/garages/:id'))) {
+    await run(sb.from('garages').delete().eq('id', p.id));
+    await logAction(me, 'delete_garage', p.id);
+    return { ok: true };
+  }
+
+  if (is('GET', 'admin/price-index')) return priceIndex();
+  if (is('POST', 'admin/price-index')) {
+    const r = await postPriceIndex();
+    if (!r.posted) fail(400, r.items.length < 3 ? 'index_too_small' : 'channel');
+    await logAction(me, 'post_price_index', '', `${r.items.length} models`);
+    return { ok: true };
+  }
+
   if (is('GET', 'admin/log')) {
     return run(sb.from('admin_log').select('*, admin:users(name,username)').order('created_at', { ascending: false }).limit(200));
   }
@@ -1360,7 +1677,7 @@ async function route(req, seg, me) {
 // ---------- Telegram bot webhook (bot-only version lives in lib/bot.js) ----------
 const BOT_CTX = {
   sb, tg, run, cnt, fail, env, esc, birr, now, ago, clean, settings, approve, unpublish, syncCaption, notify, logAction,
-  photoBase, deepLink, headline, get APP_URL() { return APP_URL; }, upsertUser, createListing, rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
+  photoBase, deepLink, headline, respondBooking, get APP_URL() { return APP_URL; }, upsertUser, createListing, rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
 };
 async function bot(req, res) {
   if (!env.WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== env.WEBHOOK_SECRET) return res.status(403).end();
@@ -1392,7 +1709,9 @@ export default async function handler(req, res) {
           { command: 'start', description: 'Main menu' },
           { command: 'browse', description: 'Browse cars' },
           { command: 'search', description: 'Search cars' },
-          { command: 'sell', description: 'Sell your car' },
+          { command: 'sell', description: 'Sell or rent out your car' },
+          { command: 'rent', description: 'Cars for rent' },
+          { command: 'worth', description: 'What is my car worth?' },
           { command: 'mine', description: 'My listings' },
           { command: 'cancel', description: 'Stop what you are doing' },
           { command: 'help', description: 'How it works' },
@@ -1403,7 +1722,14 @@ export default async function handler(req, res) {
     if (path === 'cron') {
       if (env.CRON_SECRET && req.headers.authorization !== `Bearer ${env.CRON_SECRET}`) return res.status(401).end();
       await run(sb.from('events').delete().lt('created_at', ago(120)));
-      return res.status(200).json({ ok: true });
+      // Old booking requests nobody answered expire once their start date has passed.
+      await run(sb.from('bookings').update({ status: 'cancelled' }).eq('status', 'requested').lt('start_date', today()));
+      // The weekly price index goes out on Mondays (Addis Ababa time).
+      const s = await settings();
+      let index = null;
+      const monday = new Date(Date.now() + 3 * 36e5).getUTCDay() === 1;
+      if (s.price_index_weekly && monday && (!s.price_index_last || s.price_index_last < new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10))) index = (await postPriceIndex()).posted;
+      return res.status(200).json({ ok: true, price_index: index });
     }
     if (!botLoaded) { botLoaded = true; await Promise.all([loadBotName(), settings()]); }
     const me = await auth(req);
@@ -1423,4 +1749,4 @@ export default async function handler(req, res) {
 }
 
 // Internal helpers exposed for local checks (node scripts); not used by the app.
-export const __test = { validate, caption, dealRating, DEFAULTS };
+export const __test = { validate, caption, dealRating, DEFAULTS, rentalQuote, trendFor, valuation, priceIndex };

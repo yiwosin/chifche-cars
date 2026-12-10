@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppCtx, Icon, Loader, Btn, CarMark } from './ui.jsx';
+import { AppCtx, Icon, Loader, Btn, BrandMark } from './ui.jsx';
 import { api, tg, openTg, haptic } from './lib.js';
 import Market from './screens/Market.jsx';
 import Listing from './screens/Listing.jsx';
@@ -9,15 +9,19 @@ import Me from './screens/Me.jsx';
 import Profile from './screens/Profile.jsx';
 import Saved from './screens/Saved.jsx';
 import PriceGuide from './screens/PriceGuide.jsx';
+import Value from './screens/Value.jsx';
+import Garages from './screens/Garages.jsx';
+import Calc from './screens/Calc.jsx';
 import Admin from './admin/Admin.jsx';
 
 const TABS = [
-  ['market', 'Market', 'store'],
+  ['market', 'Buy', 'store'],
+  ['rent', 'Rent', 'key'],
+  ['sell', 'List', 'plus'],
   ['saved', 'Saved', 'heart'],
-  ['sell', 'Sell', 'plus'],
   ['me', 'Me', 'user'],
 ];
-const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin };
+const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin, value: Value, garages: Garages, calc: Calc };
 
 function applyTheme() {
   const dark = tg?.colorScheme === 'dark';
@@ -53,7 +57,7 @@ export default function App() {
     tg?.onEvent?.('themeChanged', applyTheme);
     loadMe();
     const start = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('open') || '';
-    const m = /^([LPAOSMEGV])(\d*)$/.exec(start);
+    const m = /^([LPAOSMEGVWRC])(\d*)$/.exec(start);
     if (m) {
       if (m[1] === 'L' && m[2]) nav.push({ s: 'listing', id: m[2] });
       if (m[1] === 'P' && m[2]) nav.push({ s: 'profile', id: m[2] });
@@ -64,6 +68,9 @@ export default function App() {
       if (m[1] === 'E') setTab('me');
       if (m[1] === 'G') nav.push({ s: 'guide' });
       if (m[1] === 'V') setTab('saved');
+      if (m[1] === 'R') setTab('rent');
+      if (m[1] === 'W') nav.push({ s: 'value' });
+      if (m[1] === 'C') nav.push({ s: 'calc' });
     }
     const vis = () => document.visibilityState === 'visible' && loadMe();
     const onJoin = (e) => setJoin(e.detail);
@@ -92,7 +99,7 @@ export default function App() {
     return (
       <div className="gate">
         <Wordmark />
-        <p>{outside ? 'Chifche Cars runs inside Telegram. Open it from the bot to buy and sell cars.' : err.code === 'banned' ? 'This account has been blocked.' : 'Could not connect. Check your internet and try again.'}</p>
+        <p>{outside ? 'Chifche Cars runs inside Telegram. Open it from the bot to buy, sell or rent cars.' : err.code === 'banned' ? 'This account has been blocked.' : 'Could not connect. Check your internet and try again.'}</p>
         {outside && bot && <a className="btn pri" href={`https://t.me/${bot}`}>Open in Telegram</a>}
         {!outside && err.code !== 'banned' && <Btn onClick={loadMe}>Try again</Btn>}
       </div>
@@ -103,6 +110,7 @@ export default function App() {
   const top = stack[stack.length - 1];
   const Screen = top && SCREENS[top.s];
   const ctx = { me, reloadMe: loadMe, nav };
+  const waiting = (me.offers_waiting || 0) + (me.bookings_waiting || 0);
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -110,9 +118,9 @@ export default function App() {
         <header className="topbar">
           <Wordmark />
           <div className="topbar-actions">
-            <button className="icon-btn" onClick={() => nav.push({ s: 'offers' })} aria-label={`Offers${me.offers_waiting ? `, ${me.offers_waiting} waiting` : ''}`}>
+            <button className="icon-btn" onClick={() => nav.push({ s: 'offers' })} aria-label={`Offers and bookings${waiting ? `, ${waiting} waiting` : ''}`}>
               <Icon n="tag" />
-              {me.offers_waiting > 0 && <span className="dot">{me.offers_waiting}</span>}
+              {waiting > 0 && <span className="dot">{waiting}</span>}
             </button>
             {me.user.is_admin && (
               <button className="icon-btn" onClick={() => nav.push({ s: 'admin' })} aria-label="Admin dashboard"><Icon n="chart" /></button>
@@ -120,8 +128,9 @@ export default function App() {
           </div>
         </header>
         <main key={`${tab}-${tabKey}`} className="tab-page">
-          {tab === 'market' && <Market />}
-          {tab === 'sell' && <Sell onDone={(id) => { nav.tab('me'); if (id) nav.push({ s: 'listing', id }); }} />}
+          {tab === 'market' && <Market kind="sale" />}
+          {tab === 'rent' && <Market kind="rent" />}
+          {tab === 'sell' && <Sell key="sell-tab" onDone={(id) => { nav.tab('me'); if (id) nav.push({ s: 'listing', id }); }} />}
           {tab === 'saved' && <Saved />}
           {tab === 'me' && <Me />}
         </main>
@@ -150,7 +159,7 @@ export default function App() {
 
 export const Wordmark = () => (
   <span className="wordmark">
-    <CarMark width={34} color="var(--pri)" />
+    <BrandMark width={36} />
     <span>Chifche <b>Cars.</b></span>
   </span>
 );

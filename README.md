@@ -1,45 +1,59 @@
 # Chifche Cars
 
-A used-car marketplace for Ethiopia: a Telegram Mini App, a bot, a Telegram channel and an admin dashboard.
+A marketplace to **buy, sell and rent cars in Ethiopia**: a Telegram Mini App, a bot, a Telegram channel and an admin dashboard.
 It runs on the free plans of **Vercel** (app and API) and **Supabase** (database and photos).
 
-Built from the Ahadu Audio marketplace, with the same stack and features, changed for cars.
+Built from the Ahadu Audio marketplace, with the same stack, changed for cars.
 
 ## What's in it
 
-**For buyers and sellers**
-- Market with search ("vitz 2014" finds 2014 Vitzes), categories (Sedans, SUVs, Pickups, Hatchbacks, Minibuses & vans, Trucks, Motorcycles, Bajaj/three-wheelers, Electric, Parts & accessories) and filters: make, model, year range, price range, maximum mileage, gearbox, fuel, body type, city and area, duty paid only, Inspected by Chifche only, verified sellers only, negotiable only. Sort by For you, newest, price, newest cars (year) or lowest mileage
-- Listings with: make, model, year, mileage (km), gearbox (manual/automatic), fuel (petrol/diesel/hybrid/electric), body type, engine size, colour, drive (2WD/4WD), number of owners, plate region code, customs duty (paid/free), libre (available and in the seller's name / available but not in their name / not available), accident history, service history, city and area, negotiable or fixed price, description, 4 to 15 photos and an optional video link
-- Sell form with a photo checklist (front, back, left side, right side, interior, dashboard with mileage, engine), on-phone photo compression and a live price-guide hint for the make, model, year and mileage. The title is built automatically ("2015 Toyota Vitz"); sellers can add to it. Parts & accessories only need a title, a price and one photo
-- Listing page: photos, key specs (km · gearbox · fuel), a details table, a Papers box (duty and libre), the price guide, seller profile, comments, Similar cars and the safety rules
-- Offers: make, counter, accept, decline and withdraw, with Telegram notifications. Negotiable or fixed price per listing
-- Personalised "For you" Market (default sort): learns from what each person views, looks at for long, saves, offers on, comments on, shares, searches and taps. It learns makes, models, body types, the model years they look at and their price range (both the centre and how wide), with recent activity counting most (14-day half-life). Mixes in fresh and popular cars, Inspected / Verified / Featured, a little daily variety, and avoids long runs of one category or seller. Also "Recently viewed", "Because you viewed…" and "Similar cars" (same make/model, then category and body type, close in year and price). Logic is in `lib/recommend.js`
-- Comments (questions and answers) on listings
-- Bottom bar: Market, Saved, Sell, Me, with Offers in the top bar
-- Saved cars (their own tab) with price-drop alerts
-- Seller profiles with levels (New, Rising, Trusted, Top seller), live and sold counts, inspected count and typical reply time. Verified sellers get a badge
-- Price guide by make + model + year range (set by admins) and from real sales, grouped by make, model and 5-year band, with the median price for each mileage band (under 50,000 km, 50–100k, 100–150k, 150–200k, over 200k)
-- **Inspected by Chifche**: sellers request a mechanic check; cars that pass get the badge and the mechanic's note
-- Reports and moderation, phone registration, and a join-the-channel check from the second visit
+The bottom bar is **Buy, Rent, List, Saved, Me**. Offers and rental bookings are behind the tag icon in the top bar.
+
+**Buying and selling**
+- Buy tab with search ("vitz 2014" finds 2014 Vitzes), categories (Sedans, SUVs, Pickups, Hatchbacks, Minibuses & vans, Trucks, Motorcycles, Bajaj/three-wheelers, Electric, Parts & accessories) and filters: make, model, year range, price range, maximum mileage, gearbox, fuel, body type, battery health and range (electric cars), city and area, duty paid only, verified sellers only, negotiable only. Sort by For you, newest, price, newest cars (year) or lowest mileage
+- Listings with: make, model, year, mileage, gearbox, fuel, body type, engine size, colour, drive, number of owners, plate region, customs duty, libre, accident and service history, city and area, negotiable or fixed price, description, 4 to 15 photos and an optional video link
+- **Electric cars** also have battery health (%), real range (km), fast-charging type (GB/T, CCS2, CHAdeMO, AC only) and battery warranty left, shown on the listing and in the channel post
+- **Mileage check**: cars 3 or more years old that average under 8,000 km a year (changeable in Settings) get a "check the mileage" warning for buyers, the seller (when listing) and admins (in review)
+- Offers: make, counter, accept, decline and withdraw, with Telegram notifications
+- **What's my car worth?**: enter make, model, year and mileage for an instant estimate from real sales, the price guide or current asking prices, with a "List it for sale at this price" button
+- **Price guide** by make + model + year range (set by admins) and from real sales, with the median for each mileage band
+- **Price trends**: a 12-month chart of asking and selling prices for the model on every sale listing and on the valuation screen
+- **Car loan calculator** on every sale listing (down payment, length, rate) with a **Request financing** form. Requests go to Admin > Car loans for you to pass to partner banks or microfinance
+- **Running-cost calculator**: monthly fuel or charging cost from the km per month, consumption and current prices, compared with an electric (or petrol) car
+- **Garages**: a directory of garages that repair electric and hybrid cars, linked from every electric listing
+
+**Renting**
+- Rent tab with rental categories (Economy cars, Sedans, SUVs & 4x4, Minibuses & vans, Pickups & trucks, Luxury cars, Wedding & event cars, Electric) and filters: with driver or self-drive, delivery, airport pickup, make, year, daily price, gearbox, fuel, body type, area, verified owners
+- Anyone can rent out a car (reviewed by admins like sale listings): price per day, plus optional prices per week and per month; self-drive, with driver, or both (with an extra daily price for the driver); delivery (with a fee) and Bole airport pickup; minimum days; deposit; rules for renters
+- **Booking requests**: the renter picks dates and options and sees an estimated total (the cheapest mix of months, weeks and days). The owner gets a Telegram message with **Accept** and **Decline** buttons (or answers in the app). Accepted dates show as booked and can't be requested again; other requests for the same dates are declined automatically. Payment and the deposit are arranged between the renter and the owner
+- Owners can **pause** a rental (hidden from the Rent tab, the channel post shows "Not available right now") and resume it
+- Rental channel posts: 🔑 FOR RENT headline, day/week/month prices, driver options, delivery and airport, minimum days and deposit, a **View & book** button
+
+**For everyone**
+- Personalised "For you" feed (`lib/recommend.js`), Recently viewed, Because you viewed, Similar cars
+- Comments (questions and answers) on listings, saved cars with price-drop alerts, seller profiles and levels, verified sellers, reports
+- Phone registration, and a join-the-channel check from the second visit
 
 **Channel posts** (Admin > Settings > Channel posts)
-- **Detailed and fun** (default): 🚗 make/model/year headline, badges (Featured, Inspected by Chifche, Verified seller, Duty paid), the price with 🤝 Negotiable or 🔒 Fixed price and a deal rating against the price guide (Hot deal, Good price, Fair price, Premium price), the key specs line (year · km · gearbox · fuel), body type, engine, colour, owners and plate, location, libre and accident history, photo count, the inspection note, the seller's level, the description and hashtags. Buttons: **View & make an offer** (or View & buy for fixed prices) and **Share**
-- **Short and simple**: headline, price, specs, location
-- Sold posts change to "SOLD in N days!" with a **Sell your car** button
+- Sale posts: make/model/year headline, badges, price with negotiable/fixed and a deal rating against the price guide (Hot deal, Good price, Fair price, Premium price), key specs (year · km · gearbox · fuel), papers, battery and range for electric cars, location, seller level, hashtags, and **View & make an offer** and **Share** buttons. SOLD posts get a **Sell your car** button
+- Rental posts as above
+- **Chifche Price Index**: every Monday (when on in Settings) the channel gets the typical asking price of the most-listed models, last 30 days against the 30 before, with arrows. Preview it or post it now in Admin > Price guide
+- Short-and-simple style for all posts if you prefer
 
 **Bot** (app-first by default)
-- Every reply leads with buttons into the Mini App, with the chat marketplace as a fallback ("Sell here in the chat", "Browse here in the chat"). Switch the bot to work fully in the chat in **Admin > Settings > Bot**
-- Sell in the chat: choose the category, send photos, then make, model, year, mileage, gearbox, fuel, duty, libre, price (with the typical price), negotiable or fixed, location and description; preview and send for review. Colour, engine, owners, plate and history can be added later in the app
-- Search by typing (e.g. *toyota vitz 2014*), browse by category or Inspected only, My listings (mark sold or delete)
-- Admins get every new listing with ✅ Approve and ❌ Reject buttons; `/pending` shows the queue
-- Deep links: `?start=L123` (listing), `?start=sell`, and `startapp=` links straight into the Mini App (`L123` listing, `M` Market, `S` Sell, `V` Saved, `G` Price guide, `O` Offers)
+- Buttons into the Mini App: Buy a car, Rent a car, Sell or rent out, What is my car worth?, Price guide, Saved cars. Commands /rent and /worth
+- Chat fallback for selling and browsing cars for sale (rentals are listed in the app)
+- Rental owners accept or decline booking requests straight from the bot message
+- Admins get every new listing with Approve and Reject buttons, with a warning when the mileage looks low
 
 **Admin dashboard** (chart icon in the header)
-- Overview, Listings (approve, reject, feature, mark inspected, edit, mark sold, remove, restore, repost), Reports, Comments moderation, Users (search by name, @username, id or phone; verify, ban, make admin; **Export all to Telegram** as a CSV), Inspections (schedule, record pass or fail with the mechanic's note, cancel), Price guide (make, model, year range, low and high; suggestions from real sales), Settings, Broadcast with an image and up to 6 buttons, Post maker, Activity log
-- Settings include categories, the makes suggested in forms, the plate region codes, safety rules, channel posting, auto-approve verified sellers, photo limits (default 4 to 15), daily listing limit, inspection text, watermark (on/off, position, size), comments on/off, registration and the channel check
-- **Post maker**: 13 branded 1080 × 1080 templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic). Edit every text and photo with a live preview, post straight to the channel with an Open Chifche Cars button, send it to yourself, or download it
+- Overview, Listings (sale and rent filters), **Rentals** (all booking requests), **Car loans** (requests: mark contacted, sent to partner, closed; the customer is told when it's sent), **Garages** (add, edit, hide), Reports, Comments, Users (export), Price guide (with the price index), Settings, Broadcast, Post maker, Activity log
+- Settings include categories and rental categories, makes, plate regions, safety rules for buying and for renting, fuel and electricity prices, loan rate, minimum down payment and longest loan, finance partner names, the low-mileage threshold, the weekly price index, photo limits, watermark, channel posting and registration
+- **Post maker**: 13 branded templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic)
 
-**Photo watermark**: every new photo, from the app or the bot, gets the Chifche Cars logo on the server. Change the position and size (10% to 60%) in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
+**Brand**: coral #DD6652, yellow #ECB000, green #30E84A and charcoal #434343 on warm cream. The logo is a tag (a price tag for selling and a key tag for renting) with a car on it. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark.
+
+**Photo watermark**: every new photo gets the Chifche Cars logo on the server. Change the position and size in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
 
 ## Setup (about 20 minutes)
 
@@ -79,8 +93,10 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 5. Open the bot, send **/start**, share your phone number and open the app. Because your username is in `ADMIN_USERNAMES`, you'll see the admin dashboard.
 
 ### 4. First things to do as admin
-- **Settings**: check the categories, makes, plate region codes and safety rules; set the inspection text (your inspection point's address and hours); add your support username.
-- **Price guide**: add typical ranges for the 20 to 50 make/model/year groups you see most (e.g. Toyota Vitz 2012–2016, Suzuki Dzire 2018–2022, Toyota Hilux 2010–2015).
+- **Settings**: check the categories, rental categories, makes, plate region codes and both sets of safety rules; add your support username.
+- **Price guide**: add typical ranges for the 20 to 50 make/model/year groups you see most (e.g. Toyota Vitz 2012–2016, Suzuki Dzire 2018–2022, Toyota Hilux 2010–2015). The valuation tool uses them until there are enough real sales.
+- **Calculators**: check the fuel and electricity prices and the loan rate in Settings, and add your finance partners' names.
+- **Garages**: add the garages you trust for electric cars.
 - Listings are free. To promote a car, an admin taps **Feature** on it (no payments are built in).
 - Approve a test listing and check it appears in the channel.
 
@@ -95,7 +111,7 @@ Saving a change updates the buttons on posts already in the channel. **Fix links
 Everyone registers with their Telegram phone number (in the app with Telegram's share prompt, or in the bot with **Share my number**). From a person's second visit, the app and the bot ask them to join the channel; membership is rechecked every 12 hours. Admins are never blocked, and if Telegram can't be reached people are let through. Both can be turned off in **Admin > Settings**.
 
 ## Free plan notes
-- **Supabase free projects pause after a week with no activity.** The daily job (`/api/cron`, in `vercel.json`) touches the database to keep it awake. It also removes "For you" history older than 120 days.
+- **Supabase free projects pause after a week with no activity.** The daily job (`/api/cron`, in `vercel.json`) touches the database to keep it awake. It also removes "For you" history older than 120 days, expires unanswered booking requests whose start date has passed, and posts the weekly price index on Mondays.
 - Supabase free gives 500 MB of database and 1 GB of file storage. Photos are compressed to about 150 to 300 KB; with 4 to 15 photos per car that's roughly 400 to 1,000 listings' photos. Videos are links (YouTube, TikTok, Telegram), not uploads.
 - **Vercel's free Hobby plan is meant for non-commercial use.** It's fine to build and test on; once Chifche Cars earns money, plan to move to Vercel Pro or another host.
 

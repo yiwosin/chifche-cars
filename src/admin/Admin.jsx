@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, qs, birr, num, ago, dateTime, errText, toast, haptic, confirmBox, openTg, shrink, specLine, birrRange } from '../lib.js';
+import { api, qs, birr, num, ago, dateTime, errText, toast, haptic, confirmBox, openTg, shrink, specLine, birrRange, mileageCheck, rentalDays } from '../lib.js';
 import PostMaker from './PostMaker.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Chips, Loader, Empty, Sheet, Field, Toggle, Stat, Row, Avatar, Seg } from '../ui.jsx';
 
 const SECTIONS = [
   ['overview', 'Overview', 'chart'],
   ['listings', 'Listings', 'tag'],
+  ['rentals', 'Rentals', 'key'],
+  ['finance', 'Car loans', 'calc'],
+  ['garages', 'Garages', 'wrench'],
   ['reports', 'Reports', 'flag'],
   ['community', 'Comments', 'chat'],
   ['users', 'Users', 'user'],
-  ['inspections', 'Inspections', 'wrench'],
   ['guide', 'Price guide', 'book'],
   ['settings', 'Settings', 'gear'],
   ['broadcast', 'Broadcast', 'megaphone'],
@@ -32,7 +34,7 @@ async function doAct(path, body, msg, after) {
 export default function Admin({ tab: initial, user }) {
   const [tab, setTab] = useState(initial || 'overview');
   const [stats, reloadStats] = useLoad(() => api('admin/stats'), []);
-  const badge = { listings: stats?.pending, reports: stats?.reports, inspections: stats?.inspections, community: stats?.flags };
+  const badge = { listings: stats?.pending, reports: stats?.reports, community: stats?.flags, rentals: stats?.bookings_waiting, finance: stats?.finance_new };
   return (
     <div className="page admin">
       <h1 className="page-title">Admin dashboard</h1>
@@ -46,9 +48,11 @@ export default function Admin({ tab: initial, user }) {
       {tab === 'overview' && <Overview stats={stats} go={setTab} />}
       {tab === 'listings' && <Listings onChange={reloadStats} />}
       {tab === 'reports' && <Reports onChange={reloadStats} />}
+      {tab === 'rentals' && <Bookings onChange={reloadStats} />}
+      {tab === 'finance' && <Finance onChange={reloadStats} />}
+      {tab === 'garages' && <GaragesAdmin />}
       {tab === 'community' && <Community onChange={reloadStats} />}
       {tab === 'users' && <Users openId={user} />}
-      {tab === 'inspections' && <Inspections onChange={reloadStats} />}
       {tab === 'guide' && <Guide />}
       {tab === 'settings' && <Settings />}
       {tab === 'broadcast' && <Broadcast />}
@@ -68,9 +72,12 @@ function Overview({ stats: s, go }) {
       <div className="stats">
         <Stat label="Waiting for review" value={num(s.pending)} tone={s.pending ? 'hot' : ''} onClick={() => go('listings')} />
         <Stat label="Open reports" value={num(s.reports)} tone={s.reports ? 'hot' : ''} onClick={() => go('reports')} />
-        <Stat label="Community reports" value={num(s.flags)} tone={s.flags ? 'hot' : ''} onClick={() => go('community')} />
-        <Stat label="Inspection requests" value={num(s.inspections)} tone={s.inspections ? 'hot' : ''} onClick={() => go('inspections')} />
+        <Stat label="Comment reports" value={num(s.flags)} tone={s.flags ? 'hot' : ''} onClick={() => go('community')} />
+        <Stat label="Car loan requests" value={num(s.finance_new)} tone={s.finance_new ? 'hot' : ''} onClick={() => go('finance')} />
+        <Stat label="Booking requests waiting" value={num(s.bookings_waiting)} onClick={() => go('rentals')} />
         <Stat label="Live listings" value={num(s.live)} />
+        <Stat label="Cars for rent" value={num(s.rentals)} />
+        <Stat label="Bookings, 7 days" value={num(s.bookings_7d)} />
         <Stat label="Sold, last 30 days" value={num(s.sales_30d)} />
         <Stat label="Sales value, 30 days" value={birr(s.sales_value_30d)} />
         <Stat label="Users" value={num(s.users)} onClick={() => go('users')} />
@@ -108,8 +115,9 @@ function Overview({ stats: s, go }) {
 
 // ---------- listings ----------
 function Listings({ onChange }) {
-  const { nav } = useApp();
+  const { nav, me } = useApp();
   const [status, setStatus] = useState('pending');
+  const [kind, setKind] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
@@ -117,10 +125,10 @@ function Listings({ onChange }) {
   const [reason, setReason] = useState('');
 
   const load = useCallback(() => {
-    api(`admin/listings?${qs({ status, q, page })}`)
+    api(`admin/listings?${qs({ status, q, page, kind })}`)
       .then((r) => setData((d) => (page ? { items: [...(d?.items || []), ...r.items], more: r.more } : r)))
       .catch((e) => { toast(errText(e)); setData({ items: [], more: false }); });
-  }, [status, q, page]);
+  }, [status, q, page, kind]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
   const refresh = () => { setPage(0); load(); onChange(); };
   const act = (l, action, body, msg) => doAct(`admin/listings/${l.id}/${action}`, body, msg, refresh);
@@ -131,18 +139,20 @@ function Listings({ onChange }) {
         <label className="search"><Icon n="search" size={18} /><input type="search" placeholder="Search make, model, year or listing number" value={q} onChange={(e) => { setPage(0); setQ(e.target.value); }} /></label>
       </div>
       <Chips value={status} all={null} onChange={(v) => { setPage(0); setStatus(v || 'all'); }}
-        options={[['pending', 'Waiting'], ['approved', 'Live'], ['sold', 'Sold'], ['rejected', 'Rejected'], ['removed', 'Removed'], ['all', 'All']]} />
+        options={[['pending', 'Waiting'], ['approved', 'Live'], ['sold', 'Sold'], ['paused', 'Paused'], ['rejected', 'Rejected'], ['removed', 'Removed'], ['all', 'All']]} />
+      <Seg value={kind} onChange={(v) => { setPage(0); setKind(v); }} options={[['', 'Sale and rent'], ['sale', 'For sale'], ['rent', 'For rent']]} />
       {!data ? <Loader /> : data.items.length === 0 ? <Empty icon="tag" title={status === 'pending' ? 'Nothing waiting for review' : 'No listings'} /> : (
         <div className="list">
           {data.items.map((l) => (
             <div key={l.id} className="admin-item">
               <Row img={l.photos[0]} title={`#${l.id} ${l.title}`} onClick={() => nav.push({ s: 'listing', id: l.id })}
-                sub={`${birr(l.price)} · ${[specLine(l), l.category].filter(Boolean).join(' · ')} · ${l.seller?.name}${l.seller?.verified ? ' ✓' : ''} · ${ago(l.created_at)}`}
+                sub={`${l.kind === 'rent' ? `🔑 ${birr(l.price)}/day` : birr(l.price)} · ${[specLine(l), l.category].filter(Boolean).join(' · ')} · ${l.seller?.name}${l.seller?.verified ? ' ✓' : ''} · ${ago(l.created_at)}`}
                 right={<StatusChip s={l.status} />}>
                 <div className="tags">
                   {l.featured && <Badge tone="brass" icon="star">Featured</Badge>}
-                  {l.tested && <Badge tone="ok" icon="check">Inspected</Badge>}
                   {l.photos.length < 4 && <Badge tone="warn">{l.photos.length} photo{l.photos.length === 1 ? '' : 's'}</Badge>}
+                  {l.kind === 'rent' && <Badge tone="brass" icon="key">For rent</Badge>}
+                  {l.kind !== 'rent' && mileageCheck(l, me.settings.low_km_per_year) && <Badge tone="warn" icon="flag">Low km for its age: ~{num(mileageCheck(l, me.settings.low_km_per_year).avg)} km/yr</Badge>}
                   {l.duty === 'free' && <Badge tone="warn">Duty free</Badge>}
                   {l.libre && l.libre !== 'yes' && <Badge tone="warn">{l.libre === 'no' ? 'No libre' : 'Libre not in name'}</Badge>}
                   {l.reject_reason && l.status === 'rejected' && <Badge tone="bad">{l.reject_reason}</Badge>}
@@ -152,7 +162,7 @@ function Listings({ onChange }) {
                 {['pending', 'rejected'].includes(l.status) && <Btn size="sm" icon="check" onClick={() => act(l, 'approve', undefined, 'Approved and posted to the channel.')}>Approve</Btn>}
                 {['pending', 'approved'].includes(l.status) && <Btn size="sm" kind="danger" onClick={() => { setReason(''); setReject(l); }}>Reject</Btn>}
                 {l.status === 'approved' && <Btn size="sm" kind="ghost" icon="star" onClick={() => act(l, 'feature')}>{l.featured ? 'Unfeature' : 'Feature'}</Btn>}
-                {l.status === 'approved' && <Btn size="sm" kind="ghost" onClick={() => doAct(`listings/${l.id}/sold`, {}, 'Marked sold.', refresh)}>Mark sold</Btn>}
+                {l.status === 'approved' && l.kind !== 'rent' && <Btn size="sm" kind="ghost" onClick={() => doAct(`listings/${l.id}/sold`, {}, 'Marked sold.', refresh)}>Mark sold</Btn>}
                 {['approved', 'pending', 'rejected'].includes(l.status) && <Btn size="sm" kind="ghost" icon="trash" onClick={async () => { if (await confirmBox(`Remove “${l.title}”?`)) { try { await api(`listings/${l.id}`, { method: 'DELETE' }); refresh(); } catch (e) { toast(errText(e)); } } }}>Remove</Btn>}
                 {['removed', 'sold'].includes(l.status) && <Btn size="sm" kind="ghost" onClick={() => act(l, 'restore', undefined, 'Moved back to review.')}>Restore</Btn>}
                 <Btn size="sm" kind="ghost" icon="edit" onClick={() => nav.push({ s: 'sell', edit: l })}>Edit</Btn>
@@ -310,7 +320,7 @@ function UserSheet({ id, onClose, onChange }) {
             </div>
           </div>
           <div className="stats four">
-            <Stat label="Live" value={u.active} /><Stat label="Sold" value={u.sold} /><Stat label="Inspected" value={u.tested} /><Stat label="Reports made" value={u.reports_made} />
+            <Stat label="Live" value={u.active} /><Stat label="Sold" value={u.sold} /><Stat label="Reports made" value={u.reports_made} />
           </div>
           <Toggle label="Verified seller" hint="Shows a Verified badge. Can skip review if auto-approve is on in Settings." checked={u.verified} onChange={(v) => set({ verified: v })} />
           <Toggle label="Admin" hint="Full access to this dashboard." checked={u.is_admin} onChange={(v) => !self && set({ is_admin: v }, v ? `Make ${u.name} an admin? They will be able to control everything.` : null)} />
@@ -330,65 +340,6 @@ function UserSheet({ id, onClose, onChange }) {
   );
 }
 
-// ---------- inspections ----------
-function Inspections({ onChange }) {
-  const { nav } = useApp();
-  const [status, setStatus] = useState('requested');
-  const [items, load] = useLoad(() => api(`admin/inspections?status=${status}`), [status]);
-  const [sel, setSel] = useState(null);
-  const [f, setF] = useState({});
-  const after = async () => { await load(); onChange(); setSel(null); };
-  const send = (action, body, msg) => doAct(`admin/inspections/${sel.i.id}`, { action, ...body }, msg, after);
-  return (
-    <>
-      <Chips value={status} all={null} onChange={(v) => setStatus(v || 'all')} options={[['requested', 'Requested'], ['scheduled', 'Scheduled'], ['done', 'Done'], ['cancelled', 'Cancelled'], ['all', 'All']]} />
-      {!items ? <Loader /> : items.length === 0 ? <Empty icon="wrench" title="No inspections here" /> : (
-        <div className="list">
-          {items.map((i) => (
-            <div key={i.id} className="admin-item">
-              <Row img={i.listing?.photos?.[0] || ''} title={`${i.listing?.title || ''}${i.listing?.plate_region ? ` · plate ${i.listing.plate_region.split(' ')[0]}` : ''}`} onClick={() => nav.push({ s: 'listing', id: i.listing_id })}
-                sub={`${i.seller?.name}${i.seller?.username ? ` @${i.seller.username}` : ''} · ${i.seller?.phone || ''} · ${ago(i.created_at)}`}
-                right={<StatusChip s={i.status} />}>
-                {i.preferred && <div className="small">Prefers: {i.preferred}</div>}
-                {i.note && <div className="quote">{i.note}</div>}
-                {i.scheduled_at && <div className="small"><Icon n="wrench" size={13} /> {dateTime(i.scheduled_at)}</div>}
-                {i.admin_note && <div className="muted small">Note: {i.admin_note}</div>}
-              </Row>
-              {['requested', 'scheduled'].includes(i.status) && (
-                <div className="offer-actions">
-                  <Btn size="sm" kind="ghost" onClick={() => { setF({ scheduled_at: '', admin_note: i.admin_note || '' }); setSel({ i, mode: 'schedule' }); }}>{i.status === 'scheduled' ? 'Reschedule' : 'Schedule'}</Btn>
-                  <Btn size="sm" icon="check" onClick={() => { setF({ tested_note: '', admin_note: '' }); setSel({ i, mode: 'done' }); }}>Record result</Btn>
-                  <Btn size="sm" kind="ghost" onClick={() => { setF({ admin_note: '' }); setSel({ i, mode: 'cancel' }); }}>Cancel</Btn>
-                  {i.seller?.username && <Btn size="sm" kind="ghost" icon="chat" onClick={() => openTg(`https://t.me/${i.seller.username}`)}>Message</Btn>}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-      <Sheet open={sel?.mode === 'schedule'} onClose={() => setSel(null)} title="Schedule mechanic inspection">
-        <Field label="Date and time"><input type="datetime-local" value={f.scheduled_at || ''} onChange={(e) => setF({ ...f, scheduled_at: e.target.value })} /></Field>
-        <Field label="Note to the seller (optional)"><textarea rows={3} value={f.admin_note || ''} onChange={(e) => setF({ ...f, admin_note: e.target.value })} placeholder="Inspection point address; bring the car and the libre…" /></Field>
-        <Btn className="wide" disabled={!f.scheduled_at} onClick={() => send('schedule', { scheduled_at: new Date(f.scheduled_at).toISOString(), admin_note: f.admin_note }, 'Scheduled. The seller was notified.')}>Schedule and notify</Btn>
-      </Sheet>
-      <Sheet open={sel?.mode === 'done'} onClose={() => setSel(null)} title="Inspection result">
-        <Field label="What buyers will see on the listing" hint="e.g. Engine and gearbox good, no leaks, brakes 70%, front tyres need replacing soon, libre and plate match.">
-          <textarea rows={3} maxLength={300} value={f.tested_note || ''} onChange={(e) => setF({ ...f, tested_note: e.target.value })} />
-        </Field>
-        <Field label="Private note (optional)"><textarea rows={2} value={f.admin_note || ''} onChange={(e) => setF({ ...f, admin_note: e.target.value })} /></Field>
-        <div className="actions">
-          <Btn kind="danger" onClick={() => send('done', { passed: false, admin_note: f.admin_note }, 'Recorded as failed.')}>Failed</Btn>
-          <Btn icon="check" onClick={() => send('done', { passed: true, tested_note: f.tested_note, admin_note: f.admin_note }, 'Passed. The listing now shows Inspected by Chifche.')}>Passed</Btn>
-        </div>
-      </Sheet>
-      <Sheet open={sel?.mode === 'cancel'} onClose={() => setSel(null)} title="Cancel inspection">
-        <Field label="Reason the seller will see (optional)"><textarea rows={3} value={f.admin_note || ''} onChange={(e) => setF({ ...f, admin_note: e.target.value })} /></Field>
-        <Btn kind="danger" className="wide" onClick={() => send('cancel', { admin_note: f.admin_note }, 'Cancelled.')}>Cancel inspection</Btn>
-      </Sheet>
-    </>
-  );
-}
-
 // ---------- price guide ----------
 function Guide() {
   const { me } = useApp();
@@ -404,6 +355,7 @@ function Guide() {
         <label className="search"><Icon n="search" size={18} /><input type="search" placeholder="Make, model or year" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <Btn size="sm" icon="plus" onClick={() => setEdit(blank)}>Add price</Btn>
       </div>
+      <PriceIndex />
       {!data ? <Loader /> : (
         <>
           <section className="block">
@@ -465,14 +417,14 @@ function Settings() {
   const [busy, setBusy] = useState(false);
   const [links, setLinks] = useState(null);
   const [saved, setSaved] = useState(null);
-  const loadSettings = () => api('admin/settings').then(({ _links, ...r }) => { setLinks(_links); setSaved(r); setS({ ...r, categories: r.categories.join('\n'), makes: (r.makes || []).join('\n'), plate_regions: (r.plate_regions || []).join('\n') }); }).catch((e) => toast(errText(e)));
+  const loadSettings = () => api('admin/settings').then(({ _links, ...r }) => { setLinks(_links); setSaved(r); setS({ ...r, categories: r.categories.join('\n'), rent_categories: (r.rent_categories || []).join('\n'), makes: (r.makes || []).join('\n'), plate_regions: (r.plate_regions || []).join('\n') }); }).catch((e) => toast(errText(e)));
   useEffect(() => { loadSettings(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <Loader />;
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value });
   const save = async () => {
     setBusy(true);
     const linkChanged = saved && saved.channel_link !== s.channel_link;
-    if (await doAct('admin/settings', { ...s, categories: s.categories.split('\n'), makes: s.makes.split('\n'), plate_regions: s.plate_regions.split('\n') }, linkChanged ? null : 'Settings saved.')) {
+    if (await doAct('admin/settings', { ...s, categories: s.categories.split('\n'), rent_categories: s.rent_categories.split('\n'), makes: s.makes.split('\n'), plate_regions: s.plate_regions.split('\n') }, linkChanged ? null : 'Settings saved.')) {
       reloadMe();
       if (linkChanged) {
         try { const r = await api('admin/channel/relink', { method: 'POST' }); toast(`Settings saved. ${r.fixed} channel posts now use: ${r.link_example}`); }
@@ -511,6 +463,31 @@ function Settings() {
           <Field label="Max photos"><input inputMode="numeric" value={s.max_photos} onChange={set('max_photos')} /></Field>
           <Field label="Listings per day"><input inputMode="numeric" value={s.daily_limit} onChange={set('daily_limit')} /></Field>
         </div>
+      </section>
+      <section className="block">
+        <h2>Rentals</h2>
+        <Field label="Rental categories" hint="One per line. Shown on the Rent tab."><textarea rows={8} value={s.rent_categories} onChange={set('rent_categories')} /></Field>
+        <Field label="Rental safety tips" hint="Shown on every rental listing."><textarea rows={5} value={s.rent_rules} onChange={set('rent_rules')} /></Field>
+      </section>
+      <section className="block">
+        <h2>Calculators and checks</h2>
+        <p className="muted small">Used by the running-cost and loan calculators. Update them when fuel or electricity prices change.</p>
+        <div className="two">
+          <Field label="Petrol (birr/litre)"><input inputMode="decimal" value={s.fuel_petrol} onChange={set('fuel_petrol')} /></Field>
+          <Field label="Diesel (birr/litre)"><input inputMode="decimal" value={s.fuel_diesel} onChange={set('fuel_diesel')} /></Field>
+        </div>
+        <div className="two">
+          <Field label="Home electricity (birr/kWh)"><input inputMode="decimal" value={s.power_home} onChange={set('power_home')} /></Field>
+          <Field label="Public charging (birr/kWh)"><input inputMode="decimal" value={s.power_public} onChange={set('power_public')} /></Field>
+        </div>
+        <div className="three">
+          <Field label="Loan rate (% a year)"><input inputMode="decimal" value={s.loan_rate} onChange={set('loan_rate')} /></Field>
+          <Field label="Min down payment (%)"><input inputMode="numeric" value={s.loan_min_down} onChange={set('loan_min_down')} /></Field>
+          <Field label="Longest loan (months)"><input inputMode="numeric" value={s.loan_max_months} onChange={set('loan_max_months')} /></Field>
+        </div>
+        <Field label="Finance partners" hint="Named on the loan request form, e.g. “Awash Bank and Nisir Microfinance”. Leave empty to say “our partners”."><input value={s.finance_partners} onChange={set('finance_partners')} /></Field>
+        <Field label="Low-mileage warning (km a year)" hint="Cars 3+ years old that average less than this get a “check the mileage” warning."><input inputMode="numeric" value={s.low_km_per_year} onChange={set('low_km_per_year')} /></Field>
+        <Toggle label="Weekly price index" hint="Posts the Chifche Price Index to the channel every Monday." checked={s.price_index_weekly} onChange={(v) => setS({ ...s, price_index_weekly: v })} />
       </section>
       <section className="block">
         <h2>Feed and comments</h2>
@@ -591,10 +568,6 @@ function Settings() {
           <p className="muted small">The Mini App URL in BotFather must be {links.app_url || 'your Vercel URL'}. If it points anywhere else, listings open in the wrong app.</p>
         </section>
       )}
-      <section className="block">
-        <h2>Inspections</h2>
-        <Field label="What sellers see when requesting an inspection"><textarea rows={4} value={s.inspection_info} onChange={set('inspection_info')} /></Field>
-      </section>
       <Btn className="wide" disabled={busy} onClick={save}>Save settings</Btn>
     </div>
   );
@@ -670,7 +643,7 @@ function Broadcast() {
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { pickPhoto(e.target.files[0]); e.target.value = ''; }} />
         </Field>
         <Field label={`Message (${text.length} / ${limit.toLocaleString('en-US')})`} hint={photo ? 'With an image, Telegram allows up to 1,024 characters.' : undefined}>
-          <textarea rows={7} maxLength={limit} value={text} onChange={(e) => setText(e.target.value)} placeholder="🚗 Free inspection day this Saturday at the Chifche inspection point…" />
+          <textarea rows={7} maxLength={limit} value={text} onChange={(e) => setText(e.target.value)} placeholder="🚗 New this week: 40 cars for sale and 12 for rent…" />
         </Field>
 
         <div className="field">
@@ -776,6 +749,143 @@ function Community({ onChange }) {
         </div>
       )}
     </>
+  );
+}
+
+// ---------- rentals ----------
+function Bookings({ onChange }) {
+  const { nav } = useApp();
+  const [status, setStatus] = useState('requested');
+  const [items, load] = useLoad(() => api(`admin/bookings?${qs({ status })}`), [status]);
+  const fmt = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const who = (u) => (u ? `${u.name}${u.username ? ` (@${u.username})` : ''}` : '?');
+  return (
+    <>
+      <Chips value={status} all={null} onChange={(v) => setStatus(v || 'all')} options={[['requested', 'Waiting'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['cancelled', 'Cancelled'], ['all', 'All']]} />
+      {!items ? <Loader /> : items.length === 0 ? <Empty icon="calendar" title="No bookings here" /> : (
+        <div className="list">
+          {items.map((b) => (
+            <div key={b.id} className="admin-item">
+              <Row img={b.listing?.photos?.[0] || ''} title={b.listing?.title} onClick={() => nav.push({ s: 'listing', id: b.listing_id })}
+                sub={`${fmt(b.start_date)}–${fmt(b.end_date)} (${rentalDays(b.start_date, b.end_date)} days) · ${who(b.renter)} → ${who(b.owner)}${b.quote ? ` · ${birr(b.quote)}` : ''} · ${ago(b.created_at)}`}
+                right={<StatusChip s={b.status} />}>
+                {b.note && <div className="quote">“{b.note}”</div>}
+              </Row>
+              {b.status === 'requested' && (
+                <div className="offer-actions">
+                  <span className="muted small">The owner normally answers. Step in only if asked:</span>
+                  <Btn size="sm" kind="ghost" onClick={() => doAct(`admin/bookings/${b.id}/accept`, {}, 'Accepted for the owner.', async () => { await load(); onChange(); })}>Accept</Btn>
+                  <Btn size="sm" kind="ghost" onClick={() => doAct(`admin/bookings/${b.id}/decline`, {}, 'Declined.', async () => { await load(); onChange(); })}>Decline</Btn>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// ---------- car loan requests ----------
+function Finance({ onChange }) {
+  const { nav } = useApp();
+  const [status, setStatus] = useState('new');
+  const [items, load] = useLoad(() => api(`admin/finance?${qs({ status })}`), [status]);
+  const [sel, setSel] = useState(null);
+  const set = (r, st, extra = {}) => doAct(`admin/finance/${r.id}`, { status: st, ...extra }, 'Updated.', async () => { setSel(null); await load(); onChange(); });
+  return (
+    <>
+      <p className="muted small">Requests from the loan calculator. Contact the person, then pass the details to a partner bank or microfinance.</p>
+      <Chips value={status} all={null} onChange={(v) => setStatus(v || 'all')} options={[['new', 'New'], ['contacted', 'Contacted'], ['sent', 'Sent to partner'], ['closed', 'Closed'], ['all', 'All']]} />
+      {!items ? <Loader /> : items.length === 0 ? <Empty icon="calc" title="No requests here" /> : (
+        <div className="list">
+          {items.map((r) => (
+            <div key={r.id} className="admin-item">
+              <Row title={`${r.user?.name || 'User'}${r.user?.username ? ` (@${r.user.username})` : ''} · ${r.user?.phone || ''}`}
+                sub={`Car ${birr(r.price)} · down ${birr(r.down_payment)} (${Math.round((r.down_payment / r.price) * 100)}%) · ${r.months} months${r.monthly_income ? ` · income ${birr(r.monthly_income)}/month` : ''}${r.employment ? ` · ${r.employment}` : ''} · ${ago(r.created_at)}`}
+                right={<StatusChip s={r.status} />}>
+                {r.listing && <button className="link-row" onClick={() => nav.push({ s: 'listing', id: r.listing.id })}><Icon n="car" size={15} />{r.listing.title}</button>}
+                {r.note && <div className="quote">“{r.note}”</div>}
+                {r.admin_note && <div className="muted small">Note: {r.admin_note}</div>}
+              </Row>
+              <div className="offer-actions">
+                {r.user?.username && <Btn size="sm" icon="chat" onClick={() => openTg(`https://t.me/${r.user.username}`)}>Message</Btn>}
+                {r.status === 'new' && <Btn size="sm" kind="ghost" onClick={() => set(r, 'contacted')}>Mark contacted</Btn>}
+                {['new', 'contacted'].includes(r.status) && <Btn size="sm" kind="ghost" onClick={() => setSel({ r, partner: '', note: r.admin_note || '' })}>Sent to partner</Btn>}
+                {r.status !== 'closed' && <Btn size="sm" kind="ghost" onClick={() => set(r, 'closed')}>Close</Btn>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <Sheet open={!!sel} onClose={() => setSel(null)} title="Sent to a partner">
+        {sel && (
+          <>
+            <Field label="Partner"><input value={sel.partner} onChange={(e) => setSel({ ...sel, partner: e.target.value })} placeholder="e.g. Awash Bank, Bole branch" /></Field>
+            <Field label="Note (only admins see it)"><textarea rows={3} value={sel.note} onChange={(e) => setSel({ ...sel, note: e.target.value })} /></Field>
+            <Btn className="wide" onClick={() => set(sel.r, 'sent', { partner: sel.partner, admin_note: sel.note, notify: true })}>Save and tell the customer</Btn>
+          </>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+// ---------- garages ----------
+function GaragesAdmin() {
+  const [items, load] = useLoad(() => api('admin/garages'), []);
+  const [edit, setEdit] = useState(null);
+  const blank = { name: '', city: 'Addis Ababa', area: '', phone: '', telegram: '', map_url: '', ev: true, hybrid: false, services: '', makes: '', note: '', hidden: false };
+  const save = async () => { if (await doAct('admin/garages', edit, 'Saved.', load)) setEdit(null); };
+  const f = (k, label, props = {}) => <Field label={label}><input value={edit[k] || ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} {...props} /></Field>;
+  return (
+    <>
+      <div className="toolbar"><span className="muted small grow">Garages shown on electric-car listings and in Me › Garages.</span><Btn size="sm" icon="plus" onClick={() => setEdit(blank)}>Add garage</Btn></div>
+      {!items ? <Loader /> : items.length === 0 ? <Empty icon="wrench" title="No garages yet">Add the garages you trust, especially ones that repair electric cars.</Empty> : (
+        <div className="list">
+          {items.map((g) => (
+            <Row key={g.id} title={g.name} sub={[[g.area, g.city].filter(Boolean).join(', '), g.ev && 'Electric', g.hybrid && 'Hybrid', g.makes].filter(Boolean).join(' · ')}
+              right={g.hidden ? <Badge>Hidden</Badge> : null} onClick={() => setEdit({ ...g })} />
+          ))}
+        </div>
+      )}
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit garage' : 'Add garage'}>
+        {edit && (
+          <>
+            {f('name', 'Name')}
+            <div className="two">{f('area', 'Area')}{f('city', 'City')}</div>
+            <div className="two">{f('phone', 'Phone', { inputMode: 'tel' })}{f('telegram', 'Telegram username')}</div>
+            {f('map_url', 'Map link (optional)', { placeholder: 'https://maps.app.goo.gl/…' })}
+            {f('makes', 'Makes', { placeholder: 'e.g. BYD, Changan, Toyota hybrids' })}
+            {f('services', 'Services', { placeholder: 'e.g. Battery, motors, diagnostics' })}
+            <Field label="Note (shown to users)"><textarea rows={2} value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} /></Field>
+            <Toggle label="Repairs electric cars" checked={edit.ev} onChange={(ev) => setEdit({ ...edit, ev })} />
+            <Toggle label="Repairs hybrids" checked={edit.hybrid} onChange={(hybrid) => setEdit({ ...edit, hybrid })} />
+            <Toggle label="Hidden" checked={edit.hidden} onChange={(hidden) => setEdit({ ...edit, hidden })} />
+            <div className="actions">
+              {edit.id && <Btn kind="danger" onClick={async () => { if (await confirmBox(`Delete ${edit.name}?`)) { try { await api(`admin/garages/${edit.id}`, { method: 'DELETE' }); setEdit(null); load(); } catch (e) { toast(errText(e)); } } }}>Delete</Btn>}
+              <Btn onClick={save}>Save</Btn>
+            </div>
+          </>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+// ---------- weekly price index ----------
+function PriceIndex() {
+  const [idx, load] = useLoad(() => api('admin/price-index'), []);
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="block">
+      <h2><Icon n="trend" size={16} /> Chifche Price Index</h2>
+      <p className="muted small">Posted to the channel every Monday when it’s on in Settings (needs at least 3 models with 3+ cars listed in the last 30 days). Preview:</p>
+      {!idx ? <Loader /> : idx.items?.length ? (
+        <div className="bc-preview"><div className="pre small" dangerouslySetInnerHTML={{ __html: idx.text.replace(/\n/g, '<br>') }} /></div>
+      ) : <p className="muted">Not enough listings yet.</p>}
+      <Btn size="sm" kind="ghost" icon="megaphone" disabled={busy || !idx?.items?.length || idx.items.length < 3} onClick={async () => { setBusy(true); await doAct('admin/price-index', {}, 'Posted to the channel.', load); setBusy(false); }}>Post it now</Btn>
+    </section>
   );
 }
 

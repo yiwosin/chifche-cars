@@ -9,11 +9,15 @@ export default function Me() {
   const [filter, setFilter] = useState('active');
   useEffect(() => { api('my/listings').then(setItems).catch((e) => { toast(errText(e)); setItems([]); }); }, []);
 
-  const shown = (items || []).filter((l) => (filter === 'active' ? ['approved', 'pending', 'rejected'].includes(l.status) : l.status === 'sold'));
+  const shown = (items || []).filter((l) => (filter === 'active' ? ['approved', 'pending', 'rejected', 'paused'].includes(l.status) : l.status === 'sold'));
   const links = [
     ['user', 'My public profile', () => nav.push({ s: 'profile', id: u.id })],
-    ['tag', `My offers${me.offers_waiting ? ` · ${me.offers_waiting} waiting` : ''}`, () => nav.push({ s: 'offers' })],
+    ['tag', `My offers${me.offers_waiting ? ` · ${me.offers_waiting} waiting` : ''}`, () => nav.push({ s: 'offers', view: 'offers' })],
+    ['calendar', `Rentals and bookings${me.bookings_waiting ? ` · ${me.bookings_waiting} waiting` : ''}`, () => nav.push({ s: 'offers', view: 'rentals' })],
+    ['tag', 'What’s my car worth?', () => nav.push({ s: 'value' })],
     ['book', 'Price guide', () => nav.push({ s: 'guide' })],
+    ['calc', 'Loan and running-cost calculators', () => nav.push({ s: 'calc' })],
+    ['wrench', 'Garages for electric cars', () => nav.push({ s: 'garages' })],
     ['eye', 'Clear my browsing history', async () => {
       if (!(await confirmBox('Clear your browsing history? Your “For you” feed and “Recently viewed” will start fresh.'))) return;
       try { await api('my/history', { method: 'DELETE' }); toast('History cleared.'); } catch (e) { toast(errText(e)); }
@@ -62,13 +66,10 @@ export default function Me() {
         <div className="list">
           {shown.map((l) => (
             <Row key={l.id} img={l.photos[0]} title={l.title} onClick={() => nav.push({ s: 'listing', id: l.id })}
-              sub={`${birr(l.status === 'sold' ? l.sold_price || l.price : l.price)} · ${l.views} view${l.views === 1 ? '' : 's'}`}
+              sub={`${l.kind === 'rent' ? `🔑 ${birr(l.price)}/day` : birr(l.status === 'sold' ? l.sold_price || l.price : l.price)} · ${l.views} view${l.views === 1 ? '' : 's'}`}
               right={<StatusChip s={l.status} />}>
               <div className="tags">
                 {l.pending_offers > 0 && <Badge tone="brass" icon="chat">{l.pending_offers} new offer{l.pending_offers > 1 ? 's' : ''}</Badge>}
-                {l.tested && <Badge tone="ok" icon="check">Inspected</Badge>}
-                {l.inspection?.status === 'requested' && <Badge tone="warn" icon="wrench">Inspection requested</Badge>}
-                {l.inspection?.status === 'scheduled' && <Badge tone="info" icon="wrench">Inspection {dateTime(l.inspection.scheduled_at)}</Badge>}
                 {l.status === 'rejected' && <Badge tone="bad">Edit to resubmit</Badge>}
               </div>
             </Row>

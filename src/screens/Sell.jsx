@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   api, qs, errText, toast, haptic, shrink, openTg, carName,
-  TRANSMISSIONS, FUELS, DRIVES, DUTY, LIBRE, ACCIDENTS, SERVICE, BODY_TYPES, PHOTO_SHOTS,
-  isPartsCategory, isTwoOrThreeWheeler, bodyForCategory,
+  TRANSMISSIONS, FUELS, DRIVES, DUTY, LIBRE, ACCIDENTS, SERVICE, BODY_TYPES, PHOTO_SHOTS, RENT_MODES, CHARGING,
+  isPartsCategory, isTwoOrThreeWheeler, bodyForCategory, mileageCheck,
 } from '../lib.js';
 import { useApp, Icon, Btn, Field, Toggle, Seg } from '../ui.jsx';
 import { GuideHint } from './Listing.jsx';
@@ -11,23 +11,29 @@ const digits = (v) => String(v ?? '').replace(/\D/g, '');
 const money = (v) => (v ? Number(v).toLocaleString('en-US') : '');
 const THIS_YEAR = new Date().getFullYear();
 
-export default function Sell({ edit, prefill, onDone }) {
+export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
   const { me, nav, reloadMe } = useApp();
   const s = me.settings;
+  const [kind, setKind] = useState(edit?.kind || kindIn || prefill?.kind || 'sale');
+  const rent = kind === 'rent';
   const admin = me.user.is_admin && edit && edit.seller_id !== me.user.id;
   const pick = (k, d = '') => (edit?.[k] ?? prefill?.[k] ?? d);
+  const num = (k) => (edit?.[k] !== null && edit?.[k] !== undefined ? String(edit[k]) : prefill?.[k] ? String(prefill[k]) : '');
   const [f, setF] = useState(() => {
-    const category = pick('category', s.categories[0]);
+    const category = pick('category', (edit?.kind || kindIn) === 'rent' ? s.rent_categories[0] : s.categories[0]);
     return {
       category,
       brand: pick('brand'), model: pick('model'),
-      year: edit?.year ? String(edit.year) : '', mileage: edit?.mileage !== null && edit?.mileage !== undefined ? String(edit.mileage) : '',
+      year: num('year'), mileage: num('mileage'),
       transmission: pick('transmission'), fuel: pick('fuel'),
       body_type: pick('body_type', bodyForCategory(category)), engine_size: pick('engine_size'), color: pick('color'),
       drive: pick('drive'), owners: edit?.owners !== null && edit?.owners !== undefined ? String(edit.owners) : '',
       plate_region: pick('plate_region'), duty: pick('duty'), libre: pick('libre'), accident: pick('accident'), service_history: pick('service_history'),
       city: pick('city', edit ? '' : 'Addis Ababa'), area: pick('area'),
-      price: edit ? String(edit.price) : '', negotiable: edit ? edit.negotiable !== false : true,
+      price: num('price'), negotiable: edit ? edit.negotiable !== false : true,
+      rent_weekly: num('rent_weekly'), rent_monthly: num('rent_monthly'), rent_mode: pick('rent_mode', 'self'), driver_fee: num('driver_fee'),
+      delivery: !!edit?.delivery, delivery_fee: num('delivery_fee'), airport: !!edit?.airport, min_days: num('min_days') || '1', deposit: num('deposit'), rent_terms: pick('rent_terms'),
+      battery_health: num('battery_health'), range_km: num('range_km'), charging: pick('charging'), battery_warranty: pick('battery_warranty'),
       title: edit && edit.title !== carName(edit) ? edit.title : (prefill?.title || ''),
       descr: pick('descr'), video_url: pick('video_url'), show_phone: edit?.show_phone || false,
     };
@@ -37,15 +43,22 @@ export default function Sell({ edit, prefill, onDone }) {
   const [guide, setGuide] = useState(null);
   const fileRef = useRef();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const parts = isPartsCategory(f.category);
+  const parts = !rent && isPartsCategory(f.category);
+  const ev = f.fuel === 'electric';
+  const lowKm = !rent && mileageCheck(f, s.low_km_per_year);
+  const switchKind = (k) => {
+    setKind(k);
+    const cats = k === 'rent' ? s.rent_categories : s.categories;
+    if (!cats.includes(f.category)) setF((x) => ({ ...x, category: cats[0], body_type: bodyForCategory(cats[0]) || x.body_type }));
+  };
   const twoWheels = isTwoOrThreeWheeler(f.category);
   const minPhotos = parts ? 1 : s.min_photos;
 
   useEffect(() => {
-    if (parts || !f.brand.trim()) { setGuide(null); return undefined; }
+    if (parts || rent || !f.brand.trim()) { setGuide(null); return undefined; }
     const t = setTimeout(() => api(`guide?${qs({ brand: f.brand, model: f.model, year: f.year, mileage: f.mileage, category: f.category })}`).then(setGuide).catch(() => {}), 500);
     return () => clearTimeout(t);
-  }, [f.brand, f.model, f.year, f.mileage, f.category, parts]);
+  }, [f.brand, f.model, f.year, f.mileage, f.category, parts, rent]);
 
   const setCategory = (category) => setF({ ...f, category, body_type: bodyForCategory(category) || f.body_type });
 
@@ -64,11 +77,12 @@ export default function Sell({ edit, prefill, onDone }) {
     if (!parts) {
       if (!f.brand.trim() || !f.model.trim()) return toast('Add the make and model.');
       if (!(Number(f.year) >= 1950 && Number(f.year) <= THIS_YEAR + 1)) return toast('Add the year, e.g. 2015.');
-      if (f.mileage === '') return toast('Add the mileage in km, from the dashboard.');
+      if (!rent && f.mileage === '') return toast('Add the mileage in km, from the dashboard.');
       if (!twoWheels && !f.transmission) return toast('Choose the gearbox.');
       if (!f.fuel) return toast('Choose the fuel.');
     }
-    if (!f.price) return toast('Add a price.');
+    if (!f.price) return toast(rent ? 'Add the daily price.' : 'Add a price.');
+    if (rent && f.rent_mode === 'both' && !f.driver_fee) return toast('Add the extra daily price for a driver, or 0 if it’s included.');
     if (!me.user.username && !f.show_phone && !admin) return toast('You have no Telegram username, so turn on “Show my phone number” so buyers can reach you.');
     try {
       const urls = [];
@@ -77,7 +91,7 @@ export default function Sell({ edit, prefill, onDone }) {
         urls.push(photos[i].startsWith('data:') ? (await api('upload', { method: 'POST', body: { data: photos[i] } })).url : photos[i]);
       }
       setBusy('Saving…');
-      const body = { ...f, photos: urls };
+      const body = { ...f, kind, photos: urls };
       if (edit) {
         await api(`listings/${edit.id}`, { method: 'PATCH', body });
         haptic();
@@ -118,11 +132,15 @@ export default function Sell({ edit, prefill, onDone }) {
 
   return (
     <div className="page form">
-      <h1 className="page-title">{edit ? 'Edit listing' : 'Sell your car'}</h1>
+      <h1 className="page-title">{edit ? 'Edit listing' : rent ? 'Rent out your car' : 'Sell your car'}</h1>
+      {!edit && <Seg value={kind} onChange={switchKind} options={[['sale', 'Sell'], ['rent', 'Rent out']]} />}
+      {!edit && !rent && (
+        <button className="link-row" onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={16} />Not sure what to ask? Get a free valuation</button>
+      )}
       {edit?.status === 'rejected' && <div className="notice bad">Not approved: {edit.reject_reason}. Fix it and save to resubmit.</div>}
 
-      <Field label="What are you selling?">
-        <select value={f.category} onChange={(e) => setCategory(e.target.value)}>{s.categories.map((c) => <option key={c}>{c}</option>)}</select>
+      <Field label={rent ? 'What kind of car?' : 'What are you selling?'}>
+        <select value={f.category} onChange={(e) => setCategory(e.target.value)}>{(rent ? s.rent_categories : s.categories).map((c) => <option key={c}>{c}</option>)}</select>
       </Field>
 
       <Field label="Photos" hint={`${photos.length} of ${s.max_photos}. Minimum ${minPhotos}. The first photo is the cover. Photos get the Chifche Cars watermark when uploaded.`}>
@@ -165,12 +183,28 @@ export default function Sell({ edit, prefill, onDone }) {
           </div>
           <div className="two">
             <Field label="Year"><input inputMode="numeric" maxLength={4} value={f.year} onChange={(e) => setF({ ...f, year: digits(e.target.value).slice(0, 4) })} placeholder="2015" /></Field>
-            <Field label="Mileage (km)"><input inputMode="numeric" value={money(f.mileage)} onChange={(e) => setF({ ...f, mileage: digits(e.target.value).slice(0, 7) })} placeholder="85,000" /></Field>
+            <Field label={rent ? 'Mileage (km, optional)' : 'Mileage (km)'}><input inputMode="numeric" value={money(f.mileage)} onChange={(e) => setF({ ...f, mileage: digits(e.target.value).slice(0, 7) })} placeholder="85,000" /></Field>
           </div>
+          {lowKm && (
+            <div className="warn-box"><Icon n="flag" size={16} />That’s about {lowKm.avg.toLocaleString('en-US')} km a year, which is low for a {lowKm.age}-year-old car. Buyers will ask for proof, so add service records or receipts to the description.</div>
+          )}
           {!twoWheels && (
             <Field label="Gearbox"><Seg value={f.transmission} onChange={(transmission) => setF({ ...f, transmission })} options={TRANSMISSIONS} /></Field>
           )}
           <Field label="Fuel"><Seg value={f.fuel} onChange={(fuel) => setF({ ...f, fuel })} options={FUELS} /></Field>
+          {ev && (
+            <>
+              <h2 className="form-section">Battery</h2>
+              <div className="two">
+                <Field label="Battery health (%)" hint="From the car’s menu or a battery test"><input inputMode="numeric" maxLength={3} value={f.battery_health} onChange={(e) => setF({ ...f, battery_health: digits(e.target.value).slice(0, 3) })} placeholder="92" /></Field>
+                <Field label="Real range (km)" hint="On a full charge, today"><input inputMode="numeric" maxLength={4} value={f.range_km} onChange={(e) => setF({ ...f, range_km: digits(e.target.value).slice(0, 4) })} placeholder="350" /></Field>
+              </div>
+              <div className="two">
+                <Field label="Fast charging">{opt('charging', CHARGING, 'Choose')}</Field>
+                <Field label="Battery warranty left"><input maxLength={60} value={f.battery_warranty} onChange={set('battery_warranty')} placeholder="e.g. 5 years or 100,000 km" /></Field>
+              </div>
+            </>
+          )}
           <div className="two">
             <Field label="Body type">
               <select value={f.body_type} onChange={set('body_type')}>
@@ -194,6 +228,7 @@ export default function Sell({ edit, prefill, onDone }) {
             </Field>
           </div>
 
+          {!rent && <>
           <h2 className="form-section">Papers and history</h2>
           <Field label="Customs duty" hint={f.duty === 'free' ? 'Duty-free cars can only be transferred under customs rules. Say so clearly in the description.' : undefined}>
             <Seg value={f.duty} onChange={(duty) => setF({ ...f, duty })} options={DUTY} />
@@ -203,15 +238,41 @@ export default function Sell({ edit, prefill, onDone }) {
             <Field label="Accident history">{opt('accident', ACCIDENTS, 'Choose')}</Field>
             <Field label="Service history">{opt('service_history', SERVICE, 'Choose')}</Field>
           </div>
+          </>}
         </>
       )}
 
-      <h2 className="form-section">Price and location</h2>
-      <Field label="Price (birr)"><input inputMode="numeric" value={money(f.price)} onChange={(e) => setF({ ...f, price: digits(e.target.value).slice(0, 10) })} placeholder="1,850,000" /></Field>
-      {!parts && <GuideHint guide={guide} price={Number(f.price) || 0} />}
-      <Field label="Price type" hint={f.negotiable ? 'Buyers can send offers below your price. You accept, decline or counter.' : 'Buyers can only request it at your exact price. No haggling.'}>
-        <Seg value={f.negotiable ? 'neg' : 'fixed'} onChange={(v) => setF({ ...f, negotiable: v === 'neg' })} options={[['neg', 'Negotiable'], ['fixed', 'Fixed price']]} />
-      </Field>
+      {rent ? (
+        <>
+          <h2 className="form-section">Rental prices</h2>
+          <div className="three">
+            <Field label="Per day"><input inputMode="numeric" value={money(f.price)} onChange={(e) => setF({ ...f, price: digits(e.target.value).slice(0, 9) })} placeholder="3,000" /></Field>
+            <Field label="Per week"><input inputMode="numeric" value={money(f.rent_weekly)} onChange={(e) => setF({ ...f, rent_weekly: digits(e.target.value).slice(0, 9) })} placeholder="Optional" /></Field>
+            <Field label="Per month"><input inputMode="numeric" value={money(f.rent_monthly)} onChange={(e) => setF({ ...f, rent_monthly: digits(e.target.value).slice(0, 10) })} placeholder="Optional" /></Field>
+          </div>
+          <Field label="Driver">{opt('rent_mode', RENT_MODES, 'Choose')}</Field>
+          {f.rent_mode === 'both' && <Field label="Extra per day with a driver (birr)"><input inputMode="numeric" value={money(f.driver_fee)} onChange={(e) => setF({ ...f, driver_fee: digits(e.target.value).slice(0, 7) })} placeholder="1,000" /></Field>}
+          {f.rent_mode === 'driver' && <p className="muted small">Your prices include the driver.</p>}
+          <Toggle label="I can deliver the car" checked={f.delivery} onChange={(delivery) => setF({ ...f, delivery })} />
+          {f.delivery && <Field label="Delivery fee (birr)" hint="0 if free"><input inputMode="numeric" value={money(f.delivery_fee)} onChange={(e) => setF({ ...f, delivery_fee: digits(e.target.value).slice(0, 7) })} placeholder="500" /></Field>}
+          <Toggle label="Bole airport pickup" hint="Meet renters at the airport" checked={f.airport} onChange={(airport) => setF({ ...f, airport })} />
+          <div className="two">
+            <Field label="Minimum days"><input inputMode="numeric" maxLength={2} value={f.min_days} onChange={(e) => setF({ ...f, min_days: digits(e.target.value).slice(0, 2) })} /></Field>
+            <Field label="Deposit (birr, optional)"><input inputMode="numeric" value={money(f.deposit)} onChange={(e) => setF({ ...f, deposit: digits(e.target.value).slice(0, 9) })} placeholder="10,000" /></Field>
+          </div>
+          <Field label="Rules for renters (optional)"><textarea rows={3} maxLength={500} value={f.rent_terms} onChange={set('rent_terms')} placeholder="e.g. Driving licence and ID needed. No trips outside Addis without asking. Return with a full tank." /></Field>
+          <h2 className="form-section">Location</h2>
+        </>
+      ) : (
+        <>
+          <h2 className="form-section">Price and location</h2>
+          <Field label="Price (birr)"><input inputMode="numeric" value={money(f.price)} onChange={(e) => setF({ ...f, price: digits(e.target.value).slice(0, 10) })} placeholder="1,850,000" /></Field>
+          {!parts && <GuideHint guide={guide} price={Number(f.price) || 0} />}
+          <Field label="Price type" hint={f.negotiable ? 'Buyers can send offers below your price. You accept, decline or counter.' : 'Buyers can only request it at your exact price. No haggling.'}>
+            <Seg value={f.negotiable ? 'neg' : 'fixed'} onChange={(v) => setF({ ...f, negotiable: v === 'neg' })} options={[['neg', 'Negotiable'], ['fixed', 'Fixed price']]} />
+          </Field>
+        </>
+      )}
       <div className="two">
         <Field label="City"><input maxLength={40} value={f.city} onChange={set('city')} placeholder="Addis Ababa" /></Field>
         <Field label="Area"><input maxLength={60} value={f.area} onChange={set('area')} placeholder="e.g. Bole, CMC" /></Field>
@@ -223,7 +284,7 @@ export default function Sell({ edit, prefill, onDone }) {
           <input maxLength={80} value={f.title} onChange={set('title')} placeholder={name} />
         </Field>
       )}
-      <Field label="Description" hint={parts ? 'Which cars it fits, condition, what’s included.' : 'Condition, recent service, tyres and battery, any faults or repairs, why you’re selling. Honest listings sell faster.'}>
+      <Field label="Description" hint={parts ? 'Which cars it fits, condition, what’s included.' : rent ? 'What the car is good for (city, field trips, weddings), its condition and anything included (fuel, insurance, decoration).' : 'Condition, recent service, tyres and battery, any faults or repairs, why you’re selling. Honest listings sell faster.'}>
         <textarea rows={5} maxLength={2000} value={f.descr} onChange={set('descr')} />
       </Field>
       <Field label="Video link (optional)" hint="A short walk-around or the engine running, on YouTube, TikTok or Telegram.">

@@ -130,16 +130,16 @@ function makeHelpers(ctx, v, imgs, k, preview) {
     ctx.fillText(String(n), x + 26, y + 27); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function logo(x, y) {
-    // A small car side view in amber, then the name.
-    ctx.save(); ctx.translate(x, y + 2);
-    ctx.fillStyle = BRASS;
-    ctx.beginPath(); ctx.moveTo(2, 26); ctx.lineTo(2, 20); ctx.quadraticCurveTo(3, 16, 8, 15); ctx.lineTo(13, 8); ctx.quadraticCurveTo(15, 5, 19, 5);
-    ctx.lineTo(30, 5); ctx.quadraticCurveTo(33, 5, 35, 8); ctx.lineTo(40, 15); ctx.quadraticCurveTo(46, 16, 46, 21); ctx.lineTo(46, 26); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.moveTo(15, 14); ctx.lineTo(19, 9); ctx.lineTo(23, 9); ctx.lineTo(23, 14); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(26, 14); ctx.lineTo(26, 9); ctx.lineTo(31, 9); ctx.lineTo(35, 14); ctx.closePath(); ctx.fill();
-    for (const cx of [13, 36]) { ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(cx, 27, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, 27, 4.5, 0, Math.PI * 2); ctx.fill(); }
+    // The tag mark (price tag + key tag with a car), then the name.
+    ctx.save(); ctx.translate(x, y - 1); ctx.scale(0.82, 0.82);
+    ctx.fillStyle = BRASS; ctx.fill(new Path2D('M3.2 21.6 17 7.8A6 6 0 0 1 21.2 6H56a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H21.2a6 6 0 0 1-4.2-1.8L3.2 26.4a3.4 3.4 0 0 1 0-4.8z'));
+    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(15, 24, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(23, 13); ctx.scale(0.56, 0.56);
+    ctx.fillStyle = CREAM; ctx.fill(new Path2D('M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z'));
+    ctx.fillStyle = BRASS; ctx.fill(new Path2D('M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z'));
+    for (const cx of [16, 48]) { ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, 41, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(cx, 41, 4, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.fillStyle = CREAM; ctx.font = font(30, 800); ctx.textBaseline = 'middle'; ctx.fillText('CHIFCHE CARS.', x + 60, y + 21); ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = CREAM; ctx.font = font(30, 800); ctx.textBaseline = 'middle'; ctx.fillText('CHIFCHE CARS.', x + 62, y + 21); ctx.textBaseline = 'alphabetic';
   }
   function header(tag) {
     logo(PAD, PAD + 4);
@@ -187,7 +187,7 @@ const P = (key, label) => ({ key, label, type: 'photo' });
 add({ id: 'school', name: 'Car school', group: 'Educational', fields: [
   f('title', 'Headline', 'What does a timing belt do?'), f('oneliner', 'In one line', 'In one line: it keeps the engine’s valves and pistons in step, and a snapped one can wreck the engine.', 'textarea'),
   f('f1', 'Point 1 (Bold part: rest)', '[Feature 1]: [why it matters]'), f('f2', 'Point 2', '[Feature 2]: [why it matters]'), f('f3', 'Point 3', '[Feature 3]: [why it matters]'),
-  f('cta', 'Footer', 'Browse [category] on Chifche Cars')],
+  f('cta', 'Footer', 'Buy, sell or rent on Chifche Cars')],
   draw(H) {
     let y = H.header('Car school');
     y = H.h1(H.v.title, y) + 40;

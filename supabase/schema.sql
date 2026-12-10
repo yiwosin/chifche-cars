@@ -19,6 +19,7 @@ create table if not exists users (
 create table if not exists listings (
   id bigserial primary key,
   seller_id bigint not null references users(id) on delete cascade,
+  kind text not null default 'sale',         -- sale | rent
   title text not null,                       -- e.g. "2015 Toyota Vitz" (built from year, make and model if left empty)
   category text not null,
   brand text not null default '',            -- the car's make (Toyota, Suzuki, Hyundai…)
@@ -39,17 +40,31 @@ create table if not exists listings (
   service_history text,                      -- full | partial | none
   city text not null default '',
   area text not null default '',
-  price bigint not null check (price > 0),
+  price bigint not null check (price > 0),   -- sale price, or the daily rate for rentals
+  -- rentals
+  rent_weekly bigint,                        -- price for 7 days (optional)
+  rent_monthly bigint,                       -- price for 30 days (optional)
+  rent_mode text,                            -- self | driver | both
+  driver_fee bigint,                         -- extra per day with a driver, when rent_mode = both
+  delivery boolean not null default false,   -- owner can deliver the car
+  delivery_fee bigint,
+  airport boolean not null default false,    -- owner meets renters at Bole airport
+  min_days integer not null default 1,
+  deposit bigint,                            -- refundable deposit the owner asks for (information only)
+  rent_terms text not null default '',       -- e.g. driving licence and ID needed, no out-of-town trips
+  -- electric cars
+  battery_health integer check (battery_health is null or battery_health between 1 and 100),  -- % of original capacity
+  range_km integer,                          -- real range on a full charge
+  charging text,                             -- gbt | ccs2 | chademo | ac
+  battery_warranty text not null default '',
   descr text not null default '',
   photos text[] not null default '{}',
   video_url text,
   show_phone boolean not null default false,
   negotiable boolean not null default true,   -- false = fixed price, buyers request at the asking price
-  status text not null default 'pending',   -- pending | approved | rejected | sold | removed
+  status text not null default 'pending',   -- pending | approved | rejected | sold | removed | paused (rentals)
   reject_reason text,
   featured boolean not null default false,
-  tested boolean not null default false,    -- "Inspected by Chifche" (passed our mechanic check)
-  tested_note text,
   msg_id bigint,                            -- channel post id
   views integer not null default 0,
   sold_price bigint,
@@ -62,6 +77,7 @@ create index if not exists listings_status_idx on listings (status, approved_at 
 create index if not exists listings_seller_idx on listings (seller_id);
 create index if not exists listings_brand_model_idx on listings (lower(brand), lower(model), year);
 create index if not exists listings_price_idx on listings (status, price);
+create index if not exists listings_kind_idx on listings (kind, status, approved_at desc);
 
 create table if not exists favs (
   user_id bigint not null references users(id) on delete cascade,
@@ -96,18 +112,64 @@ create index if not exists offers_seller_idx on offers (seller_id, created_at de
 create index if not exists offers_buyer_idx on offers (buyer_id, created_at desc);
 
 
-create table if not exists inspections (
+
+-- Rental booking requests: the renter picks dates, the owner accepts or declines. Payment is arranged between them.
+create table if not exists bookings (
   id bigserial primary key,
   listing_id bigint not null references listings(id) on delete cascade,
-  seller_id bigint not null references users(id) on delete cascade,
-  status text not null default 'requested', -- requested | scheduled | done | cancelled
-  preferred text not null default '',
+  renter_id bigint not null references users(id) on delete cascade,
+  owner_id bigint not null references users(id) on delete cascade,
+  start_date date not null,
+  end_date date not null,
+  with_driver boolean not null default false,
+  delivery boolean not null default false,
+  airport boolean not null default false,
   note text not null default '',
-  scheduled_at timestamptz,
-  admin_note text not null default '',
+  quote bigint,                              -- estimated total in birr when requested
+  status text not null default 'requested',  -- requested | accepted | declined | cancelled
+  owner_note text not null default '',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  responded_at timestamptz,
+  check (end_date >= start_date)
 );
+create index if not exists bookings_listing_idx on bookings (listing_id, status, start_date);
+create index if not exists bookings_owner_idx on bookings (owner_id, created_at desc);
+create index if not exists bookings_renter_idx on bookings (renter_id, created_at desc);
+
+-- Garages that admins list, e.g. the few that can repair electric cars.
+create table if not exists garages (
+  id bigserial primary key,
+  name text not null,
+  city text not null default 'Addis Ababa',
+  area text not null default '',
+  phone text not null default '',
+  telegram text not null default '',
+  map_url text not null default '',
+  ev boolean not null default false,         -- repairs electric cars
+  hybrid boolean not null default false,
+  services text not null default '',         -- e.g. battery, motors, diagnostics, body work
+  makes text not null default '',            -- e.g. BYD, Toyota, Changan
+  note text not null default '',
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- Car loan requests that admins pass to partner banks or microfinance.
+create table if not exists finance_requests (
+  id bigserial primary key,
+  user_id bigint not null references users(id) on delete cascade,
+  listing_id bigint references listings(id) on delete set null,
+  price bigint not null,
+  down_payment bigint not null,
+  months integer not null,
+  monthly_income bigint,
+  employment text not null default '',
+  note text not null default '',
+  status text not null default 'new',        -- new | contacted | sent | closed
+  admin_note text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists finance_status_idx on finance_requests (status, created_at desc);
 
 create table if not exists price_guide (
   id bigserial primary key,
@@ -144,7 +206,9 @@ alter table listings enable row level security;
 alter table favs enable row level security;
 alter table reports enable row level security;
 alter table offers enable row level security;
-alter table inspections enable row level security;
+alter table bookings enable row level security;
+alter table garages enable row level security;
+alter table finance_requests enable row level security;
 alter table price_guide enable row level security;
 alter table settings enable row level security;
 alter table admin_log enable row level security;

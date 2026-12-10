@@ -25,7 +25,6 @@ export default function Profile({ id }) {
       <div className="stats four">
         <Stat label="Live" value={u.active} />
         <Stat label="Sold" value={u.sold} />
-        <Stat label="Inspected" value={u.tested} />
         <Stat label="Replies in" value={resp} />
       </div>
       {u.username && u.id !== me.user.id && <Btn kind="ghost" icon="chat" className="wide" onClick={() => openTg(`https://t.me/${u.username}`)}>Message {u.name}</Btn>}

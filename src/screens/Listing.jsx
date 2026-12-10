@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  api, birr, ago, dateTime, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
-  transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel,
+  api, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
+  transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
+  mileageCheck, rentalDays, rentalQuote,
 } from '../lib.js';
-import { useApp, Icon, Btn, Badge, TestedSeal, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName } from '../ui.jsx';
+import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle } from '../ui.jsx';
+import { LoanCalc, RunningCost } from './Calc.jsx';
 import { OfferRow } from './Offers.jsx';
 import Comments from './Comments.jsx';
 
@@ -43,6 +45,8 @@ function Specs({ l }) {
     ['Body type', l.body_type], ['Engine', l.engine_size], ['Colour', l.color], ['Drive', l.drive && driveLabel(l.drive)],
     ['Owners', l.owners || l.owners === 0 ? String(l.owners) : ''], ['Plate region', l.plate_region],
     ['Accidents', l.accident && accidentLabel(l.accident)], ['Service history', l.service_history && serviceLabel(l.service_history)],
+    ['Battery health', l.battery_health ? `${l.battery_health}%` : ''], ['Range', l.range_km ? `${l.range_km} km` : ''],
+    ['Fast charging', l.charging && chargingLabel(l.charging)], ['Battery warranty', l.battery_warranty],
   ].filter(([, v]) => v || v === 0);
   if (!rows.length) return null;
   return (
@@ -67,6 +71,85 @@ function Papers({ l }) {
     </section>
   );
 }
+
+// Monthly price trend for this make and model (sale listings).
+function Trend({ l }) {
+  const [t, setT] = useState(null);
+  useEffect(() => { api(`trend?${qs({ brand: l.brand, model: l.model, year: l.year })}`).then(setT).catch(() => setT(null)); }, [l.brand, l.model, l.year]);
+  if (!t?.months?.filter((m) => m.asking || m.sold).length || t.months.filter((m) => m.asking).length < 2) return null;
+  return (
+    <section className="block">
+      <h2><Icon n="trend" size={16} /> {l.brand} {l.model} prices, last 12 months</h2>
+      {t.change_3m !== null && <p className="small">{t.change_3m === 0 ? 'Asking prices are flat over the last 3 months.' : `Asking prices are ${t.change_3m > 0 ? 'up' : 'down'} ${Math.abs(t.change_3m)}% over the last 3 months.`}</p>}
+      <TrendChart months={t.months} />
+      <div className="legend"><span><i />Asking prices</span><span><i className="sold" />Sold prices</span></div>
+    </section>
+  );
+}
+
+const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dates = (a, b) => (a === b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
+const todayStr = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+
+// Rental prices and options.
+function RentInfo({ l }) {
+  return (
+    <section className="block">
+      <h2><Icon n="key" size={16} /> Rental</h2>
+      <div className="rent-prices">
+        <span><b>{birr(l.price)}</b>per day</span>
+        {l.rent_weekly && <span><b>{birr(l.rent_weekly)}</b>per week</span>}
+        {l.rent_monthly && <span><b>{birr(l.rent_monthly)}</b>per month</span>}
+      </div>
+      <div className="papers" style={{ marginTop: 10 }}>
+        <div className="paper"><Icon n="user" size={16} />{rentModeLabel(l.rent_mode)}{l.rent_mode === 'both' && l.driver_fee ? ` (driver +${birr(l.driver_fee)}/day)` : l.rent_mode === 'driver' ? ' (price includes the driver)' : ''}</div>
+        {l.delivery && <div className="paper"><Icon n="truck" size={16} />Delivery{l.delivery_fee ? ` for ${birr(l.delivery_fee)}` : ', free'}</div>}
+        {l.airport && <div className="paper"><Icon n="plane" size={16} />Bole airport pickup</div>}
+        {l.min_days > 1 && <div className="paper"><Icon n="calendar" size={16} />Minimum {l.min_days} days</div>}
+        {l.deposit && <div className="paper"><Icon n="lock" size={16} />Refundable deposit: {birr(l.deposit)}</div>}
+      </div>
+      {l.rent_terms && <p className="pre small" style={{ marginTop: 10 }}>{l.rent_terms}</p>}
+      {l.booked?.length > 0 && (
+        <>
+          <h3 className="small" style={{ margin: '12px 0 6px' }}>Already booked</h3>
+          <div className="booked">{l.booked.map((b) => <span key={`${b.start_date}${b.end_date}`}>{dates(b.start_date, b.end_date)}</span>)}</div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// One booking request, as the owner sees it.
+function BookingRow({ b, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const go = async (path, body, msg) => {
+    setBusy(true);
+    try { await api(path, { method: 'POST', body }); haptic(); toast(msg); onDone(); } catch (e) { haptic('error'); toast(errText(e)); }
+    setBusy(false);
+  };
+  const days = rentalDays(b.start_date, b.end_date);
+  return (
+    <div className="offer">
+      <div className="row">
+        <div className="grow">
+          <div className="row-title">{dates(b.start_date, b.end_date)} · {days} day{days === 1 ? '' : 's'}</div>
+          <div className="muted small">{b.renter?.name}{b.renter?.username ? ` (@${b.renter.username})` : ''} · {[b.with_driver ? 'With driver' : 'Self-drive', b.delivery && 'Delivery', b.airport && 'Airport'].filter(Boolean).join(' · ')}{b.quote ? ` · about ${birr(b.quote)}` : ''}</div>
+          {b.note && <div className="quote">“{b.note}”</div>}
+        </div>
+        <StatusChip s={b.status} />
+      </div>
+      {(b.status === 'requested' || b.status === 'accepted') && (
+        <div className="offer-actions">
+          {b.status === 'requested' && <Btn size="sm" icon="check" disabled={busy} onClick={() => go(`bookings/${b.id}/respond`, { action: 'accept' }, 'Accepted. The renter was told.')}>Accept</Btn>}
+          {b.status === 'requested' && <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`bookings/${b.id}/respond`, { action: 'decline' }, 'Declined.')}>Decline</Btn>}
+          {b.status === 'accepted' && <Btn size="sm" kind="ghost" disabled={busy} onClick={async () => { if (await confirmBox('Cancel this booking? The renter will be told.')) go(`bookings/${b.id}/cancel`, {}, 'Booking cancelled.'); }}>Cancel booking</Btn>}
+          {b.renter?.username && <Btn size="sm" kind="ghost" icon="chat" onClick={() => openTg(`https://t.me/${b.renter.username}`)}>Message</Btn>}
+        </div>
+      )}
+    </div>
+  );
+}
+export { BookingRow };
 
 function Gallery({ photos }) {
   const [i, setI] = useState(0);
@@ -127,7 +210,18 @@ export default function Listing({ id }) {
   };
   const fixed = l.negotiable === false;
   const mo = l.my_offer && ['pending', 'countered', 'accepted'].includes(l.my_offer.status) ? l.my_offer : null;
-  const activeInspection = l.inspection && ['requested', 'scheduled'].includes(l.inspection.status) ? l.inspection : null;
+  const rent = l.kind === 'rent';
+  const ev = l.fuel === 'electric';
+  const car = !isPartsCategory(l.category);
+  const lowKm = !rent && mileageCheck(l, me.settings.low_km_per_year);
+  const mb = l.my_booking;
+  const bDays = rentalDays(form.start, form.end);
+  const quote = rent && bDays ? rentalQuote(l, { days: bDays, driver: l.rent_mode === 'driver' || (l.rent_mode === 'both' && form.with_driver), delivery: form.delivery }) : null;
+  const openBooking = () => {
+    const t = todayStr();
+    setForm({ start: t, end: new Date(Date.parse(`${t}T00:00:00Z`) + (Math.max(1, l.min_days || 1) - 1) * 864e5).toISOString().slice(0, 10), with_driver: l.rent_mode === 'driver', delivery: false, airport: false, note: '' });
+    setSheet('book');
+  };
 
   return (
     <div className="page detail">
@@ -139,12 +233,13 @@ export default function Listing({ id }) {
           {l.status === 'rejected' && <>Not approved: {l.reject_reason}. Edit it to resubmit.</>}
           {l.status === 'sold' && `Sold ${l.sold_at ? ago(l.sold_at) : ''}.`}
           {l.status === 'removed' && 'This listing was removed.'}
+          {l.status === 'paused' && (l.own ? 'Paused: hidden from the Rent tab until you resume it.' : 'Not available for rent right now.')}
         </div>
       )}
 
       <section className="detail-head">
         <div className="price-line">
-          <span className="price xl">{birr(l.price)}</span>
+          <span className="price xl">{birr(l.price)}{rent && <small className="per">/day</small>}</span>
           <PriceTerms l={l} />
         </div>
         <h1>{listingName(l)}</h1>
@@ -159,24 +254,40 @@ export default function Listing({ id }) {
         <div className="tags">
           <Badge>{l.category}</Badge>
           {place(l) && <Badge icon="store">{place(l)}</Badge>}
-          {l.duty === 'paid' && <Badge tone="ok" icon="doc">Duty paid</Badge>}
+          {rent && <Badge tone="brass" icon="key">For rent</Badge>}
+          {!rent && l.duty === 'paid' && <Badge tone="ok" icon="doc">Duty paid</Badge>}
+          {ev && <Badge tone="info" icon="bolt">Electric{l.range_km ? ` · ${l.range_km} km` : ''}</Badge>}
           {l.featured && <Badge tone="brass" icon="star">Featured</Badge>}
         </div>
-        {l.tested && (
-          <div className="tested-box">
-            <TestedSeal />
-            <span>{l.tested_note || 'Checked by the Chifche mechanic: engine, gearbox, brakes, suspension, body and papers.'}</span>
-          </div>
-        )}
         <div className="muted small">Listed {ago(l.approved_at || l.created_at)} · <Icon n="eye" size={13} /> {l.views} {l.views === 1 ? 'view' : 'views'}</div>
       </section>
 
-      <GuideHint guide={l.guide} price={l.price} />
+      {lowKm && (
+        <div className="warn-box"><Icon n="flag" size={16} /><span><b>Check the mileage.</b> {km(l.mileage)} is about {lowKm.avg.toLocaleString('en-US')} km a year for a {lowKm.age}-year-old car, which is unusually low. Ask for service records and have a mechanic check for signs of wear.</span></div>
+      )}
+      {rent ? <RentInfo l={l} /> : <GuideHint guide={l.guide} price={l.price} />}
+      {!rent && car && <Trend l={l} />}
 
       <Specs l={l} />
-      <Papers l={l} />
+      {ev && (
+        <button className="link-row" onClick={() => nav.push({ s: 'garages' })}><Icon n="wrench" size={16} />Garages that repair electric cars</button>
+      )}
+      {!rent && <Papers l={l} />}
       {l.descr && <section className="block"><h2>Description</h2><p className="pre">{l.descr}</p></section>}
       {l.video_url && <Btn kind="ghost" icon="link" onClick={() => openLink(l.video_url)}>Watch the video</Btn>}
+
+      {!rent && car && buyer && live && (
+        <section className="block">
+          <h2><Icon n="calc" size={16} /> Car loan</h2>
+          <LoanCalc price={l.price} listingId={l.id} />
+        </section>
+      )}
+      {car && l.fuel && (
+        <section className="block">
+          <h2><Icon n="fuel" size={16} /> {ev ? 'Charging' : 'Fuel'} costs</h2>
+          <RunningCost car={l} />
+        </section>
+      )}
 
       <Comments l={l} />
 
@@ -185,7 +296,7 @@ export default function Listing({ id }) {
         <div className="grow">
           <div className="row-title">{l.seller.name} {l.seller.verified && <Badge tone="ok" icon="shield">Verified</Badge>}</div>
           <div className="muted small">
-            {l.seller.sold} sold · {l.seller.active} live
+            {rent ? `${l.seller.active} live` : `${l.seller.sold} sold · ${l.seller.active} live`}
             {l.seller.response_hours !== null && ` · replies in ~${l.seller.response_hours < 1 ? '<1' : Math.round(l.seller.response_hours)} h`}
             {' · member since '}{new Date(l.seller.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
           </div>
@@ -193,13 +304,29 @@ export default function Listing({ id }) {
         <Icon n="chevron" />
       </section>
 
-      {buyer && live && (
+      {buyer && live && rent && (
+        <>
+          {mb && (
+            <div className={`notice ${mb.status === 'accepted' ? 'ok' : 'info'}`}>
+              {mb.status === 'requested' && <>Your request for {dates(mb.start_date, mb.end_date)} is waiting for the owner.</>}
+              {mb.status === 'accepted' && <>Booked for {dates(mb.start_date, mb.end_date)}. Contact the owner to arrange pick-up and payment.</>}
+              {' '}<button className="link" onClick={async () => { if (await confirmBox('Cancel this booking request?')) act(() => api(`bookings/${mb.id}/cancel`, { method: 'POST' }), 'Cancelled.'); }}>Cancel</button>
+            </div>
+          )}
+          <div className="cta">
+            <Btn icon="calendar" onClick={openBooking}>{mb ? 'Book other dates' : 'Book this car'}</Btn>
+            <Btn kind="ghost" icon="chat" onClick={contact}>Message owner</Btn>
+          </div>
+        </>
+      )}
+
+      {buyer && live && !rent && (
         <>
           {mo && (
             <div className={`notice ${mo.status === 'accepted' ? 'ok' : 'info'}`}>
               {mo.status === 'pending' && <>Your offer of {birr(mo.amount)} is waiting for the seller.</>}
               {mo.status === 'countered' && <>The seller countered at {birr(mo.counter_amount)}. Answer it in Offers.</>}
-              {mo.status === 'accepted' && <>Your offer of {birr(mo.amount)} was accepted. Contact the seller to arrange a test drive and an inspection before you pay.</>}
+              {mo.status === 'accepted' && <>Your offer of {birr(mo.amount)} was accepted. Contact the seller to arrange a test drive, and have a mechanic look before you pay.</>}
             </div>
           )}
           <div className="cta">
@@ -221,29 +348,28 @@ export default function Listing({ id }) {
 
       <Strip title="Similar cars" items={similar} onOpen={(sid) => nav.push({ s: 'listing', id: sid })} />
 
-      <section className="block rules"><h2><Icon n="shield" size={16} /> Trade safely</h2><p className="pre">{me.settings.rules}</p></section>
+      <section className="block rules"><h2><Icon n="shield" size={16} /> {rent ? 'Rent safely' : 'Trade safely'}</h2><p className="pre">{rent ? me.settings.rent_rules : me.settings.rules}</p></section>
 
       {l.own && (
         <section className="block">
           <h2>Manage your listing</h2>
           <div className="btn-grid">
-            {['approved', 'pending', 'rejected'].includes(l.status) && <Btn kind="ghost" icon="edit" onClick={() => nav.push({ s: 'sell', edit: l })}>Edit</Btn>}
-            {live && <Btn kind="ghost" icon="check" onClick={() => { setForm({ price: String(l.price) }); setSheet('sold'); }}>Mark sold</Btn>}
+            {['approved', 'pending', 'rejected', 'paused'].includes(l.status) && <Btn kind="ghost" icon="edit" onClick={() => nav.push({ s: 'sell', edit: l })}>Edit</Btn>}
+            {live && !rent && <Btn kind="ghost" icon="check" onClick={() => { setForm({ price: String(l.price) }); setSheet('sold'); }}>Mark sold</Btn>}
+            {rent && live && <Btn kind="ghost" icon="pause" disabled={busy} onClick={() => act(() => api(`listings/${l.id}/pause`, { method: 'POST', body: { paused: true } }), 'Paused. It’s hidden until you resume it.')}>Pause</Btn>}
+            {rent && l.status === 'paused' && <Btn kind="ghost" icon="play" disabled={busy} onClick={() => act(() => api(`listings/${l.id}/pause`, { method: 'POST', body: { paused: false } }), 'Live again.')}>Resume</Btn>}
             {live && <Btn kind="ghost" icon="share" onClick={share}>Share</Btn>}
-            {['approved', 'pending'].includes(l.status) && !l.tested && !activeInspection && (
-              <Btn kind="ghost" icon="wrench" onClick={() => { setForm({ preferred: '', note: '' }); setSheet('inspect'); }}>Get it inspected</Btn>
-            )}
             {['approved', 'pending', 'rejected'].includes(l.status) && (
               <Btn kind="danger" icon="trash" disabled={busy} onClick={async () => { if (await confirmBox('Delete this listing? It will be removed from the channel too.')) act(() => api(`listings/${l.id}`, { method: 'DELETE' }), 'Listing deleted.'); }}>Delete</Btn>
             )}
           </div>
-          {activeInspection && (
-            <div className="notice info">
-              Inspection {activeInspection.status === 'scheduled' ? `scheduled for ${dateTime(activeInspection.scheduled_at)}` : 'requested. We’ll message you with a time.'}
-              {activeInspection.admin_note && <div className="small">{activeInspection.admin_note}</div>}
-              <button className="link" onClick={() => act(() => api(`inspections/${activeInspection.id}/cancel`, { method: 'POST' }), 'Inspection cancelled.')}>Cancel request</button>
-            </div>
-          )}
+        </section>
+      )}
+
+      {l.bookings && l.bookings.length > 0 && (
+        <section className="block">
+          <h2><Icon n="calendar" size={16} /> Booking requests</h2>
+          {l.bookings.map((b) => <BookingRow key={b.id} b={b} onDone={load} />)}
         </section>
       )}
 
@@ -261,7 +387,6 @@ export default function Listing({ id }) {
             {['pending', 'rejected'].includes(l.status) && <Btn icon="check" disabled={busy} onClick={() => act(() => api(`admin/listings/${l.id}/approve`, { method: 'POST' }), 'Approved and posted.')}>Approve</Btn>}
             {['pending', 'approved'].includes(l.status) && <Btn kind="danger" icon="x" onClick={() => { setForm({ reason: '' }); setSheet('reject'); }}>Reject</Btn>}
             <Btn kind="ghost" icon="star" disabled={busy} onClick={() => act(() => api(`admin/listings/${l.id}/feature`, { method: 'POST' }))}>{l.featured ? 'Unfeature' : 'Feature'}</Btn>
-            <Btn kind="ghost" icon="check" disabled={busy} onClick={() => act(() => api(`admin/listings/${l.id}/tested`, { method: 'POST', body: { tested: !l.tested } }))}>{l.tested ? 'Remove Inspected' : 'Mark Inspected'}</Btn>
             <Btn kind="ghost" icon="edit" onClick={() => nav.push({ s: 'sell', edit: l })}>Edit</Btn>
             {live && <Btn kind="ghost" icon="megaphone" disabled={busy} onClick={() => act(() => api(`admin/listings/${l.id}/repost`, { method: 'POST' }), 'Reposted to the channel.')}>Repost</Btn>}
             {['removed', 'sold'].includes(l.status) && <Btn kind="ghost" disabled={busy} onClick={() => act(() => api(`admin/listings/${l.id}/restore`, { method: 'POST' }), 'Moved back to review.')}>Restore</Btn>}
@@ -287,6 +412,28 @@ export default function Listing({ id }) {
         <Btn className="wide" disabled={busy || !form.amount} onClick={() => act(() => api(`listings/${l.id}/offers`, { method: 'POST', body: form }), fixed ? 'Request sent. We’ll message you when the seller confirms.' : 'Offer sent. We’ll message you when the seller answers.')}>{fixed ? `Request at ${birr(l.price)}` : 'Send offer'}</Btn>
       </Sheet>
 
+      <Sheet open={sheet === 'book'} onClose={() => setSheet('')} title="Book this car">
+        <div className="two">
+          <Field label="From"><input type="date" min={todayStr()} value={form.start || ''} onChange={(e) => setForm({ ...form, start: e.target.value, end: form.end && form.end >= e.target.value ? form.end : e.target.value })} /></Field>
+          <Field label="To"><input type="date" min={form.start || todayStr()} value={form.end || ''} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
+        </div>
+        {l.min_days > 1 && <p className="muted small">Minimum {l.min_days} days.</p>}
+        {l.rent_mode === 'both' && <Toggle label={`With a driver${l.driver_fee ? ` (+${birr(l.driver_fee)}/day)` : ''}`} checked={!!form.with_driver} onChange={(with_driver) => setForm({ ...form, with_driver })} />}
+        {l.delivery && <Toggle label={`Deliver the car to me${l.delivery_fee ? ` (+${birr(l.delivery_fee)})` : ''}`} checked={!!form.delivery} onChange={(delivery) => setForm({ ...form, delivery })} />}
+        {l.airport && <Toggle label="Pick me up at Bole airport" checked={!!form.airport} onChange={(airport) => setForm({ ...form, airport })} />}
+        <Field label="Message to the owner (optional)"><textarea rows={2} maxLength={300} value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. For a wedding in Bishoftu on Saturday" /></Field>
+        {quote && (
+          <dl className="kv">
+            <dt>{quote.days} day{quote.days === 1 ? '' : 's'}</dt><dd>{birr(quote.base)}</dd>
+            {quote.driver > 0 && <><dt>Driver</dt><dd>{birr(quote.driver)}</dd></>}
+            {quote.delivery > 0 && <><dt>Delivery</dt><dd>{birr(quote.delivery)}</dd></>}
+            <dt className="total">Estimated total</dt><dd className="total">{birr(quote.total)}</dd>
+          </dl>
+        )}
+        <p className="muted small">The owner confirms in Telegram. You arrange payment{l.deposit ? ` and the ${birr(l.deposit)} deposit` : ''} with them directly. Don’t pay before you see the car.</p>
+        <Btn className="wide" disabled={busy || !bDays} onClick={() => act(() => api(`listings/${l.id}/bookings`, { method: 'POST', body: form }), 'Request sent. We’ll message you when the owner answers.')}>Send booking request</Btn>
+      </Sheet>
+
       <Sheet open={sheet === 'phone'} onClose={() => setSheet('')} title="Seller’s phone">
         <div className="phone-big">{l.contact.phone}</div>
         <Btn className="wide" icon="phone" onClick={() => { window.location.href = `tel:${l.contact.phone}`; }}>Call</Btn>
@@ -306,13 +453,6 @@ export default function Listing({ id }) {
         <p className="muted">The channel post will show SOLD and open offers will close. The final price helps the price guide and is never shown publicly with your name.</p>
         <Field label="Final price (birr)"><input inputMode="numeric" value={form.price || ''} onChange={(e) => setForm({ price: e.target.value.replace(/\D/g, '') })} /></Field>
         <Btn className="wide" disabled={busy} onClick={() => act(() => api(`listings/${l.id}/sold`, { method: 'POST', body: form }), 'Marked as sold. Congratulations!')}>Mark sold</Btn>
-      </Sheet>
-
-      <Sheet open={sheet === 'inspect'} onClose={() => setSheet('')} title="Get it inspected by Chifche">
-        <p className="muted pre">{me.settings.inspection_info}</p>
-        <Field label="When suits you?"><input placeholder="e.g. Weekday afternoons" maxLength={120} value={form.preferred || ''} onChange={(e) => setForm({ ...form, preferred: e.target.value })} /></Field>
-        <Field label="Anything we should know? (optional)"><textarea rows={3} maxLength={300} value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
-        <Btn className="wide" disabled={busy} onClick={() => act(() => api(`listings/${l.id}/inspection`, { method: 'POST', body: form }), 'Request sent. We’ll message you with a time.')}>Request inspection</Btn>
       </Sheet>
 
       <Sheet open={sheet === 'reject'} onClose={() => setSheet('')} title="Reject listing">

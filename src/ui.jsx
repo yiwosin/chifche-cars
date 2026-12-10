@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
-import { birr, carName, specLine, place, isPartsCategory } from './lib.js';
+import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel } from './lib.js';
 
 export const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
@@ -40,6 +40,17 @@ const PATHS = {
   car: 'M5 16h14M3 16v-3l2-5h14l2 5v3M5 16v2M19 16v2M7.5 13h.01M16.5 13h.01M6 11h12',
   road: 'M8 4L5 20M16 4l3 16M12 5v2M12 10v3M12 16v3',
   doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',
+  key: 'M14.5 4a5.5 5.5 0 1 0 1.3 10.8L18 17h2v2h2v-3l-5.4-5.4A5.5 5.5 0 0 0 14.5 4zM15.5 8.5h.01',
+  truck: 'M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  plane: 'M10.5 14L3 12l1-2 7 .5L15 4h2l-1.5 7H20l1.5-2H23l-1 4 1 4h-1.5L20 15h-4.5L17 22h-2l-4-7z',
+  bolt: 'M13 3L5 13h6l-1 8 8-10h-6z',
+  battery: 'M4 8h14v8H4zM18 11h2v2h-2M7 11v2M10 11v2',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  calc: 'M6 3h12v18H6zM8 6h8v3H8zM8.5 12.5h.01M12 12.5h.01M15.5 12.5h.01M8.5 16h.01M12 16h.01M15.5 16h.01',
+  trend: 'M3 17l6-6 4 4 7-8M15 7h5v5',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 5l12 7-12 7z',
+  map: 'M9 4l6 2 5-2v14l-5 2-6-2-5 2V6zM9 4v14M15 6v14',
   fuel: 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M5 10h9M14 8l3 2v7a1.5 1.5 0 0 0 3 0V9l-2-2',
 };
 export const Icon = ({ n, size = 20, className = '' }) => (
@@ -59,21 +70,20 @@ export const Badge = ({ tone = '', icon, children }) => (
   <span className={`badge ${tone}`}>{icon && <Icon n={icon} size={13} />}{children}</span>
 );
 
-export const PriceTerms = ({ l, small }) => (l.negotiable === false
+export const PriceTerms = ({ l, small }) => (l.kind === 'rent'
+  ? <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="key" size={small ? 11 : 13} />{l.rent_mode === 'driver' ? 'With driver' : l.rent_mode === 'both' ? 'Driver optional' : 'Self-drive'}</span>
+  : l.negotiable === false
   ? <span className={`terms fixed ${small ? 'sm' : ''}`}><Icon n="tag" size={small ? 11 : 13} />Fixed price</span>
   : <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="chat" size={small ? 11 : 13} />Negotiable</span>);
-
-export const TestedSeal = ({ small }) => (
-  <span className={`seal ${small ? 'sm' : ''}`}><Icon n="check" size={small ? 12 : 14} />Inspected by Chifche</span>
-);
 
 // "2015 Toyota Vitz" for cars, the title for parts.
 export const listingName = (l) => (isPartsCategory(l.category) ? l.title : carName(l) || l.title);
 
 const STATUS = {
-  pending: ['warn', 'In review'], approved: ['ok', 'Live'], rejected: ['bad', 'Rejected'], sold: ['info', 'Sold'], removed: ['', 'Removed'],
+  pending: ['warn', 'In review'], approved: ['ok', 'Live'], rejected: ['bad', 'Rejected'], sold: ['info', 'Sold'], removed: ['', 'Removed'], paused: ['', 'Paused'],
+  new: ['warn', 'New'], contacted: ['info', 'Contacted'], sent: ['ok', 'Sent to partner'],
   countered: ['warn', 'Countered'], accepted: ['ok', 'Accepted'], declined: ['bad', 'Declined'], withdrawn: ['', 'Withdrawn'], closed: ['', 'Closed'],
-  requested: ['warn', 'Requested'], scheduled: ['info', 'Scheduled'], done: ['ok', 'Done'], cancelled: ['', 'Cancelled'], open: ['ok', 'Open'],
+  requested: ['warn', 'Waiting'], cancelled: ['', 'Cancelled'], open: ['ok', 'Open'],
 };
 export const StatusChip = ({ s, label }) => {
   const [tone, text] = STATUS[s] || ['', s];
@@ -157,16 +167,17 @@ export function ListingCard({ l, onOpen }) {
         {l.status === 'sold' && <span className="ribbon sold">Sold</span>}
       </span>
       <span className="card-body">
-        <span className="price-line"><span className="price">{birr(l.price)}</span><PriceTerms l={l} small /></span>
+        <span className="price-line"><span className="price">{birr(l.price)}{l.kind === 'rent' && <small className="per">/day</small>}</span><PriceTerms l={l} small /></span>
         <span className="card-title">{listingName(l)}</span>
         <span className="card-meta">
           {isPartsCategory(l.category) ? l.category : specLine({ ...l, year: null })}
         </span>
         {place(l) && <span className="card-meta">{place(l)}</span>}
         <span className="card-tags">
-          {l.tested && <TestedSeal small />}
           {l.seller?.verified && <Badge tone="ok" icon="shield">Verified</Badge>}
-          {l.duty === 'paid' && <Badge>Duty paid</Badge>}
+          {l.kind !== 'rent' && l.duty === 'paid' && <Badge>Duty paid</Badge>}
+          {l.fuel === 'electric' && <Badge tone="info" icon="bolt">{l.range_km ? `${l.range_km} km` : 'EV'}</Badge>}
+          {l.kind === 'rent' && l.delivery && <Badge icon="truck">Delivery</Badge>}
         </span>
       </span>
     </button>
@@ -182,8 +193,8 @@ export function Strip({ title, items, onOpen, sub }) {
       <div className="strip-row">
         {items.map((l) => (
           <button key={l.id} className="mini-card" onClick={() => onOpen(l.id)}>
-            <span className="mini-img"><img src={l.photos?.[0]} alt="" loading="lazy" />{l.tested && <span className="mini-seal"><Icon n="check" size={11} /></span>}</span>
-            <span className="price">{birr(l.price)}</span>
+            <span className="mini-img"><img src={l.photos?.[0]} alt="" loading="lazy" /></span>
+            <span className="price">{birr(l.price)}{l.kind === 'rent' && <small className="per">/day</small>}</span>
             <span className="mini-title">{listingName(l)}</span>
           </button>
         ))}
@@ -220,3 +231,45 @@ export const CarMark = ({ width = 40, color = 'currentColor', hole = 'var(--bg)'
     <circle cx="48" cy="41" r="7" fill={hole} /><circle cx="48" cy="41" r="4" fill={color} />
   </svg>
 );
+
+// The Chifche Cars mark: a tag (a price tag for selling, a key tag for renting) with a car on it.
+// `inverse` draws it white for coral backgrounds.
+export const BrandMark = ({ width = 40, inverse = false, className }) => {
+  const tag = inverse ? '#ffffff' : 'var(--pri)';
+  const ink = inverse ? '#dd6652' : '#ffffff';
+  return (
+    <svg className={className} width={width} height={width * 0.75} viewBox="0 0 64 48" aria-hidden="true">
+      <path fill={tag} d="M3.2 21.6 17 7.8A6 6 0 0 1 21.2 6H56a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H21.2a6 6 0 0 1-4.2-1.8L3.2 26.4a3.4 3.4 0 0 1 0-4.8z" />
+      <circle cx="15" cy="24" r="3.6" fill={inverse ? '#dd6652' : 'var(--bg)'} />
+      <g transform="translate(23 13) scale(0.56)">
+        <path fill={ink} d="M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z" />
+        <path fill={tag} d="M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z" />
+        <circle cx="16" cy="41" r="7" fill={tag} /><circle cx="16" cy="41" r="4" fill={ink} />
+        <circle cx="48" cy="41" r="7" fill={tag} /><circle cx="48" cy="41" r="4" fill={ink} />
+      </g>
+    </svg>
+  );
+};
+
+// A small line chart of monthly prices (asking prices solid, selling prices dashed). `months` comes from /api/trend.
+export function TrendChart({ months, height = 120 }) {
+  const pts = (months || []).map((m, i) => ({ i, m: m.month, a: m.asking, s: m.sold }));
+  const vals = pts.flatMap((p) => [p.a, p.s]).filter(Boolean);
+  if (vals.filter(Boolean).length < 2) return null;
+  const W = 320, H = height, L = 4, R = 46, T = 10, B = 20;
+  const lo = Math.min(...vals) * 0.97, hi = Math.max(...vals) * 1.03;
+  const x = (i) => L + (i * (W - L - R)) / Math.max(1, pts.length - 1);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  const line = (k) => pts.filter((p) => p[k]).map((p, j) => `${j ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
+  const mon = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const ticks = [hi / 1.03, (hi / 1.03 + lo / 0.97) / 2, lo / 0.97];
+  return (
+    <svg className="trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Price trend over the last 12 months">
+      {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid-l" /><text x={W - R + 6} y={y(t) + 4} className="tick">{shortBirr(t)}</text></g>)}
+      {[0, Math.floor((pts.length - 1) / 2), pts.length - 1].map((i) => <text key={i} x={x(i)} y={H - 4} className="tick" textAnchor={i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}>{mon(pts[i].m)}</text>)}
+      <path d={line('a')} className="ln ask" />
+      <path d={line('s')} className="ln sold" />
+      {pts.filter((p) => p.a).map((p) => <circle key={p.i} cx={x(p.i)} cy={y(p.a)} r="2.6" className="dot-a" />)}
+    </svg>
+  );
+}
