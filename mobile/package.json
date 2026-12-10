@@ -1,0 +1,22 @@
+{
+  "name": "chifche-cars-mobile",
+  "private": true,
+  "description": "Android and iPhone store apps for Chifche Cars. They load the live website, so every website update reaches the apps too.",
+  "scripts": {
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#dd6652' --splashBackgroundColor '#faf7f2'",
+    "sync": "cap sync",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

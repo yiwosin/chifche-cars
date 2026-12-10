@@ -155,8 +155,47 @@ function verifySigned(raw, maxAgeSec) {
   return p;
 }
 
+// ---------- website and app login (outside Telegram) ----------
+// The site asks for a login token, the person confirms it in the bot (/start login_<token>), and the site
+// swaps the confirmed token for a session: "<user id>.<expiry>.<signature>", signed with a key from BOT_TOKEN.
+const SESSION_DAYS = 90;
+const sessionKey = () => crypto.createHash('sha256').update(`chifche-session:${env.BOT_TOKEN}`).digest();
+const signSession = (uid) => {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const body = `${uid}.${exp}`;
+  return `${body}.${crypto.createHmac('sha256', sessionKey()).update(body).digest('base64url')}`;
+};
+function verifySession(token) {
+  const [uid, exp, sig] = String(token || '').split('.');
+  if (!uid || !exp || !sig) fail(401, 'auth');
+  const calc = crypto.createHmac('sha256', sessionKey()).update(`${uid}.${exp}`).digest('base64url');
+  if (sig.length !== calc.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(calc))) fail(401, 'auth');
+  if (Number(exp) < Date.now() / 1000) fail(401, 'auth_expired');
+  return Number(uid);
+}
+// A 4-digit code shown both on the website and in the bot, so people can check it's their own login.
+const loginCode = (token) => String(1000 + (parseInt(crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 8), 16) % 9000));
+// Called by the bot when someone confirms the login.
+async function confirmLogin(token, me) {
+  const [row] = await run(sb.from('login_tokens').update({ user_id: me.id, confirmed_at: now() })
+    .eq('token', String(token).slice(0, 64)).is('user_id', null).gte('created_at', new Date(Date.now() - 15 * 60e3).toISOString()).select());
+  return !!row;
+}
+// Visitors who aren't logged in can look around; everything else asks them to log in.
+const GUEST = Object.freeze({ id: 0, guest: true, name: 'Guest', is_admin: false, verified: false, phone: null, visits: 1 });
+const GUEST_ROUTES = [/^me$/, /^listings$/, /^listings\/\d+$/, /^listings\/\d+\/(similar|comments)$/, /^feed\/home$/, /^guide$/, /^trend$/, /^value$/, /^price-guide$/, /^garages$/, /^users\/\d+$/];
+
 async function auth(req) {
   if (!env.BOT_TOKEN) fail(500, 'BOT_TOKEN missing');
+  if (!req.headers['x-init-data']) {
+    const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '')?.[1];
+    if (!bearer) return GUEST;
+    const me = await run(sb.from('users').select('*').eq('id', verifySession(bearer)).maybeSingle());
+    if (!me) fail(401, 'auth');
+    if (me.banned) fail(403, 'banned');
+    if (Date.now() - new Date(me.last_seen) > 30 * 60e3) await run(sb.from('users').update({ last_seen: now(), visits: (me.visits || 0) + 1 }).eq('id', me.id));
+    return { ...me, web: true };
+  }
   const p = verifySigned(req.headers['x-init-data'], 7 * 86400);
   const u = JSON.parse(p.get('user') || '{}');
   if (!u.id) fail(401, 'auth');
@@ -809,6 +848,7 @@ async function slowDown(table, me, limit, days) {
 // ---------- personalisation ("For you", similar cars) ----------
 // Logs a signal about what this person is interested in. Never blocks or breaks the request.
 async function track(me, kind, listingId, q) {
+  if (me.guest) return;
   try {
     await sb.from('events').insert({ user_id: me.id, listing_id: listingId || null, kind, weight: WEIGHTS[kind] ?? 1, q: q ? String(q).slice(0, 80) : null });
   } catch { /* analytics only */ }
@@ -829,6 +869,13 @@ async function similarListings(anchor, limit, exclude = []) {
 }
 
 // ---------- routes ----------
+const publicSettings = (s) => ({
+  categories: s.categories, makes: s.makes, plate_regions: s.plate_regions, rules: s.rules, announcement: s.announcement, min_photos: s.min_photos, max_photos: s.max_photos,
+  support_username: s.support_username, comments_enabled: s.comments_enabled, rent_categories: s.rent_categories, rent_rules: s.rent_rules,
+  fuel_petrol: s.fuel_petrol, fuel_diesel: s.fuel_diesel, power_home: s.power_home, power_public: s.power_public,
+  loan_rate: s.loan_rate, loan_min_down: s.loan_min_down, loan_max_months: s.loan_max_months, finance_partners: s.finance_partners, low_km_per_year: s.low_km_per_year,
+});
+
 async function route(req, seg, me) {
   const M = req.method, B = req.body || {}, Q = req.query || {};
   const is = (method, pattern) => {
@@ -848,15 +895,15 @@ async function route(req, seg, me) {
   // ----- session -----
   if (is('GET', 'me')) {
     const s = await settings();
+    if (me.guest) {
+      return { user: { id: 0, guest: true, name: 'Guest', is_admin: false, has_phone: false }, settings: publicSettings(s), bot: botName, offers_waiting: 0, bookings_waiting: 0 };
+    }
     const pending = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('seller_id', me.id).eq('status', 'pending'));
     const countered = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('buyer_id', me.id).eq('status', 'countered'));
     const bookings = await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('owner_id', me.id).eq('status', 'requested'));
     return {
       user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at },
-      settings: { categories: s.categories, makes: s.makes, plate_regions: s.plate_regions, rules: s.rules, announcement: s.announcement, min_photos: s.min_photos, max_photos: s.max_photos, support_username: s.support_username,
-        comments_enabled: s.comments_enabled, rent_categories: s.rent_categories, rent_rules: s.rent_rules,
-        fuel_petrol: s.fuel_petrol, fuel_diesel: s.fuel_diesel, power_home: s.power_home, power_public: s.power_public,
-        loan_rate: s.loan_rate, loan_min_down: s.loan_min_down, loan_max_months: s.loan_max_months, finance_partners: s.finance_partners, low_km_per_year: s.low_km_per_year },
+      settings: publicSettings(s),
       bot: botName, offers_waiting: pending + countered, bookings_waiting: bookings,
     };
   }
@@ -884,6 +931,7 @@ async function route(req, seg, me) {
       ? sb.from('listings').select('*, seller:users!listings_seller_id_fkey!inner(id,name,username,verified)').eq('seller.verified', true)
       : sb.from('listings').select(LSEL);
     if (Q.saved) {
+      if (me.guest) fail(401, 'login_required');
       const f = await run(sb.from('favs').select('listing_id').eq('user_id', me.id));
       q = q.in('id', f.length ? f.map((x) => x.listing_id) : [0]).in('status', ['approved', 'sold']);
     } else q = q.eq('status', 'approved').eq('kind', Q.kind === 'rent' ? 'rent' : 'sale');
@@ -963,8 +1011,8 @@ async function route(req, seg, me) {
       ...rest, fav: fav.length > 0, own,
       my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
-      contact: { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
-      share_url: deepLink(`L${l.id}`),
+      contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
+      share_url: deepLink(`L${l.id}`), web_url: APP_URL ? `${APP_URL}/?open=L${l.id}` : null,
     };
   }
 
@@ -1677,7 +1725,7 @@ async function route(req, seg, me) {
 // ---------- Telegram bot webhook (bot-only version lives in lib/bot.js) ----------
 const BOT_CTX = {
   sb, tg, run, cnt, fail, env, esc, birr, now, ago, clean, settings, approve, unpublish, syncCaption, notify, logAction,
-  photoBase, deepLink, headline, respondBooking, get APP_URL() { return APP_URL; }, upsertUser, createListing, rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
+  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing, rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
 };
 async function bot(req, res) {
   if (!env.WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== env.WEBHOOK_SECRET) return res.status(403).end();
@@ -1732,12 +1780,27 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, price_index: index });
     }
     if (!botLoaded) { botLoaded = true; await Promise.all([loadBotName(), settings()]); }
+    // Website/app login: no session needed for these two.
+    if (path === 'login/start' && req.method === 'POST') {
+      await sb.from('login_tokens').delete().lt('created_at', new Date(Date.now() - 30 * 60e3).toISOString());
+      const token = crypto.randomBytes(18).toString('base64url');
+      await run(sb.from('login_tokens').insert({ token }));
+      return res.status(200).json({ token, code: loginCode(token), link: `https://t.me/${botName}?start=login_${token}`, bot: botName });
+    }
+    if (path === 'login/check' && req.method === 'GET') {
+      const t = await run(sb.from('login_tokens').select('*').eq('token', String(req.query.token || '').slice(0, 64)).maybeSingle());
+      if (!t || (!t.user_id && Date.now() - new Date(t.created_at) > 15 * 60e3)) return res.status(410).json({ error: 'login_expired' });
+      if (!t.user_id) return res.status(200).json({ pending: true });
+      await run(sb.from('login_tokens').delete().eq('token', t.token));
+      return res.status(200).json({ session: signSession(t.user_id), days: SESSION_DAYS });
+    }
     const me = await auth(req);
+    if (me.guest && !(req.method === 'GET' && GUEST_ROUTES.some((re) => re.test(path)))) return res.status(401).json({ error: 'login_required', bot: botName });
     const s = await settings();
     // Everyone registers with their Telegram phone number first (admins are never locked out).
     if (path === 'me/contact' && req.method === 'POST') return res.status(200).json(await saveContact(me, req.body || {}));
-    if (s.require_phone && !me.phone && !me.is_admin) return res.status(403).json({ error: 'phone_required', bot: botName });
-    const gate = await channelGate(me, s, path === 'me' && req.query.recheck === '1');
+    if (s.require_phone && !me.phone && !me.is_admin && !me.guest) return res.status(403).json({ error: 'phone_required', bot: botName });
+    const gate = me.guest ? null : await channelGate(me, s, path === 'me' && req.query.recheck === '1');
     if (gate) return res.status(403).json({ error: 'join_channel', ...gate });
     const out = await route(req, seg, me);
     return res.status(200).json(out ?? { ok: true });

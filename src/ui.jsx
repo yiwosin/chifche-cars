@@ -35,6 +35,8 @@ const PATHS = {
   book: 'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',
   chevron: 'M9 5l7 7-7 7',
   send: 'M4 12l16-8-6 16-2-6z',
+  download: 'M12 4v11M8 11l4 4 4-4M5 19h14',
+  logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   pin: 'M9 3h6l-1 6 3 3H7l3-3zM12 12v9',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   car: 'M5 16h14M3 16v-3l2-5h14l2 5v3M5 16v2M19 16v2M7.5 13h.01M16.5 13h.01M6 11h12',

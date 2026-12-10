@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  api, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
+  api, tg, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
   transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
   mileageCheck, rentalDays, rentalQuote,
 } from '../lib.js';
@@ -164,8 +164,10 @@ function Gallery({ photos }) {
 }
 
 export default function Listing({ id }) {
-  const { me, nav, reloadMe } = useApp();
+  const { me, nav, reloadMe, guest, askLogin } = useApp();
   const [l, setL] = useState(null);
+  // Guests can look; anything that talks to a seller or saves something asks them to log in first.
+  const need = (why, fn) => (...a) => (guest ? askLogin(why) : fn(...a));
   const [err, setErr] = useState(null);
   const [sheet, setSheet] = useState('');
   const [busy, setBusy] = useState(false);
@@ -200,12 +202,14 @@ export default function Listing({ id }) {
   const live = l.status === 'approved';
   const buyer = !l.own;
   const contact = () => {
+    if (guest) { askLogin('Log in to contact the seller.'); return; }
     if (l.contact.username) openTg(`https://t.me/${l.contact.username}`);
     else if (l.contact.phone) setSheet('phone');
     else toast('This seller can be reached by making an offer.');
   };
   const share = () => {
     api('events', { method: 'POST', body: { listing_id: l.id, kind: 'share' } }).catch(() => {});
+    if (!tg && navigator.share) { navigator.share({ title: listingName(l), text: `${listingName(l)} · ${birr(l.price)} on Chifche Cars`, url: l.web_url || l.share_url }).catch(() => {}); return; }
     openTg(`https://t.me/share/url?url=${encodeURIComponent(l.share_url)}&text=${encodeURIComponent(`${listingName(l)} · ${birr(l.price)} on Chifche Cars`)}`);
   };
   const fixed = l.negotiable === false;
@@ -218,6 +222,7 @@ export default function Listing({ id }) {
   const bDays = rentalDays(form.start, form.end);
   const quote = rent && bDays ? rentalQuote(l, { days: bDays, driver: l.rent_mode === 'driver' || (l.rent_mode === 'both' && form.with_driver), delivery: form.delivery }) : null;
   const openBooking = () => {
+    if (guest) { askLogin('Log in to request these dates.'); return; }
     const t = todayStr();
     setForm({ start: t, end: new Date(Date.parse(`${t}T00:00:00Z`) + (Math.max(1, l.min_days || 1) - 1) * 864e5).toISOString().slice(0, 10), with_driver: l.rent_mode === 'driver', delivery: false, airport: false, note: '' });
     setSheet('book');
@@ -331,18 +336,18 @@ export default function Listing({ id }) {
           )}
           <div className="cta">
             <Btn icon="chat" onClick={contact}>Message seller</Btn>
-            <Btn kind="ghost" icon="tag" onClick={() => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); }}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
+            <Btn kind="ghost" icon="tag" onClick={need('Log in to make an offer.', () => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); })}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
           </div>
         </>
       )}
 
       {buyer && (
         <div className="minor-actions">
-          <button onClick={() => act(async () => { const r = await api(`listings/${l.id}/fav`, { method: 'POST' }); setL({ ...l, fav: r.fav }); })} className={l.fav ? 'on' : ''}>
+          <button onClick={need('Log in to save cars.', () => act(async () => { const r = await api(`listings/${l.id}/fav`, { method: 'POST' }); setL({ ...l, fav: r.fav }); }))} className={l.fav ? 'on' : ''}>
             <Icon n="heart" size={18} />{l.fav ? 'Saved' : 'Save'}
           </button>
           <button onClick={share}><Icon n="share" size={18} />Share</button>
-          <button onClick={() => { setForm({ reason: '' }); setSheet('report'); }}><Icon n="flag" size={18} />Report</button>
+          <button onClick={need('Log in to report a listing.', () => { setForm({ reason: '' }); setSheet('report'); })}><Icon n="flag" size={18} />Report</button>
         </div>
       )}
 

@@ -288,3 +288,12 @@ create table if not exists events (
 create index if not exists events_user_idx on events (user_id, created_at desc);
 create index if not exists events_old_idx on events (created_at);
 alter table events enable row level security;
+
+-- Website / installed-app login: a short-lived token the person confirms in the bot.
+create table if not exists login_tokens (
+  token text primary key,
+  user_id bigint references users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  confirmed_at timestamptz
+);
+alter table login_tokens enable row level security;

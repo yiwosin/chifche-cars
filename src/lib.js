@@ -1,10 +1,23 @@
-export const tg = window.Telegram?.WebApp;
+// Inside Telegram the Mini App object carries signed initData. On the website and the installed app it
+// doesn't, so tg is null there and every Telegram-only feature falls back to the browser.
+const TWA = window.Telegram?.WebApp;
+export const tg = TWA?.initData ? TWA : null;
+export const isWeb = !tg;
+
+// ---------- website / installed-app session ----------
+const SESSION_KEY = 'chifche_session';
+export const getSession = () => { try { return localStorage.getItem(SESSION_KEY) || ''; } catch { return ''; } };
+export const setSession = (v) => { try { if (v) localStorage.setItem(SESSION_KEY, v); else localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ } };
+export const askLogin = (why = '') => window.dispatchEvent(new CustomEvent('chifche:login', { detail: { why } }));
+export const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 export * from '../lib/cars.js';
 
 const MESSAGES = {
-  auth: 'Open Chifche Cars from Telegram to continue.',
-  auth_expired: 'Your session expired. Close and reopen the app.',
+  auth: 'Please log in again.',
+  auth_expired: 'Your session expired. Please log in again.',
+  login_required: 'Log in with Telegram to do that.',
+  login_expired: 'That login link expired. Try again.',
   banned: 'This account has been blocked.',
   phone: 'Share your phone number with the bot before posting.',
   contact: 'You have no Telegram username, so turn on “Show my phone number” so buyers can reach you.',
@@ -104,7 +117,10 @@ export const errText = (e) => MESSAGES[e?.code] || (e?.code?.startsWith('missing
 export async function api(path, { method = 'GET', body } = {}) {
   const r = await fetch(`/api/${path}`, {
     method,
-    headers: { 'content-type': 'application/json', 'x-init-data': tg?.initData || '' },
+    headers: {
+      'content-type': 'application/json',
+      ...(tg ? { 'x-init-data': tg.initData } : getSession() ? { authorization: `Bearer ${getSession()}` } : {}),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let j = {};
@@ -112,6 +128,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!r.ok) {
     const err = Object.assign(new Error(j.error || 'error'), { code: j.error || 'error', status: r.status, data: j });
     if (err.code === 'join_channel') window.dispatchEvent(new CustomEvent('chifche:join', { detail: j }));
+    if (err.code === 'login_required') askLogin();
+    if (!tg && (err.code === 'auth' || err.code === 'auth_expired') && getSession()) { setSession(''); window.dispatchEvent(new CustomEvent('chifche:logout')); }
     if (err.code === 'phone_required') window.dispatchEvent(new CustomEvent('chifche:phone', { detail: j }));
     throw err;
   }

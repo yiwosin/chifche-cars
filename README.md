@@ -1,6 +1,6 @@
 # Chifche Cars
 
-A marketplace to **buy, sell and rent cars in Ethiopia**: a Telegram Mini App, a bot, a Telegram channel and an admin dashboard.
+A marketplace to **buy, sell and rent cars in Ethiopia**: a Telegram Mini App, a bot, a Telegram channel, an admin dashboard, and the same app as a **website** (https://chifche-cars.vercel.app) that people can **install on Android and iPhone**.
 It runs on the free plans of **Vercel** (app and API) and **Supabase** (database and photos).
 
 Built from the Ahadu Audio marketplace, with the same stack, changed for cars.
@@ -100,6 +100,26 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 - Listings are free. To promote a car, an admin taps **Feature** on it (no payments are built in).
 - Approve a test listing and check it appears in the channel.
 
+## Website and installable app
+The same app works in any browser at **https://chifche-cars.vercel.app**, with nothing extra to set up.
+
+- **Anyone can look around without an account**: cars for sale and for rent, listings, the price guide, "What's my car worth?", the calculators and garages. Sellers' usernames and phone numbers stay hidden.
+- **Log in with Telegram** to save cars, contact sellers, make offers, book rentals and sell. The website shows a 4-digit code and opens @chifchecarsbot; the bot shows the same code and asks **Yes, log me in**. The website then continues by itself. The account is the person's Telegram account, so everything is shared with the Mini App.
+  - The bot asks before logging in, so a login link someone forwards can't be used to get into another person's account.
+  - A login link works once and for 15 minutes. A login on the website lasts 90 days on that device; **Me > Log out** ends it.
+  - Phone registration and the channel check work the same as in Telegram.
+- **Install the app**: on Android (Chrome), the download icon in the top bar or **Me > Install** adds Chifche Cars to the home screen. On iPhone, open the site in Safari, tap **Share > Add to Home Screen**; the app shows these steps. It then opens full screen like any app and stays logged in.
+- Listing links shared from the website open the website (`/?open=L123`); links shared in Telegram still open the Mini App.
+
+### Your own domain (later)
+Buy a domain (for example chifchecars.com or chifche.et), add it in **Vercel > Project > Settings > Domains**, then set `APP_URL` to it, redeploy, open `/api/setup?secret=...` again and update the Mini App URL in @BotFather.
+
+## Store apps (later)
+The `mobile` folder is ready for Google Play and the App Store when you want them. See [mobile/README.md](mobile/README.md). Short version:
+- **Android test app, free, now**: GitHub > **Actions > Android test app > Run workflow**. Download the APK from the finished run and install it on any Android phone.
+- **Google Play**: a one-time 25 USD developer account.
+- **App Store**: 99 USD a year, and a Mac (or a paid cloud Mac) to build. Apple may refuse apps that only show a website, so the installable website is the free option for iPhone for now.
+
 ## Channel links
 Choose what the **View & make an offer** button opens in **Admin > Settings > Channel links**:
 - **The Mini App** (default): opens the app straight on the listing (`t.me/YourBot/name?startapp=L123` with `APP_SHORT_NAME`, or `t.me/YourBot?startapp=L123` with the bot's main Mini App).
@@ -116,19 +136,21 @@ Everyone registers with their Telegram phone number (in the app with Telegram's 
 - **Vercel's free Hobby plan is meant for non-commercial use.** It's fine to build and test on; once Chifche Cars earns money, plan to move to Vercel Pro or another host.
 
 ## How it works
-- `api/index.js`: one serverless function for every `/api/*` route, the bot webhook (`/api/bot`), setup (`/api/setup`) and the daily job (`/api/cron`). Every request is checked against Telegram's signed login data.
+- `api/index.js`: one serverless function for every `/api/*` route, the bot webhook (`/api/bot`), setup (`/api/setup`) and the daily job (`/api/cron`). Inside Telegram every request is checked against Telegram's signed login data; on the website, against a session the server signed after the bot confirmed the login. Visitors who aren't logged in can only read public pages.
 - `lib/cars.js`: the car vocabulary (gearbox, fuel, body types, duty, libre, mileage bands, default makes and plate regions) shared by the server, the bot and the app.
 - `lib/bot.js`: the bot, including the chat sell flow. `lib/recommend.js`: "For you" and "Similar cars". `lib/watermark.js`: the photo watermark.
 - `supabase/schema.sql`: tables, indexes and the photo bucket. Row level security is on with no public policies, so only the server can read or write data.
 - `src/`: the React app (Vite). Screens are in `src/screens`, the dashboard in `src/admin`.
-- `brand/`: launch graphics and `make-graphics.py`, which redraws them and the watermark.
+- `brand/`: launch graphics and `make-graphics.py`, which redraws them and the watermark. `make-app-icons.sh` redraws the app icons in `public/icons`.
+- `public/manifest.webmanifest` and `public/sw.js`: make the website installable and quick to open. The service worker never caches the API, so listings and prices are always current.
+- `mobile/`: the Android and iPhone store-app project (Capacitor).
 
 ## Running locally
 ```
 npm install
 npx vercel dev
 ```
-The app needs Telegram's login data, so test real flows inside Telegram, pointing a test bot's Mini App at a tunnel (for example `cloudflared tunnel --url http://localhost:3000`).
+Open http://localhost:3000 to use the website version; **Log in with Telegram** works against the bot named in your `.env`. To test inside Telegram, point a test bot's Mini App at a tunnel (for example `cloudflared tunnel --url http://localhost:3000`).
 
 ## Backups
 Supabase free has no automatic backups. Once you have real users, export the database regularly with `pg_dump` (Supabase shows the connection string under **Connect**).

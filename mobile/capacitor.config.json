@@ -1,0 +1,12 @@
+{
+  "appId": "com.chifchecars.app",
+  "appName": "Chifche Cars",
+  "webDir": "www",
+  "server": {
+    "url": "https://chifche-cars.vercel.app/?source=android",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "automatic" }
+}

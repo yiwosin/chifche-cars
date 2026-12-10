@@ -1,9 +1,44 @@
 import { useEffect, useState } from 'react';
-import { api, birr, dateTime, errText, toast, openTg, confirmBox } from '../lib.js';
+import { api, birr, dateTime, errText, toast, openTg, confirmBox, tg, setSession } from '../lib.js';
+import { InstallApp } from './Login.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Loader, Empty, Row, Avatar, Seg } from '../ui.jsx';
 
+// What visitors see on the website before they log in: the free tools, login and the app install.
+function GuestMe() {
+  const { me, nav, askLogin } = useApp();
+  const tools = [
+    ['tag', 'What’s my car worth?', () => nav.push({ s: 'value' })],
+    ['book', 'Price guide', () => nav.push({ s: 'guide' })],
+    ['calc', 'Loan and running-cost calculators', () => nav.push({ s: 'calc' })],
+    ['wrench', 'Garages for electric cars', () => nav.push({ s: 'garages' })],
+    ...(me.settings.support_username ? [['chat', 'Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
+  ];
+  return (
+    <div className="page">
+      <div className="empty login-card">
+        <span className="empty-ic"><Icon n="user" size={26} /></span>
+        <h3>Welcome to Chifche Cars</h3>
+        <p>Log in with your Telegram account to save cars, make offers, book rentals and sell your car. It’s free.</p>
+        <Btn icon="send" onClick={() => askLogin()}>Log in with Telegram</Btn>
+      </div>
+      <InstallApp />
+      <div className="menu">
+        {tools.map(([ic, label, fn]) => (
+          <button key={label} onClick={fn}><Icon n={ic} size={18} /><span className="grow">{label}</span><Icon n="chevron" size={16} /></button>
+        ))}
+        {me.bot && <button onClick={() => openTg(`https://t.me/${me.bot}`)}><Icon n="send" size={18} /><span className="grow">Open in Telegram</span><Icon n="chevron" size={16} /></button>}
+      </div>
+    </div>
+  );
+}
+
 export default function Me() {
-  const { me, nav } = useApp();
+  const { guest } = useApp();
+  return guest ? <GuestMe /> : <MyAccount />;
+}
+
+function MyAccount() {
+  const { me, nav, reloadMe } = useApp();
   const u = me.user;
   const [items, setItems] = useState(null);
   const [filter, setFilter] = useState('active');
@@ -24,6 +59,10 @@ export default function Me() {
     }],
     ...(me.settings.support_username ? [['chat', 'Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
     ...(u.is_admin ? [['chart', 'Admin dashboard', () => nav.push({ s: 'admin' })]] : []),
+    ...(!tg ? [['logout', 'Log out', async () => {
+      if (!(await confirmBox('Log out of Chifche Cars on this device?'))) return;
+      setSession(''); reloadMe();
+    }]] : []),
   ];
 
   return (
@@ -47,6 +86,7 @@ export default function Me() {
         </div>
       )}
 
+      {!tg && <InstallApp />}
       <div className="menu">
         {links.map(([ic, label, fn]) => (
           <button key={label} onClick={fn}><Icon n={ic} size={18} /><span className="grow">{label}</span><Icon n="chevron" size={16} /></button>

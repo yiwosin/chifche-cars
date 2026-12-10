@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppCtx, Icon, Loader, Btn, BrandMark } from './ui.jsx';
 import { api, tg, openTg, haptic } from './lib.js';
+import { LoginSheet, LoginCard, InstallApp } from './screens/Login.jsx';
 import Market from './screens/Market.jsx';
 import Listing from './screens/Listing.jsx';
 import Sell from './screens/Sell.jsx';
@@ -23,10 +24,12 @@ const TABS = [
 ];
 const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin, value: Value, garages: Garages, calc: Calc };
 
+const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const dark = tg?.colorScheme === 'dark';
+  const dark = tg ? tg.colorScheme === 'dark' : !!darkQuery?.matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const bg = dark ? '#1a1918' : '#faf7f2';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#252321' : '#ffffff'); } catch { /* older clients */ }
 }
 
@@ -38,12 +41,14 @@ export default function App() {
   const [tabKey, setTabKey] = useState(0);
   const [join, setJoin] = useState(null);
   const [needPhone, setNeedPhone] = useState(null);
+  const [login, setLogin] = useState(null);
 
   const loadMe = useCallback(() => api('me').then((m) => { setMe(m); setErr(null); setJoin(null); setNeedPhone(null); }).catch((e) => setErr(e)), []);
 
+  // On the website and installed app, screens also go into browser history so the phone's Back button works.
   const nav = useMemo(() => ({
-    push: (screen) => setStack((s) => [...s, screen]),
-    pop: () => setStack((s) => s.slice(0, -1)),
+    push: (screen) => { if (!tg) window.history.pushState({ chifche: true }, ''); setStack((s) => [...s, screen]); },
+    pop: () => { if (!tg && window.history.state?.chifche) window.history.back(); else setStack((s) => s.slice(0, -1)); },
     replace: (screen) => setStack((s) => [...s.slice(0, -1), screen]),
     tab: (t) => { setStack([]); setTab(t); },
     refresh: () => setTabKey((k) => k + 1),
@@ -73,12 +78,19 @@ export default function App() {
       if (m[1] === 'C') nav.push({ s: 'calc' });
     }
     const vis = () => document.visibilityState === 'visible' && loadMe();
+    const onLogin = (e) => setLogin(e.detail || {});
+    const onLogout = () => { loadMe(); };
+    const onPop = () => setStack((s) => s.slice(0, -1));
+    window.addEventListener('chifche:login', onLogin);
+    window.addEventListener('chifche:logout', onLogout);
+    if (!tg) window.addEventListener('popstate', onPop);
+    darkQuery?.addEventListener?.('change', applyTheme);
     const onJoin = (e) => setJoin(e.detail);
     const onPhone = (e) => setNeedPhone(e.detail);
     window.addEventListener('chifche:phone', onPhone);
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('chifche:join', onJoin);
-    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('chifche:join', onJoin); window.removeEventListener('chifche:phone', onPhone); };
+    return () => { window.removeEventListener('chifche:login', onLogin); window.removeEventListener('chifche:logout', onLogout); window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', vis); window.removeEventListener('chifche:join', onJoin); window.removeEventListener('chifche:phone', onPhone); };
   }, [loadMe, nav]);
 
   useEffect(() => {
@@ -94,14 +106,11 @@ export default function App() {
   if (needPhone) return <PhoneGate info={needPhone} onDone={loadMe} />;
   if (join) return <JoinGate info={join} onJoined={(m) => { setMe(m); setErr(null); setJoin(null); }} />;
   if (err && !me) {
-    const outside = !tg?.initData;
-    const bot = import.meta.env.VITE_BOT_USERNAME;
     return (
       <div className="gate">
         <Wordmark />
-        <p>{outside ? 'Chifche Cars runs inside Telegram. Open it from the bot to buy, sell or rent cars.' : err.code === 'banned' ? 'This account has been blocked.' : 'Could not connect. Check your internet and try again.'}</p>
-        {outside && bot && <a className="btn pri" href={`https://t.me/${bot}`}>Open in Telegram</a>}
-        {!outside && err.code !== 'banned' && <Btn onClick={loadMe}>Try again</Btn>}
+        <p>{err.code === 'banned' ? 'This account has been blocked.' : 'Could not connect. Check your internet and try again.'}</p>
+        {err.code !== 'banned' && <Btn onClick={loadMe}>Try again</Btn>}
       </div>
     );
   }
@@ -109,7 +118,12 @@ export default function App() {
 
   const top = stack[stack.length - 1];
   const Screen = top && SCREENS[top.s];
-  const ctx = { me, reloadMe: loadMe, nav };
+  const guest = !!me.user.guest;
+  const askLogin = (why) => setLogin({ why });
+  const ctx = { me, reloadMe: loadMe, nav, guest, askLogin };
+  const loginSheet = (
+    <LoginSheet open={!!login} why={login?.why} onClose={() => setLogin(null)} onDone={() => { setLogin(null); loadMe(); }} />
+  );
   const waiting = (me.offers_waiting || 0) + (me.bookings_waiting || 0);
 
   return (
@@ -118,10 +132,13 @@ export default function App() {
         <header className="topbar">
           <Wordmark />
           <div className="topbar-actions">
+            {!tg && <InstallApp compact />}
+            {guest ? <Btn size="sm" onClick={() => askLogin()}>Log in</Btn> : (
             <button className="icon-btn" onClick={() => nav.push({ s: 'offers' })} aria-label={`Offers and bookings${waiting ? `, ${waiting} waiting` : ''}`}>
               <Icon n="tag" />
               {waiting > 0 && <span className="dot">{waiting}</span>}
             </button>
+            )}
             {me.user.is_admin && (
               <button className="icon-btn" onClick={() => nav.push({ s: 'admin' })} aria-label="Admin dashboard"><Icon n="chart" /></button>
             )}
@@ -130,8 +147,10 @@ export default function App() {
         <main key={`${tab}-${tabKey}`} className="tab-page">
           {tab === 'market' && <Market kind="sale" />}
           {tab === 'rent' && <Market kind="rent" />}
-          {tab === 'sell' && <Sell key="sell-tab" onDone={(id) => { nav.tab('me'); if (id) nav.push({ s: 'listing', id }); }} />}
-          {tab === 'saved' && <Saved />}
+          {tab === 'sell' && guest && <LoginCard icon="plus" title="Sell or rent out your car" onLogin={() => askLogin('Log in to list your car.')}>Listing is free. Log in with your Telegram account to post a car for sale or for rent.</LoginCard>}
+          {tab === 'saved' && guest && <LoginCard icon="heart" title="Your saved cars" onLogin={() => askLogin('Log in to save cars.')}>Log in to save cars and get a message when the price drops.</LoginCard>}
+          {tab === 'sell' && !guest && <Sell key="sell-tab" onDone={(id) => { nav.tab('me'); if (id) nav.push({ s: 'listing', id }); }} />}
+          {tab === 'saved' && !guest && <Saved />}
           {tab === 'me' && <Me />}
         </main>
         <nav className="tabbar">
@@ -153,6 +172,7 @@ export default function App() {
           <Screen {...top} />
         </div>
       )}
+      {loginSheet}
     </AppCtx.Provider>
   );
 }
