@@ -28,9 +28,9 @@ const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 function applyTheme() {
   const dark = tg ? tg.colorScheme === 'dark' : !!darkQuery?.matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? '#1a1918' : '#faf7f2';
+  const bg = dark ? '#0b1120' : '#f8fafc';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#252321' : '#ffffff'); } catch { /* older clients */ }
+  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#111a2e' : '#ffffff'); } catch { /* older clients */ }
 }
 
 export default function App() {
@@ -43,7 +43,7 @@ export default function App() {
   const [needPhone, setNeedPhone] = useState(null);
   const [login, setLogin] = useState(null);
 
-  const loadMe = useCallback(() => api('me').then((m) => { setMe(m); setErr(null); setJoin(null); setNeedPhone(null); }).catch((e) => setErr(e)), []);
+  const loadMe = useCallback(() => api('me').then((m) => { if (!m?.user) throw Object.assign(new Error('offline'), { code: 'offline' }); setMe(m); setErr(null); setJoin(null); setNeedPhone(null); }).catch((e) => setErr(e)), []);
 
   // On the website and installed app, screens also go into browser history so the phone's Back button works.
   const nav = useMemo(() => ({
@@ -198,8 +198,8 @@ export default function App() {
 
 export const Wordmark = () => (
   <span className="wordmark">
-    <BrandMark width={36} />
-    <span>Chifche <b>Cars.</b></span>
+    <BrandMark width={34} />
+    <span>Chifche <b>Cars</b></span>
   </span>
 );
 

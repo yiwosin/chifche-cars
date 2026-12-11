@@ -149,7 +149,7 @@ function Listings({ onChange }) {
           {data.items.map((l) => (
             <div key={l.id} className="admin-item">
               <Row img={l.photos[0]} title={`#${l.id} ${l.title}`} onClick={() => nav.push({ s: 'listing', id: l.id })}
-                sub={`${l.kind === 'rent' ? `🔑 ${birr(l.price)}/day` : birr(l.price)} · ${[specLine(l), l.category].filter(Boolean).join(' · ')} · ${l.seller?.name}${l.seller?.verified ? ' ✓' : ''} · ${ago(l.created_at)}`}
+                sub={`${l.kind === 'rent' ? `For rent · ${birr(l.price)}/day` : birr(l.price)} · ${[specLine(l), l.category].filter(Boolean).join(' · ')} · ${l.seller?.name}${l.seller?.verified ? ' (verified)' : ''} · ${ago(l.created_at)}`}
                 right={<StatusChip s={l.status} />}>
                 <div className="tags">
                   {l.featured && <Badge tone="brass" icon="star">Featured</Badge>}

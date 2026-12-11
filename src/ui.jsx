@@ -235,20 +235,17 @@ export const CarMark = ({ width = 40, color = 'currentColor', hole = 'var(--bg)'
   </svg>
 );
 
-// The Chifche Cars mark: a tag (a price tag for selling, a key tag for renting) with a car on it.
-// `inverse` draws it white for coral backgrounds.
-export const BrandMark = ({ width = 40, inverse = false, className }) => {
-  const tag = inverse ? '#ffffff' : 'var(--pri)';
-  const ink = inverse ? '#dd6652' : '#ffffff';
+// The Chifche Cars mark: a "C" drawn as a speedometer, its needle pointing at the open road.
+// tile: the full app-icon version on a slate square. Without tile, the gauge alone (inverse = for dark backgrounds).
+export const BrandMark = ({ width = 40, inverse = false, tile = true, className }) => {
+  const needle = tile || inverse ? '#ffffff' : 'var(--char)';
   return (
-    <svg className={className} width={width} height={width * 0.75} viewBox="0 0 64 48" aria-hidden="true">
-      <path fill={tag} d="M3.2 21.6 17 7.8A6 6 0 0 1 21.2 6H56a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H21.2a6 6 0 0 1-4.2-1.8L3.2 26.4a3.4 3.4 0 0 1 0-4.8z" />
-      <circle cx="15" cy="24" r="3.6" fill={inverse ? '#dd6652' : 'var(--bg)'} />
-      <g transform="translate(23 13) scale(0.56)">
-        <path fill={ink} d="M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z" />
-        <path fill={tag} d="M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z" />
-        <circle cx="16" cy="41" r="7" fill={tag} /><circle cx="16" cy="41" r="4" fill={ink} />
-        <circle cx="48" cy="41" r="7" fill={tag} /><circle cx="48" cy="41" r="4" fill={ink} />
+    <svg className={className} width={width} height={width} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      {tile && <rect width="64" height="64" rx="15" fill="#1e293b" />}
+      <g transform="translate(1.5 0)">
+        <path d="M45.2 20.4A17 17 0 1 0 45.2 43.6" fill="none" stroke="#dc2626" strokeWidth="8.5" strokeLinecap="round" />
+        <path d="M30.2 33.6 47 27" stroke={needle} strokeWidth="4.2" strokeLinecap="round" />
+        <circle cx="30.5" cy="33.5" r="4.6" fill={needle} />
       </g>
     </svg>
   );

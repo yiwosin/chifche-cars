@@ -106,7 +106,7 @@ function MyAccount() {
         <div className="list">
           {shown.map((l) => (
             <Row key={l.id} img={l.photos[0]} title={l.title} onClick={() => nav.push({ s: 'listing', id: l.id })}
-              sub={`${l.kind === 'rent' ? `🔑 ${birr(l.price)}/day` : birr(l.status === 'sold' ? l.sold_price || l.price : l.price)} · ${l.views} view${l.views === 1 ? '' : 's'}`}
+              sub={`${l.kind === 'rent' ? `For rent · ${birr(l.price)}/day` : birr(l.status === 'sold' ? l.sold_price || l.price : l.price)} · ${l.views} view${l.views === 1 ? '' : 's'}`}
               right={<StatusChip s={l.status} />}>
               <div className="tags">
                 {l.pending_offers > 0 && <Badge tone="brass" icon="chat">{l.pending_offers} new offer{l.pending_offers > 1 ? 's' : ''}</Badge>}

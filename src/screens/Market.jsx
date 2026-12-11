@@ -100,7 +100,7 @@ export default function Market({ kind = 'sale' }) {
               <span><Icon n={rent ? 'calendar' : 'trend'} size={16} />{rent ? 'Book dates, owner confirms' : 'Typical prices on every car'}</span>
             </div>
           </div>
-          <div className="hero-art" aria-hidden="true"><BrandMark width={340} inverse /></div>
+          <div className="hero-art" aria-hidden="true"><BrandMark width={300} inverse tile={false} /></div>
         </section>
 
         {!rent && plain && (
@@ -171,7 +171,7 @@ export default function Market({ kind = 'sale' }) {
                 <small>Earn from your car</small>
                 <strong>Rent out your car on Chifche, free</strong>
                 <span className="go">Rent out my car</span>
-                <BrandMark className="car" width={150} inverse />
+                <BrandMark className="car" width={120} inverse tile={false} />
               </button>
             )}
           </div>
@@ -231,7 +231,7 @@ export default function Market({ kind = 'sale' }) {
               <small>{rent ? 'Earn from your car' : 'Selling?'}</small>
               <strong>{rent ? 'Rent out your car on Chifche, free' : 'Find out what your car is worth in seconds'}</strong>
               <span className="go">{rent ? 'Rent out my car' : 'Value my car'}</span>
-              <BrandMark className="car" width={150} inverse />
+              <BrandMark className="car" width={120} inverse tile={false} />
             </button>
           )}
           {f.sort === 'foryou' && personal && <h2 className="feed-h"><Icon n="star" size={16} />{plain ? (rent ? 'Cars for rent' : 'For you') : 'Best matches for you'}</h2>}

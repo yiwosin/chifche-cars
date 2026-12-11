@@ -51,7 +51,7 @@ The bottom bar is **Buy, Rent, List, Saved, Me**. Offers and rental bookings are
 - Settings include categories and rental categories, makes, plate regions, safety rules for buying and for renting, fuel and electricity prices, loan rate, minimum down payment and longest loan, finance partner names, the low-mileage threshold, the weekly price index, photo limits, watermark, channel posting and registration
 - **Post maker**: 13 branded templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic)
 
-**Brand**: coral #DD6652, yellow #ECB000, green #30E84A and charcoal #434343 on warm cream. The logo is a tag (a price tag for selling and a key tag for renting) with a car on it. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark.
+**Brand**: slate #1E293B and action red #DC2626 on cool white, flat style, Outfit headings and Rubik text. The logo is a "C" drawn as a speedometer. The full rules are in `design-system/chifche-cars/MASTER.md`. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark, and `brand/make-app-icons.sh` the app icons.
 
 **Photo watermark**: every new photo gets the Chifche Cars logo on the server. Change the position and size in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
 

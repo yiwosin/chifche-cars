@@ -5,24 +5,27 @@
 export const SIZE = 1080;
 const PAD = 80;
 const W = SIZE - PAD * 2;
-// Chifche Cars palette: charcoal, coral and yellow on cream.
-const NAVY = '#3a3a3a';
-const PANEL = '#484848';
-const BRASS = '#ec7a62';
-const CREAM = '#faf7f2';
+// Chifche Cars palette (design-system/chifche-cars/MASTER.md): slate background, light red accents, white text.
+const NAVY = '#1e293b';
+const PANEL = '#0f172a';
+const BRASS = '#fca5a5';
+const CREAM = '#ffffff';
+const SIGNAL = '#dc2626';
 // The channel link printed in every footer. Change it here if your channel's username is different.
 export const CHANNEL_HANDLE = 't.me/chifchecars';
-const MUTED = '#bdb7ad';
-const RED = '#e58a7d';
-const FONT = "Inter, 'Noto Sans Ethiopic', system-ui, sans-serif";
+const MUTED = '#cbd5e1';
+const RED = '#fca5a5';
+const HEAD = "Outfit, 'Noto Sans Ethiopic', system-ui, sans-serif";
+const BODY = "Rubik, 'Noto Sans Ethiopic', system-ui, sans-serif";
 const FOOTER_TOP = SIZE - PAD - 62; // line above the footer
 const LIMIT = FOOTER_TOP - 28; // content must end above this
 
 let fontsReady = null;
 export function loadFonts() {
   if (!fontsReady) {
-    fontsReady = Promise.all([400, 600, 700, 800].map((w) => {
-      const f = new FontFace('Inter', `url(/fonts/inter-${w}.woff2)`, { weight: String(w) });
+    const faces = [['Outfit', 700], ['Outfit', 800], ['Rubik', 400], ['Rubik', 500], ['Rubik', 600]];
+    fontsReady = Promise.all(faces.map(([fam, w]) => {
+      const f = new FontFace(fam, `url(/fonts/${fam.toLowerCase()}-${w}.woff2)`, { weight: String(w) });
       return f.load().then((ff) => document.fonts.add(ff)).catch(() => null);
     }));
   }
@@ -31,7 +34,8 @@ export function loadFonts() {
 
 // ---------- drawing helpers ----------
 function makeHelpers(ctx, v, imgs, k, preview) {
-  const font = (size, weight = 400) => `${weight} ${Math.round(size)}px ${FONT}`;
+  // Headings (700+) in Outfit, everything else in Rubik.
+  const font = (size, weight = 400) => `${weight >= 700 ? weight : Math.min(weight, 600)} ${Math.round(size)}px ${weight >= 700 ? HEAD : BODY}`;
   const words = (t) => String(t || '').split(/\s+/).filter(Boolean);
 
   // Rich text: words before the first ": " are bold when boldLead is set.
@@ -107,7 +111,7 @@ function makeHelpers(ctx, v, imgs, k, preview) {
       if (preview) {
         ctx.restore(); ctx.save();
         rr(x + 1, y + 1, w - 2, h - 2, r);
-        ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(244,236,220,0.3)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+        ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(203,213,225,0.35)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = MUTED; ctx.font = font(22, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(label, x + w / 2, y + h / 2);
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -116,8 +120,8 @@ function makeHelpers(ctx, v, imgs, k, preview) {
     ctx.restore();
   }
   function check(x, y) {
-    ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x + 15, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = NAVY; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = SIGNAL; ctx.beginPath(); ctx.arc(x + 15, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = CREAM; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(x + 8.5, y + 15.5); ctx.lineTo(x + 12.7, y + 19.7); ctx.lineTo(x + 21.5, y + 10.7); ctx.stroke();
   }
   function cross(x, y) {
@@ -125,21 +129,24 @@ function makeHelpers(ctx, v, imgs, k, preview) {
     ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 10, y + 10); ctx.lineTo(x + 20, y + 20); ctx.moveTo(x + 20, y + 10); ctx.lineTo(x + 10, y + 20); ctx.stroke();
   }
   function num(n, x, y) {
-    ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x + 26, y + 26, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = NAVY; ctx.font = font(26, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = SIGNAL; ctx.beginPath(); ctx.arc(x + 26, y + 26, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = CREAM; ctx.font = font(26, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(n), x + 26, y + 27); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function logo(x, y) {
-    // The tag mark (price tag + key tag with a car), then the name.
-    ctx.save(); ctx.translate(x, y - 1); ctx.scale(0.82, 0.82);
-    ctx.fillStyle = BRASS; ctx.fill(new Path2D('M3.2 21.6 17 7.8A6 6 0 0 1 21.2 6H56a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H21.2a6 6 0 0 1-4.2-1.8L3.2 26.4a3.4 3.4 0 0 1 0-4.8z'));
-    ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(15, 24, 3.6, 0, Math.PI * 2); ctx.fill();
-    ctx.translate(23, 13); ctx.scale(0.56, 0.56);
-    ctx.fillStyle = CREAM; ctx.fill(new Path2D('M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z'));
-    ctx.fillStyle = BRASS; ctx.fill(new Path2D('M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z'));
-    for (const cx of [16, 48]) { ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, 41, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(cx, 41, 4, 0, Math.PI * 2); ctx.fill(); }
+    // The gauge mark (a "C" speedometer, needle on the open road), then the name.
+    ctx.save(); ctx.translate(x, y - 4); ctx.scale(0.72, 0.72);
+    ctx.fillStyle = PANEL; rr(0, 0, 64, 64, 15); ctx.fill();
+    ctx.translate(1.5, 0);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = SIGNAL; ctx.lineWidth = 8.5; ctx.stroke(new Path2D('M45.2 20.4A17 17 0 1 0 45.2 43.6'));
+    ctx.strokeStyle = CREAM; ctx.lineWidth = 4.2; ctx.stroke(new Path2D('M30.2 33.6 47 27'));
+    ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(30.5, 33.5, 4.6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    ctx.fillStyle = CREAM; ctx.font = font(30, 800); ctx.textBaseline = 'middle'; ctx.fillText('CHIFCHE CARS.', x + 62, y + 21); ctx.textBaseline = 'alphabetic';
+    ctx.font = font(32, 800); ctx.textBaseline = 'middle';
+    ctx.fillStyle = CREAM; ctx.fillText('Chifche', x + 60, y + 19);
+    const cw = ctx.measureText('Chifche ').width;
+    ctx.fillStyle = BRASS; ctx.fillText('Cars', x + 60 + cw, y + 19); ctx.textBaseline = 'alphabetic';
   }
   function header(tag) {
     logo(PAD, PAD + 4);
@@ -147,13 +154,13 @@ function makeHelpers(ctx, v, imgs, k, preview) {
       ctx.font = font(24, 700);
       const tw = ctx.measureText(tag).width;
       const pw = tw + 44, px = SIZE - PAD - pw;
-      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(236,122,98,0.5)', r: 25 });
+      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(252,165,165,0.55)', r: 10 });
       ctx.fillStyle = BRASS; ctx.textBaseline = 'middle'; ctx.fillText(tag, px + 22, PAD + 26); ctx.textBaseline = 'alphabetic';
     }
     return PAD + 50 + 40;
   }
   function footer(cta) {
-    ctx.fillStyle = 'rgba(244,236,220,0.14)'; ctx.fillRect(PAD, FOOTER_TOP, W, 2);
+    ctx.fillStyle = 'rgba(203,213,225,0.18)'; ctx.fillRect(PAD, FOOTER_TOP, W, 2);
     ctx.font = font(26, 800);
     const hw = ctx.measureText(CHANNEL_HANDLE).width;
     ctx.fillStyle = BRASS; ctx.textBaseline = 'middle'; ctx.fillText(CHANNEL_HANDLE, SIZE - PAD - hw, FOOTER_TOP + 46);
@@ -233,7 +240,7 @@ add({ id: 'myth', name: 'Myth vs fact', group: 'Educational', fields: [
     y += 80 + 34 + 18 + mh + 40;
     const fh = H.height(H.v.fact, { size: 36, maxW: H.W - 80 });
     const th = H.height(H.v.takeaway, { size: 26, maxW: H.W - 80, lh: 1.35 });
-    H.panel(H.PAD, y, H.W, 80 + 34 + 18 + fh + 18 + th, { fill: H.PANEL, stroke: 'rgba(217,164,65,0.45)', r: 28 });
+    H.panel(H.PAD, y, H.W, 80 + 34 + 18 + fh + 18 + th, { fill: H.PANEL, stroke: 'rgba(252,165,165,0.45)', r: 16 });
     H.check(H.PAD + 40, y + 40); H.text('Fact', H.PAD + 84, y + 40 + 2, { size: 26, weight: 800, color: H.BRASS });
     let cy = H.text(H.v.fact, H.PAD + 40, y + 40 + 34 + 18, { size: 36, maxW: H.W - 80 }) + 18;
     cy = H.text(H.v.takeaway, H.PAD + 40, cy, { size: 26, color: H.MUTED, maxW: H.W - 80, lh: 1.35 });
