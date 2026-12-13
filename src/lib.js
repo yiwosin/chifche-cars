@@ -5,10 +5,10 @@ export const tg = TWA?.initData ? TWA : null;
 export const isWeb = !tg;
 
 // ---------- website / installed-app session ----------
-const SESSION_KEY = 'chifche_session';
+const SESSION_KEY = 'mekina360_session';
 export const getSession = () => { try { return localStorage.getItem(SESSION_KEY) || ''; } catch { return ''; } };
 export const setSession = (v) => { try { if (v) localStorage.setItem(SESSION_KEY, v); else localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ } };
-export const askLogin = (why = '') => window.dispatchEvent(new CustomEvent('chifche:login', { detail: { why } }));
+export const askLogin = (why = '') => window.dispatchEvent(new CustomEvent('mekina360:login', { detail: { why } }));
 export const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 export * from '../lib/cars.js';
@@ -127,10 +127,10 @@ export async function api(path, { method = 'GET', body } = {}) {
   try { j = await r.json(); } catch { /* empty */ }
   if (!r.ok) {
     const err = Object.assign(new Error(j.error || 'error'), { code: j.error || 'error', status: r.status, data: j });
-    if (err.code === 'join_channel') window.dispatchEvent(new CustomEvent('chifche:join', { detail: j }));
+    if (err.code === 'join_channel') window.dispatchEvent(new CustomEvent('mekina360:join', { detail: j }));
     if (err.code === 'login_required') askLogin();
-    if (!tg && (err.code === 'auth' || err.code === 'auth_expired') && getSession()) { setSession(''); window.dispatchEvent(new CustomEvent('chifche:logout')); }
-    if (err.code === 'phone_required') window.dispatchEvent(new CustomEvent('chifche:phone', { detail: j }));
+    if (!tg && (err.code === 'auth' || err.code === 'auth_expired') && getSession()) { setSession(''); window.dispatchEvent(new CustomEvent('mekina360:logout')); }
+    if (err.code === 'phone_required') window.dispatchEvent(new CustomEvent('mekina360:phone', { detail: j }));
     throw err;
   }
   return j;

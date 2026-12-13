@@ -17,16 +17,16 @@ export default function PriceGuide() {
   return (
     <div className="page">
       <h1 className="page-title">Price guide</h1>
-      <p className="muted">Typical prices for used cars in Ethiopia by make, model and year, set by Chifche Cars and updated from real sales on the app. Tap a sale group to see prices by mileage.</p>
+      <p className="muted">Typical prices for used cars in Ethiopia by make, model and year, set by Mekina360 and updated from real sales on the app. Tap a sale group to see prices by mileage.</p>
       <label className="search"><Icon n="search" size={18} /><input type="search" placeholder="Make, model or year, e.g. vitz 2014" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <Chips value={cat} onChange={setCat} options={me.settings.categories} />
       {!data ? <Loader /> : data.entries.length + data.sales.length === 0 ? (
-        <Empty icon="book" title="No prices yet for this search">The guide grows as cars sell on Chifche Cars.</Empty>
+        <Empty icon="book" title="No prices yet for this search">The guide grows as cars sell on Mekina360.</Empty>
       ) : (
         <>
           {data.sales.length > 0 && (
             <>
-              <h2>From sales on Chifche Cars</h2>
+              <h2>From sales on Mekina360</h2>
               <div className="list">
                 {data.sales.map((s) => {
                   const key = `${s.brand}|${s.model}|${s.year_band}`;
@@ -46,7 +46,7 @@ export default function PriceGuide() {
           )}
           {data.entries.length > 0 && (
             <>
-              <h2>Chifche guide prices</h2>
+              <h2>Mekina360 guide prices</h2>
               <div className="list">
                 {data.entries.map((e) => (
                   <Row key={e.id} title={`${e.brand} ${e.model}`.trim()} sub={[years(e), e.category, e.note].filter(Boolean).join(' · ')}

@@ -54,7 +54,7 @@ export function Composer({ placeholder, replyTo, onCancelReply, onSend, maxLengt
 }
 
 export async function report(kind, id) {
-  if (!(await confirmBox('Report this to the Chifche Cars admins? They will review it.'))) return;
+  if (!(await confirmBox('Report this to the Mekina360 admins? They will review it.'))) return;
   try { await api(`flag/${kind}/${id}`, { method: 'POST', body: {} }); haptic(); toast('Thanks. The admins will take a look.'); }
   catch (e) { toast(errText(e)); }
 }

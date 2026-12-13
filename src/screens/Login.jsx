@@ -3,7 +3,7 @@ import { api, errText, haptic, setSession } from '../lib.js';
 import { Sheet, Btn, Icon, Loader } from '../ui.jsx';
 import { installMode, onInstallChange, promptInstall } from '../pwa.js';
 
-// "Log in with Telegram": the site gets a one-time link, the person taps Start in the Chifche bot,
+// "Log in with Telegram": the site gets a one-time link, the person taps Start in the Mekina360 bot,
 // and this sheet picks up the confirmed login by itself.
 export function LoginSheet({ open, why, onClose, onDone }) {
   const [link, setLink] = useState(null);
@@ -41,7 +41,7 @@ export function LoginSheet({ open, why, onClose, onDone }) {
       <div className="login">
         <span className="empty-ic"><Icon n="user" size={26} /></span>
         <h2>Log in with Telegram</h2>
-        <p className="muted">{why || 'Save cars, make offers, book rentals and sell your car.'} Your Chifche Cars account is your Telegram account, so everything you do in the Telegram app shows up here too.</p>
+        <p className="muted">{why || 'Save cars, make offers, book rentals and sell your car.'} Your Mekina360 account is your Telegram account, so everything you do in the Telegram app shows up here too.</p>
         {state === 'error' && <div className="notice warn small">{link}</div>}
         {state === 'expired' && <div className="notice warn small">That login link expired. Get a new one below.</div>}
         {state === 'error' || state === 'expired' ? (
@@ -53,10 +53,10 @@ export function LoginSheet({ open, why, onClose, onDone }) {
             </a>
             <div className="login-code"><span className="small muted">Your code</span><b>{code}</b></div>
             {state === 'waiting' ? (
-              <div className="login-wait"><Loader /><p className="small">In the Chifche Cars bot, tap <b>Start</b>, check the code matches, then tap <b>Yes, log me in</b>. This page continues by itself.</p></div>
+              <div className="login-wait"><Loader /><p className="small">In the Mekina360 bot, tap <b>Start</b>, check the code matches, then tap <b>Yes, log me in</b>. This page continues by itself.</p></div>
             ) : (
               <ol className="login-steps small">
-                <li>Telegram opens the Chifche Cars bot. Tap <b>Start</b>.</li>
+                <li>Telegram opens the Mekina360 bot. Tap <b>Start</b>.</li>
                 <li>Check the bot shows the same code, then tap <b>Yes, log me in</b>.</li>
                 <li>Come back here: you’re logged in.</li>
               </ol>
@@ -98,7 +98,7 @@ export function InstallApp({ compact }) {
         <div className="install-card">
           <img src="/icons/icon-192.png" alt="" width={44} height={44} />
           <div className="grow">
-            <b>Get the Chifche Cars app</b>
+            <b>Get the Mekina360 app</b>
             <span className="small muted">Free. Opens full screen from your home screen, like any app.</span>
           </div>
           <Btn size="sm" onClick={go}>Install</Btn>
@@ -118,7 +118,7 @@ export function InstallApp({ compact }) {
             <li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li>
           </ol>
         )}
-        <p className="muted small">Chifche Cars then opens from your home screen in its own window. You stay logged in.</p>
+        <p className="muted small">Mekina360 then opens from your home screen in its own window. You stay logged in.</p>
       </Sheet>
     </>
   );

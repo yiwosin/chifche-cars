@@ -1,18 +1,18 @@
-// Post maker: the Chifche Cars post templates drawn on a 1080 × 1080 canvas.
+// Post maker: the Mekina360 post templates drawn on a 1080 × 1080 canvas.
 // Each template lists its fields (text and photos) and draws itself with the helpers below.
 // Text wraps and shrinks to fit, so long entries never run off the image.
 
 export const SIZE = 1080;
 const PAD = 80;
 const W = SIZE - PAD * 2;
-// Chifche Cars palette (design-system/chifche-cars/MASTER.md): slate background, light red accents, white text.
+// Mekina360 palette (design-system/mekina360/MASTER.md): slate background, light red accents, white text.
 const NAVY = '#1e293b';
 const PANEL = '#0f172a';
 const BRASS = '#fca5a5';
 const CREAM = '#ffffff';
 const SIGNAL = '#dc2626';
 // The channel link printed in every footer. Change it here if your channel's username is different.
-export const CHANNEL_HANDLE = 't.me/chifchecars';
+export const CHANNEL_HANDLE = 't.me/mekina360';
 const MUTED = '#cbd5e1';
 const RED = '#fca5a5';
 const HEAD = "Outfit, 'Noto Sans Ethiopic', system-ui, sans-serif";
@@ -134,19 +134,20 @@ function makeHelpers(ctx, v, imgs, k, preview) {
     ctx.fillText(String(n), x + 26, y + 27); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   function logo(x, y) {
-    // The gauge mark (a "C" speedometer, needle on the open road), then the name.
+    // The Mekina360 mark ("M" inside a full-turn arrow), then the name.
     ctx.save(); ctx.translate(x, y - 4); ctx.scale(0.72, 0.72);
     ctx.fillStyle = PANEL; rr(0, 0, 64, 64, 15); ctx.fill();
-    ctx.translate(1.5, 0);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = SIGNAL; ctx.lineWidth = 8.5; ctx.stroke(new Path2D('M45.2 20.4A17 17 0 1 0 45.2 43.6'));
-    ctx.strokeStyle = CREAM; ctx.lineWidth = 4.2; ctx.stroke(new Path2D('M30.2 33.6 47 27'));
-    ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(30.5, 33.5, 4.6, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(32, 33.5); ctx.scale(0.88, 0.88); ctx.translate(-32, -32);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = SIGNAL; ctx.lineWidth = 6; ctx.stroke(new Path2D('M48.1 18.5A21 21 0 1 1 33.5 11.05'));
+    const head = new Path2D('M38.4 4.9 46.2 11.6 37.6 16.9Z');
+    ctx.fillStyle = SIGNAL; ctx.fill(head); ctx.lineWidth = 1.8; ctx.stroke(head);
+    ctx.strokeStyle = CREAM; ctx.lineWidth = 5.6; ctx.stroke(new Path2D('M22.5 40.5V24.5L32 34l9.5-9.5v16'));
     ctx.restore();
     ctx.font = font(32, 800); ctx.textBaseline = 'middle';
-    ctx.fillStyle = CREAM; ctx.fillText('Chifche', x + 60, y + 19);
-    const cw = ctx.measureText('Chifche ').width;
-    ctx.fillStyle = BRASS; ctx.fillText('Cars', x + 60 + cw, y + 19); ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = CREAM; ctx.fillText('Mekina', x + 60, y + 19);
+    const cw = ctx.measureText('Mekina').width;
+    ctx.fillStyle = BRASS; ctx.fillText('360', x + 60 + cw, y + 19); ctx.textBaseline = 'alphabetic';
   }
   function header(tag) {
     logo(PAD, PAD + 4);
@@ -194,7 +195,7 @@ const P = (key, label) => ({ key, label, type: 'photo' });
 add({ id: 'school', name: 'Car school', group: 'Educational', fields: [
   f('title', 'Headline', 'What does a timing belt do?'), f('oneliner', 'In one line', 'In one line: it keeps the engine’s valves and pistons in step, and a snapped one can wreck the engine.', 'textarea'),
   f('f1', 'Point 1 (Bold part: rest)', '[Feature 1]: [why it matters]'), f('f2', 'Point 2', '[Feature 2]: [why it matters]'), f('f3', 'Point 3', '[Feature 3]: [why it matters]'),
-  f('cta', 'Footer', 'Buy, sell or rent on Chifche Cars')],
+  f('cta', 'Footer', 'Buy, sell or rent on Mekina360')],
   draw(H) {
     let y = H.header('Car school');
     y = H.h1(H.v.title, y) + 40;
@@ -328,7 +329,7 @@ add({ id: 'carstory', name: 'Story of a car', group: 'Stories', fields: [
   P('photo', 'Car photo'), f('kicker', 'Small line', 'The story of the'), f('name', 'Car', 'Land Cruiser'),
   f('line', 'What it is', '[One line: what kind of car it is.]', 'textarea'),
   f('from', 'Made in', '[Country]'), f('played', 'Built for', '[What it does best]'), f('heard', 'Seen on', '[Where you see it in Ethiopia]'),
-  f('fact', 'Fun fact', 'Fun fact: [one surprising detail]'), f('cta', 'Footer', 'Find one in SUVs on Chifche Cars')],
+  f('fact', 'Fun fact', 'Fun fact: [one surprising detail]'), f('cta', 'Footer', 'Find one in SUVs on Mekina360')],
   draw(H) {
     let y = H.header('Car stories');
     const lw = H.W - 330 - 40;
@@ -374,7 +375,7 @@ add({ id: 'howto', name: 'How-to', group: 'How-to and sales', fields: [
   } });
 
 add({ id: 'picks', name: "This week's picks", group: 'How-to and sales', fields: [
-  f('title', 'Headline', 'This week’s picks'), f('sub', 'Subtitle', 'Hand-picked from the channel by the Chifche team.'),
+  f('title', 'Headline', 'This week’s picks'), f('sub', 'Subtitle', 'Hand-picked from the channel by the Mekina360 team.'),
   ...[1, 2, 3].flatMap((n) => [P(`p${n}`, `Car ${n} photo`), f(`i${n}`, `Car ${n}`, `[Year Make Model]`), f(`pr${n}`, `Car ${n} price`, '[Price] birr'), f(`a${n}`, `Car ${n} details`, '[km · gearbox · area]')]),
   f('cta', 'Footer', 'Tap any listing to make an offer')],
   draw(H) {
@@ -398,7 +399,7 @@ add({ id: 'picks', name: "This week's picks", group: 'How-to and sales', fields:
 
 add({ id: 'beforeafter', name: 'Before and after', group: 'How-to and sales', fields: [
   f('title', 'Headline', '[Car], brought back to life'), P('before', 'Before photo'), f('btext', 'Before', 'Before: [problem]'),
-  P('after', 'After photo'), f('atext', 'After', 'After: [result]'), f('cta', 'Footer', 'Now listed on Chifche Cars')],
+  P('after', 'After photo'), f('atext', 'After', 'After: [result]'), f('cta', 'Footer', 'Now listed on Mekina360')],
   draw(H) {
     let y = H.header('Before and after');
     y = H.h1(H.v.title, y) + 40;

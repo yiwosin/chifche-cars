@@ -225,27 +225,17 @@ export const Row = ({ img, title, sub, right, onClick, children }) => (
   </div>
 );
 
-// The Chifche Cars mark: a filled side view of a car (same drawing as the logo and the watermark).
-export const CarMark = ({ width = 40, color = 'currentColor', hole = 'var(--bg)', className }) => (
-  <svg className={className} width={width} height={(width * 40) / 64} viewBox="0 10 64 40" aria-hidden="true">
-    <path fill={color} d="M4 40v-6c0-2.5 1.8-4.2 4.5-4.6l5.6-.9 5.6-8.2c1-1.4 2.5-2.3 4.3-2.3h15c1.6 0 3.1.7 4.1 2l6.3 8.3 3.6.8c2.3.5 3 2.2 3 4.3V40z" />
-    <path fill={hole} d="M18.5 29l4.6-6.6c.4-.6 1-.9 1.7-.9H31V29zM34 29v-7.5h9.2c.7 0 1.3.3 1.7.8L49.8 29z" />
-    <circle cx="16" cy="41" r="7" fill={hole} /><circle cx="16" cy="41" r="4" fill={color} />
-    <circle cx="48" cy="41" r="7" fill={hole} /><circle cx="48" cy="41" r="4" fill={color} />
-  </svg>
-);
-
-// The Chifche Cars mark: a "C" drawn as a speedometer, its needle pointing at the open road.
-// tile: the full app-icon version on a slate square. Without tile, the gauge alone (inverse = for dark backgrounds).
+// The Mekina360 mark: an "M" inside a full-turn (360°) arrow: every way to buy, sell and rent a car.
+// tile: the app-icon version on a slate square. Without tile, the mark alone (inverse = white "M" for dark backgrounds).
 export const BrandMark = ({ width = 40, inverse = false, tile = true, className }) => {
-  const needle = tile || inverse ? '#ffffff' : 'var(--char)';
+  const ink = tile || inverse ? '#ffffff' : 'var(--char)';
   return (
     <svg className={className} width={width} height={width} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       {tile && <rect width="64" height="64" rx="15" fill="#1e293b" />}
-      <g transform="translate(1.5 0)">
-        <path d="M45.2 20.4A17 17 0 1 0 45.2 43.6" fill="none" stroke="#dc2626" strokeWidth="8.5" strokeLinecap="round" />
-        <path d="M30.2 33.6 47 27" stroke={needle} strokeWidth="4.2" strokeLinecap="round" />
-        <circle cx="30.5" cy="33.5" r="4.6" fill={needle} />
+      <g transform="translate(32 33.5) scale(0.88) translate(-32 -32)">
+        <path d="M48.1 18.5A21 21 0 1 1 33.5 11.05" fill="none" stroke="#dc2626" strokeWidth="6" strokeLinecap="round" />
+        <path d="M38.4 4.9 46.2 11.6 37.6 16.9Z" fill="#dc2626" stroke="#dc2626" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M22.5 40.5V24.5L32 34l9.5-9.5v16" fill="none" stroke={ink} strokeWidth="5.6" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     </svg>
   );

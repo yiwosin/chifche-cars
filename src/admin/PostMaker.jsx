@@ -57,7 +57,7 @@ export default function PostMaker() {
   };
   const download = () => run('Preparing…', async () => {
     const url = await exportImage();
-    const name = `chifche-${t.id}-${new Date().toISOString().slice(0, 10)}.jpg`;
+    const name = `mekina360-${t.id}-${new Date().toISOString().slice(0, 10)}.jpg`;
     if (tg?.downloadFile && (!tg.isVersionAtLeast || tg.isVersionAtLeast('8.0'))) tg.downloadFile({ url, file_name: name });
     else { const a = document.createElement('a'); a.href = url; a.download = name; a.target = '_blank'; a.rel = 'noreferrer'; a.click(); }
   });
@@ -148,7 +148,7 @@ export default function PostMaker() {
           <>
             <p className="muted">The image goes to the channel with this caption. Copy the matching caption from the Content templates tab of your copy doc.</p>
             <Field label={`Caption (${send.caption.length} / 1,024)`}><textarea rows={6} maxLength={1024} value={send.caption} onChange={(e) => setSend({ ...send, caption: e.target.value })} placeholder="🎓 Gear school: …" /></Field>
-            <Toggle label="Add an “Open Chifche Cars” button" checked={send.button} onChange={(b) => setSend({ ...send, button: b })} />
+            <Toggle label="Add an “Open Mekina360” button" checked={send.button} onChange={(b) => setSend({ ...send, button: b })} />
             <Btn className="wide" icon="megaphone" disabled={!!busy} onClick={postToChannel}>{busy === 'Posting…' ? busy : 'Post now'}</Btn>
           </>
         )}

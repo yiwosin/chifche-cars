@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Chifche Cars broker import: copies car ads you have agreed to sell into your Chifche account.
+// Mekina360 broker import: copies car ads you have agreed to sell into your Mekina360 account.
 // Runs on your own computer (Node 18 or newer, no installs). Full guide: tools/IMPORT.md
 //
 //   1. Collect:  node tools/import-ads.mjs collect --list "https://site/cars?page={page}" --pages 3 --match "/ad/"
@@ -12,7 +12,7 @@
 //      → opens each original ad again and lists the ones that are gone (probably sold).
 //
 // Settings come from tools/import.env (copy tools/import.env.example) or the command line:
-//   SITE=https://chifche-cars.vercel.app   IMPORT_KEY=...   (the same IMPORT_KEY as in Vercel)
+//   SITE=https://mekina360.vercel.app   IMPORT_KEY=...   (the same IMPORT_KEY as in Vercel)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -272,7 +272,7 @@ async function upload(o, env) {
     } catch (e) { console.log(`  ✗ ${label}: ${e.code || e.message}`); }
     fs.writeFileSync(o.file || ADS_FILE, JSON.stringify(ads, null, 2));
   }
-  console.log(`\n${done} uploaded. Open Chifche Cars > Admin > Listings > Waiting, turn on “Only broker listings”, check each car and approve the ones whose owners agreed.`);
+  console.log(`\n${done} uploaded. Open Mekina360 > Admin > Listings > Waiting, turn on “Only broker listings”, check each car and approve the ones whose owners agreed.`);
 }
 
 async function check(o, env) {
@@ -293,7 +293,7 @@ async function check(o, env) {
 const direct = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(HERE, 'import-ads.mjs');
 const o = direct ? args() : { cmd: null };
 const env = { ...loadEnv(), ...(o.site && { SITE: o.site }), ...(o.key && { IMPORT_KEY: o.key }) };
-env.SITE ||= 'https://chifche-cars.vercel.app';
+env.SITE ||= 'https://mekina360.vercel.app';
 if (direct) try {
   if (o.cmd === 'collect') await collect(o);
   else if (o.cmd === 'upload' || o.cmd === 'check') {

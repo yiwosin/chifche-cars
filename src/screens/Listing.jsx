@@ -29,8 +29,8 @@ export function GuideHint({ guide, price }) {
       <strong>{birr(low)} – {birr(high)}</strong>
       <span className="muted small">
         {guide.band ? `Based on ${guide.band.count} sales of this model${guide.sold?.years ? ` (${guide.sold.years})` : ''} with ${guide.band.label.toLowerCase()} (median ${birr(guide.band.median)})`
-          : guide.sold ? `Based on ${guide.sold.count} sales on Chifche Cars${guide.sold.years ? ` of ${guide.sold.years} models` : ''} (median ${birr(guide.sold.median)})`
-            : `Chifche price guide: ${e.brand}${e.model ? ` ${e.model}` : ''}${years(e)}`}
+          : guide.sold ? `Based on ${guide.sold.count} sales on Mekina360${guide.sold.years ? ` of ${guide.sold.years} models` : ''} (median ${birr(guide.sold.median)})`
+            : `Mekina360 price guide: ${e.brand}${e.model ? ` ${e.model}` : ''}${years(e)}`}
         {e?.note ? ` · ${e.note}` : ''}
       </span>
     </div>
@@ -222,8 +222,8 @@ export default function Listing({ id }) {
   };
   const share = () => {
     api('events', { method: 'POST', body: { listing_id: l.id, kind: 'share' } }).catch(() => {});
-    if (!tg && navigator.share) { navigator.share({ title: listingName(l), text: `${listingName(l)} · ${birr(l.price)} on Chifche Cars`, url: l.web_url || l.share_url }).catch(() => {}); return; }
-    openTg(`https://t.me/share/url?url=${encodeURIComponent(l.share_url)}&text=${encodeURIComponent(`${listingName(l)} · ${birr(l.price)} on Chifche Cars`)}`);
+    if (!tg && navigator.share) { navigator.share({ title: listingName(l), text: `${listingName(l)} · ${birr(l.price)} on Mekina360`, url: l.web_url || l.share_url }).catch(() => {}); return; }
+    openTg(`https://t.me/share/url?url=${encodeURIComponent(l.share_url)}&text=${encodeURIComponent(`${listingName(l)} · ${birr(l.price)} on Mekina360`)}`);
   };
   const fixed = l.negotiable === false;
   const mo = l.my_offer && ['pending', 'countered', 'accepted'].includes(l.my_offer.status) ? l.my_offer : null;

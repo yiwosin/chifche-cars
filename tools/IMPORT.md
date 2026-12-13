@@ -1,15 +1,15 @@
 # Importing broker listings
 
-Use this to put cars you sell **for their owners** into Chifche Cars under your own account (@yiwosin), with your contact details. The tool reads the ads from another site (for example mekina.net) on your computer, and the cars then wait in your review queue. Nothing goes live or to the channel until you approve it in the app.
+Use this to put cars you sell **for their owners** into Mekina360 under your own account (@yiwosin), with your contact details. The tool reads the ads from another site (for example mekina.net) on your computer, and the cars then wait in your review queue. Nothing goes live or to the channel until you approve it in the app.
 
 Every broker car shows a **Broker listing** badge in the app and the channel, and buyers are told to ask for the car, the libre and the owner's agreement. Owners' phone numbers are removed from the descriptions, so buyers call you. Only you and other admins can see the link to the original ad.
 
 ## One-time setup
 1. Install **Node.js 18 or newer** (nodejs.org) and download this repo (GitHub > Code > Download ZIP, or `git clone`).
 2. Make a long random key, for example by running `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
-3. In **Vercel > chifche-cars > Settings > Environment Variables**, add `IMPORT_KEY` with that value, then **Redeploy**.
+3. In **Vercel > your project (mekina360) > Settings > Environment Variables**, add `IMPORT_KEY` with that value, then **Redeploy**.
 4. Copy `tools/import.env.example` to `tools/import.env` and put the same key in it.
-5. Make sure you've shared your phone number with @chifchecarsbot, because buyers without Telegram usernames reach you by phone.
+5. Make sure you've shared your phone number with @mekina360bot, because buyers without Telegram usernames reach you by phone.
 
 ## Each time
 Open a terminal in the repo folder.
@@ -34,7 +34,7 @@ It saves everything in `imports/ads.json` and prints what it found. Running it a
 ```
 node tools/import-ads.mjs upload
 ```
-It downloads up to 10 photos per car, watermarks them with the Chifche logo and sends the car to your account. It remembers what it already uploaded, so it's safe to run again.
+It downloads up to 10 photos per car, watermarks them with the Mekina360 logo and sends the car to your account. It remembers what it already uploaded, so it's safe to run again.
 
 **4. Approve in the app.** Go to **Admin > Listings > Waiting** and turn on **Only broker listings**. Open each car to check the photos and details and the link to the original ad. Use **Edit** to fix anything, then **Approve** the cars whose owners agreed. Approving posts the car to the channel.
 

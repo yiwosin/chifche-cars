@@ -1,6 +1,6 @@
-# Chifche Cars design system (Master)
+# Mekina360 design system (Master)
 
-The single source of truth for how Chifche Cars looks. Built with the UI UX Pro Max skill
+The single source of truth for how Mekina360 looks. Built with the UI UX Pro Max skill
 (`--design-system` for "car marketplace" and "automotive car dealership", plus colour, typography and UX searches),
 then adjusted for the product. Pages may add overrides in `pages/<page>.md`; otherwise these rules apply everywhere.
 
@@ -36,9 +36,9 @@ All text pairs meet 4.5:1 (checked when this system was made). Focus rings are a
 - Body 15.5px / 1.5. Nothing under 12px. Headings use `text-wrap: balance`.
 
 ## Logo
-- The mark is a **"C" drawn as a speedometer**: a red gauge arc with a white needle pointing at the opening, on a slate tile.
-- Wordmark: "Chifche" in slate (white on dark) + "Cars" in red, Outfit 800.
-- Files: `public/icon.svg` (master), `src/ui.jsx` `BrandMark` (tile, or gauge-only with `tile={false}`), app icons via `brand/make-app-icons.sh`,
+- The mark is an **"M" inside a full-turn (360°) arrow**: a red ring with an arrowhead around a white "M", on a slate tile. It stands for the whole car journey: buy, sell and rent.
+- Wordmark: "Mekina" in slate (white on dark) + "360" in red, Outfit 800, written as one word: **Mekina360**.
+- Files: `public/icon.svg` (master), `src/ui.jsx` `BrandMark` (tile, or mark-only with `tile={false}`), app icons via `brand/make-app-icons.sh`,
   graphics and the photo watermark via `brand/make-graphics.py`, channel post images in `src/admin/postTemplates.js`.
 
 ## Icons

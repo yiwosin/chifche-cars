@@ -1,4 +1,4 @@
-// Chifche Cars API: one Vercel function serves every /api/* route (see vercel.json).
+// Mekina360 API: one Vercel function serves every /api/* route (see vercel.json).
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { handleBot } from '../lib/bot.js';
@@ -35,7 +35,7 @@ const DEFAULTS = {
   require_phone: true,
   require_channel: true,
   channel_join_url: '',
-  join_message: 'Join the Chifche Cars channel to keep using the marketplace. New cars for sale and for rent, price drops and the weekly price index are posted there first.',
+  join_message: 'Join the Mekina360 channel to keep using the marketplace. New cars for sale and for rent, price drops and the weekly price index are posted there first.',
   comments_enabled: true,
   personalized_feed: true,
   // rentals
@@ -122,7 +122,7 @@ const tgCall = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TO
 // Every notification carries a button into the Mini App (to the item, or the app's home).
 const notify = (chat_id, text, open) => tg('sendMessage', {
   chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true,
-  ...(APP_URL && { reply_markup: { inline_keyboard: [[{ text: open ? '👀 Open in Chifche Cars' : '🚗 Open Chifche Cars', web_app: { url: open ? `${APP_URL}/?open=${open}` : APP_URL } }]] } }),
+  ...(APP_URL && { reply_markup: { inline_keyboard: [[{ text: open ? '👀 Open in Mekina360' : '🚗 Open Mekina360', web_app: { url: open ? `${APP_URL}/?open=${open}` : APP_URL } }]] } }),
 });
 
 async function notifyAdmins(text, open) {
@@ -202,7 +202,7 @@ async function importRoute(req, path) {
 // The site asks for a login token, the person confirms it in the bot (/start login_<token>), and the site
 // swaps the confirmed token for a session: "<user id>.<expiry>.<signature>", signed with a key from BOT_TOKEN.
 const SESSION_DAYS = 90;
-const sessionKey = () => crypto.createHash('sha256').update(`chifche-session:${env.BOT_TOKEN}`).digest();
+const sessionKey = () => crypto.createHash('sha256').update(`mekina360-session:${env.BOT_TOKEN}`).digest();
 const signSession = (uid) => {
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const body = `${uid}.${exp}`;
@@ -473,7 +473,7 @@ async function caption(l, sold, s) {
 const priceTerms = (l) => (l.negotiable === false ? 'fixed price' : 'negotiable');
 const channelButton = (l) => ({ inline_keyboard: [
   [{ text: isRent(l) ? '📅 View & book' : l.negotiable === false ? '🛒 View & buy' : '👀 View & make an offer', url: deepLink(`L${l.id}`) }],
-  [{ text: '📤 Share', url: `https://t.me/share/url?url=${encodeURIComponent(deepLink(`L${l.id}`))}&text=${encodeURIComponent(`${headline(l)} · ${birr(l.price)} on Chifche Cars`)}` }],
+  [{ text: '📤 Share', url: `https://t.me/share/url?url=${encodeURIComponent(deepLink(`L${l.id}`))}&text=${encodeURIComponent(`${headline(l)} · ${birr(l.price)} on Mekina360`)}` }],
 ] });
 const soldButton = (l) => ({ inline_keyboard: [[isRent(l) ? { text: '🔑 See cars for rent', url: deepLink('R') } : { text: '➕ Sell your car', url: `https://t.me/${botName}?start=sell` }]] });
 
@@ -672,8 +672,8 @@ async function priceIndex() {
   const short = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2).replace(/\.?0+$/, '')}M` : `${Math.round(v / 1000)}K`);
   const arrow = (c) => (c === null ? '🆕' : c >= 2 ? '🔺' : c <= -2 ? '🔻' : '➖');
   const text = [
-    `📊 <b>Chifche Price Index</b> · week of ${niceDate(today())}`,
-    'Typical asking prices on Chifche Cars, last 30 days vs the 30 days before:',
+    `📊 <b>Mekina360 Price Index</b> · week of ${niceDate(today())}`,
+    'Typical asking prices on Mekina360, last 30 days vs the 30 days before:',
     '',
     ...items.map((x) => `${arrow(x.change)} ${esc(x.name)}: <b>${short(x.median)} birr</b>${x.change === null ? '' : ` (${x.change > 0 ? '+' : ''}${x.change}%)`}`),
     '',
@@ -1470,8 +1470,8 @@ async function route(req, seg, me) {
       u.created_at?.slice(0, 19).replace('T', ' '), u.last_seen?.slice(0, 19).replace('T', ' ')].map(cell).join(','))].join('\n');
     const fd = new FormData();
     fd.append('chat_id', String(me.id));
-    fd.append('caption', `Chifche Cars users: ${rows.length} total, ${rows.filter((u) => u.phone).length} with a phone number.`);
-    fd.append('document', new Blob(['\ufeff' + csv], { type: 'text/csv' }), `chifche-cars-users-${now().slice(0, 10)}.csv`);
+    fd.append('caption', `Mekina360 users: ${rows.length} total, ${rows.filter((u) => u.phone).length} with a phone number.`);
+    fd.append('document', new Blob(['\ufeff' + csv], { type: 'text/csv' }), `mekina360-users-${now().slice(0, 10)}.csv`);
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd }).then((x) => x.json()).catch(() => ({ ok: false }));
     if (!r.ok) fail(502, 'export_failed');
     await logAction(me, 'export_users', '', `${rows.length} users`);
@@ -1498,7 +1498,7 @@ async function route(req, seg, me) {
       const live = await run(sb.from('listings').select('*').eq('seller_id', u.id).in('status', ['pending', 'approved']));
       for (const l of live) { await run(sb.from('listings').update({ status: 'removed' }).eq('id', l.id)); await unpublish(l); }
     }
-    if (patch.verified && !u.verified) await notify(u.id, '✅ You are now a verified seller on Chifche Cars. Your listings show the Verified seller badge.');
+    if (patch.verified && !u.verified) await notify(u.id, '✅ You are now a verified seller on Mekina360. Your listings show the Verified seller badge.');
     await logAction(me, 'update_user', u.id, `${u.name}: ${JSON.stringify(patch)}`);
     return { ok: true };
   }
@@ -1608,7 +1608,7 @@ async function route(req, seg, me) {
     if (!url.startsWith(`${photoBase()}posts/`)) fail(400, 'image');
     const caption = String(B.caption || '').trim();
     if (caption.length > 1024) fail(400, 'caption_too_long');
-    const appButton = B.button ? { inline_keyboard: [[{ text: '🚗 Open Chifche Cars', url: deepLink('M') }]] } : undefined;
+    const appButton = B.button ? { inline_keyboard: [[{ text: '🚗 Open Mekina360', url: deepLink('M') }]] } : undefined;
     const chat_id = B.target === 'channel' ? env.CHANNEL_ID : me.id;
     if (!chat_id) fail(400, 'no_channel');
     const r = await tg('sendPhoto', { chat_id, photo: url, caption: caption || undefined, parse_mode: 'HTML', reply_markup: B.target === 'channel' ? appButton : undefined });

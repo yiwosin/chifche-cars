@@ -1,18 +1,18 @@
-# Renders the Chifche Cars brand graphics (bot photo, channel photo, launch posts, banners) and the
+# Renders the Mekina360 brand graphics (bot photo, channel photo, launch posts, banners) and the
 # white photo watermark. Run from this folder: python3 make-graphics.py  (needs: pip install playwright; playwright install chromium)
 import asyncio
 from playwright.async_api import async_playwright
-# Chifche Cars palette (design-system/chifche-cars/MASTER.md): slate #1E293B, deep slate #0F172A, action red #DC2626, light red #FCA5A5
+# Mekina360 palette (design-system/mekina360/MASTER.md): slate #1E293B, deep slate #0F172A, action red #DC2626, light red #FCA5A5
 import pathlib
 import base64
 _FD=pathlib.Path(__file__).resolve().parent.parent/'public'/'fonts'
 def _font(name): return 'data:font/woff2;base64,'+base64.b64encode((_FD/name).read_bytes()).decode()
 SLATE='#1e293b'; DEEP='#0f172a'; RED='#dc2626'; LRED='#fca5a5'; WHITE='#ffffff'; CHAR=LRED; CORAL=RED; CREAM=WHITE
 def tag(w, color='#ffffff', ink=RED, hole=None, tile=False):
-    # The Chifche Cars mark: a "C" drawn as a speedometer, needle pointing at the open road. 64 x 64 grid.
+    # The Mekina360 mark: an "M" inside a full-turn (360°) arrow. 64 x 64 grid.
     bg = f'<rect width="64" height="64" rx="15" fill="{SLATE}"/>' if tile else ''
-    return f'''<svg width="{w}" height="{w}" viewBox="0 0 64 64">{bg}<g transform="translate(1.5 0)"><path d="M45.2 20.4A17 17 0 1 0 45.2 43.6" fill="none" stroke="{ink}" stroke-width="8.5" stroke-linecap="round"/>
-<path d="M30.2 33.6 47 27" stroke="{color}" stroke-width="4.2" stroke-linecap="round"/><circle cx="30.5" cy="33.5" r="4.6" fill="{color}"/></g></svg>'''
+    return f'''<svg width="{w}" height="{w}" viewBox="0 0 64 64">{bg}<g transform="translate(32 33.5) scale(0.88) translate(-32 -32)"><path d="M48.1 18.5A21 21 0 1 1 33.5 11.05" fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round"/>
+<path d="M38.4 4.9 46.2 11.6 37.6 16.9Z" fill="{ink}" stroke="{ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M22.5 40.5V24.5L32 34l9.5-9.5v16" fill="none" stroke="{color}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'''
 CSS=f"""@font-face{{font-family:Outfit;font-weight:800;src:url({_font('outfit-800.woff2')})}} @font-face{{font-family:Outfit;font-weight:700;src:url({_font('outfit-700.woff2')})}}
 @font-face{{font-family:Rubik;font-weight:400;src:url({_font('rubik-400.woff2')})}} @font-face{{font-family:Rubik;font-weight:500;src:url({_font('rubik-500.woff2')})}} @font-face{{font-family:Rubik;font-weight:600;src:url({_font('rubik-600.woff2')})}}
 *{{margin:0;box-sizing:border-box}} body{{font-family:Outfit,Rubik,system-ui,sans-serif;color:{WHITE};-webkit-font-smoothing:antialiased;background:transparent}}
@@ -26,13 +26,13 @@ CSS=f"""@font-face{{font-family:Outfit;font-weight:800;src:url({_font('outfit-80
 .road{{position:absolute;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,{RED} 0 60px,transparent 60px 110px);opacity:.9}}"""
 def page(w,h,body,bg=True): return f'<html><head><style>{CSS}</style></head><body><div class="{"page" if bg else ""}" style="width:{w}px;height:{h}px;position:relative">{body}</div></body></html>'
 def word(size, color=WHITE, mark='#ffffff'):
-    return f'<div class="word" style="font-size:{size}px;gap:{size*0.4}px;color:{color}">{tag(size*1.45, tile=True)}<span>Chifche <b>Cars</b></span></div>'
+    return f'<div class="word" style="font-size:{size}px;gap:{size*0.4}px;color:{color}">{tag(size*1.45, tile=True)}<span>Mekina<b>360</b></span></div>'
 CHIPS=['Reviewed listings','Verified sellers','Cars for rent']
 def chips(size): return '<div style="display:flex;flex-wrap:wrap;gap:%dpx">'%(size*0.6)+''.join(f'<span class="chip" style="font-size:{size}px"><span class="check">✓</span>{c}</span>' for c in CHIPS)+'</div>'
-HANDLE='t.me/chifchecars'
+HANDLE='t.me/mekina360'
 G={}
 G['bot-profile-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center">{tag(460)}</div>')
-G['channel-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:22px">{tag(320)}<div class="word" style="font-size:60px;justify-content:center"><span>Chifche <b>Cars</b></span></div><div style="font-size:24px;font-weight:600;letter-spacing:.16em;color:#cbd5e1">BUY · SELL · RENT</div></div>')
+G['channel-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:22px">{tag(320)}<div class="word" style="font-size:60px;justify-content:center"><span>Mekina<b>360</b></span></div><div style="font-size:24px;font-weight:600;letter-spacing:.16em;color:#cbd5e1">BUY · SELL · RENT</div></div>')
 G['bot-description-picture-640x360']=(640,360,f'''<div style="position:absolute;left:40px;top:36px;right:40px">{word(24)}
 <div style="font-size:40px;font-weight:800;line-height:1.08;letter-spacing:-.02em;margin-top:30px;max-width:430px">Buy, sell or rent a car, safely.</div>
 <div class="muted" style="font-size:18px;margin-top:14px;max-width:400px">Reviewed listings, verified sellers and instant price checks, right inside Telegram.</div></div>
@@ -47,7 +47,7 @@ G['instagram-post-1080']=(1080,1080,hero(1080,1080,100,80)+f'<div style="positio
 G['instagram-story-1080x1920']=(1080,1920,f'''<div style="position:absolute;left:90px;right:90px;top:150px">{word(46)}
 <div style="font-size:112px;font-weight:800;line-height:1.02;letter-spacing:-.03em;margin-top:110px">Buy, sell<br>or rent.<br><span style="color:{CHAR}">One tap away.</span></div>
 <div class="muted" style="font-size:40px;margin-top:44px;line-height:1.35">The safe way to buy, sell and rent cars in Ethiopia.</div>
-<div style="display:grid;gap:34px;margin-top:90px">{''.join(f'<div style="display:flex;gap:28px;align-items:center;font-size:40px;font-weight:650"><span style="width:76px;height:76px;border-radius:14px;background:{RED};color:#fff;display:grid;place-items:center;font-weight:900;flex:none">{i+1}</span>{t}</div>' for i,t in enumerate(['Join the Chifche Cars channel','Sell or rent out your car in two minutes','Get offers and bookings in Telegram']))}</div></div>
+<div style="display:grid;gap:34px;margin-top:90px">{''.join(f'<div style="display:flex;gap:28px;align-items:center;font-size:40px;font-weight:650"><span style="width:76px;height:76px;border-radius:14px;background:{RED};color:#fff;display:grid;place-items:center;font-weight:900;flex:none">{i+1}</span>{t}</div>' for i,t in enumerate(['Join the Mekina360 channel','Sell or rent out your car in two minutes','Get offers and bookings in Telegram']))}</div></div>
 <div style="position:absolute;left:0;right:0;bottom:330px;display:flex;justify-content:center">{tag(400)}</div><div class="road" style="bottom:300px"></div>
 <div style="position:absolute;left:0;right:0;bottom:190px;text-align:center;font-size:48px;font-weight:800;color:#fff">{HANDLE}</div>''')
 RULES=['Check the libre and plate match the car and the seller’s ID.','Test drive with the seller present.','Have your own mechanic check it before you pay.','Never pay a deposit to strangers.','Renting? Check the licence, bolo and insurance.']
@@ -63,7 +63,7 @@ def banner(w,h,size,safe):
 G['facebook-cover-1640x624']=(1640,624,banner(1640,624,56,1240))
 G['x-header-1500x500']=(1500,500,banner(1500,500,56,1180))
 # White mark on a transparent background for watermarking photos (lib/assets and public).
-WM=(1011,220,f'<div class="word" style="position:absolute;inset:0;justify-content:center;white-space:nowrap;font-size:92px;gap:28px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)"><span style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))">{tag(150,"#fff","#fff")}</span>CHIFCHE CARS</div>')
+WM=(1011,220,f'<div class="word" style="position:absolute;inset:0;justify-content:center;white-space:nowrap;font-size:92px;gap:28px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)"><span style="filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))">{tag(150,"#fff","#fff")}</span>MEKINA360</div>')
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()

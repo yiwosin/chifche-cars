@@ -17,7 +17,7 @@ function GuestMe() {
     <div className="page">
       <div className="empty login-card">
         <span className="empty-ic"><Icon n="user" size={26} /></span>
-        <h3>Welcome to Chifche Cars</h3>
+        <h3>Welcome to Mekina360</h3>
         <p>Log in with your Telegram account to save cars, make offers, book rentals and sell your car. It’s free.</p>
         <Btn icon="send" onClick={() => askLogin()}>Log in with Telegram</Btn>
       </div>
@@ -60,7 +60,7 @@ function MyAccount() {
     ...(me.settings.support_username ? [['chat', 'Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
     ...(u.is_admin ? [['chart', 'Admin dashboard', () => nav.push({ s: 'admin' })]] : []),
     ...(!tg ? [['logout', 'Log out', async () => {
-      if (!(await confirmBox('Log out of Chifche Cars on this device?'))) return;
+      if (!(await confirmBox('Log out of Mekina360 on this device?'))) return;
       setSession(''); reloadMe();
     }]] : []),
   ];

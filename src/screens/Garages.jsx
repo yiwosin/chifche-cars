@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, qs, errText, toast, openTg, openLink } from '../lib.js';
 import { useApp, Icon, Btn, Badge, Loader, Empty, Toggle } from '../ui.jsx';
 
-// Garages listed by the Chifche team, especially the few that can repair electric cars.
+// Garages listed by the Mekina360 team, especially the few that can repair electric cars.
 export default function Garages({ ev: evIn = true }) {
   const { me } = useApp();
   const [q, setQ] = useState('');
@@ -15,7 +15,7 @@ export default function Garages({ ev: evIn = true }) {
   return (
     <div className="page">
       <h1 className="page-title"><Icon n="wrench" size={22} /> Garages</h1>
-      <p className="muted">Garages that repair electric and hybrid cars, checked by the Chifche team. Call ahead: parts for some models take time to arrive.</p>
+      <p className="muted">Garages that repair electric and hybrid cars, checked by the Mekina360 team. Call ahead: parts for some models take time to arrive.</p>
       <label className="search"><Icon n="search" size={18} /><input type="search" placeholder="Area, make or service, e.g. BYD battery" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <Toggle label="Electric car repairs only" checked={ev} onChange={setEv} />
       {!items ? <Loader /> : items.length === 0 ? (

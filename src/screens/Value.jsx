@@ -5,9 +5,9 @@ import { useApp, Icon, Btn, Field, Strip, TrendChart } from '../ui.jsx';
 const digits = (v) => String(v ?? '').replace(/\D/g, '');
 const money = (v) => (v ? Number(v).toLocaleString('en-US') : '');
 const BASIS = {
-  sales_band: (n) => `Based on ${n} cars of this model with similar mileage sold on Chifche Cars.`,
-  sales: (n) => `Based on ${n} cars of this model sold on Chifche Cars, adjusted for mileage.`,
-  guide: () => 'Based on the Chifche price guide for this model and year.',
+  sales_band: (n) => `Based on ${n} cars of this model with similar mileage sold on Mekina360.`,
+  sales: (n) => `Based on ${n} cars of this model sold on Mekina360, adjusted for mileage.`,
+  guide: () => 'Based on the Mekina360 price guide for this model and year.',
   asking: (n) => `Based on ${n} similar cars for sale now, minus 5% because cars usually sell a little below the asking price.`,
 };
 
@@ -29,7 +29,7 @@ export default function Value() {
   return (
     <div className="page form">
       <h1 className="page-title"><Icon n="tag" size={22} /> What’s my car worth?</h1>
-      <p className="muted">An instant estimate from real sales and cars for sale on Chifche Cars. Free, and nothing is posted.</p>
+      <p className="muted">An instant estimate from real sales and cars for sale on Mekina360. Free, and nothing is posted.</p>
       <div className="two">
         <Field label="Make">
           <input list="value-makes" maxLength={40} value={f.brand} onChange={set('brand')} placeholder="Toyota" />

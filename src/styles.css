@@ -1,4 +1,4 @@
-/* Chifche Cars design system (design-system/chifche-cars/MASTER.md).
+/* Mekina360 design system (design-system/mekina360/MASTER.md).
    Slate + action red, flat style, Outfit headings + Rubik text. */
 @font-face { font-family: 'Outfit'; font-weight: 500; font-display: swap; src: url(/fonts/outfit-500.woff2) format('woff2'); }
 @font-face { font-family: 'Outfit'; font-weight: 700; font-display: swap; src: url(/fonts/outfit-700.woff2) format('woff2'); }
@@ -453,7 +453,7 @@ input[type='range'] { padding: 0; min-height: 28px; border: 0; background: none;
 .paper .ic { color: var(--ok); }
 .paper.warn .ic { color: var(--warn); }
 
-/* Chifche look: flat surfaces with hairline borders, slate structure, red only for actions */
+/* Mekina360 look: flat surfaces with hairline borders, slate structure, red only for actions */
 .card, .row, .block, .menu, .stat, .post-card { border: 1px solid var(--ln); box-shadow: none; }
 .chip { background: var(--sf); border: 1px solid var(--ln); box-shadow: none; font-weight: 500; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
 .chip:hover { border-color: var(--char); }
@@ -471,7 +471,7 @@ input[type='range'] { padding: 0; min-height: 28px; border: 0; background: none;
 .avatar { background: var(--char); color: var(--char-ink); }
 .estimate, .guide-hint { background: var(--sf2); border: 1px solid var(--ln); }
 
-/* The "sell your car" offer card: flat slate with the red gauge */
+/* The "sell your car" offer card: flat slate with the red 360 mark */
 .promo { position: relative; overflow: hidden; display: grid; gap: 4px; padding: 18px 20px; border-radius: var(--r); color: #fff; text-align: left; width: 100%;
   background: #1e293b; border: 1px solid #1e293b; transition: background-color .15s var(--ease); }
 .promo:hover { background: #0f172a; }

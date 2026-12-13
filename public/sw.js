@@ -1,8 +1,8 @@
-// Chifche Cars service worker: makes the site installable and opens fast on slow connections.
+// Mekina360 service worker: makes the site installable and opens fast on slow connections.
 // - The app's code and fonts (/assets/*, hashed by Vite) are cached forever.
 // - Pages load from the network first, falling back to the last copy when offline.
 // - The API and listing photos are never cached here, so prices and listings are always current.
-const VERSION = 'chifche-v2';
+const VERSION = 'mekina360-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

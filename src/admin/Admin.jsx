@@ -371,7 +371,7 @@ function Guide() {
           </section>
           <section className="block">
             <h2>Suggestions from sales</h2>
-            <p className="muted small">Make, model and 5-year groups that sold at least twice on Chifche Cars, with the median by mileage. Tap one to add it to the guide.</p>
+            <p className="muted small">Make, model and 5-year groups that sold at least twice on Mekina360, with the median by mileage. Tap one to add it to the guide.</p>
             {data.sales.length === 0 ? <p className="muted">No repeat sales yet.</p> : data.sales.map((s) => (
               <Row key={`${s.brand}|${s.model}|${s.year_band}`} title={`${s.brand} ${s.model} · ${s.years}`}
                 sub={[`${s.count} sales · median ${birr(s.median)}`, ...(s.bands || []).map((b) => `${b.label}: ${birr(b.median)}`)].join(' · ')}
@@ -491,7 +491,7 @@ function Settings() {
         </div>
         <Field label="Finance partners" hint="Named on the loan request form, e.g. “Awash Bank and Nisir Microfinance”. Leave empty to say “our partners”."><input value={s.finance_partners} onChange={set('finance_partners')} /></Field>
         <Field label="Low-mileage warning (km a year)" hint="Cars 3+ years old that average less than this get a “check the mileage” warning."><input inputMode="numeric" value={s.low_km_per_year} onChange={set('low_km_per_year')} /></Field>
-        <Toggle label="Weekly price index" hint="Posts the Chifche Price Index to the channel every Monday." checked={s.price_index_weekly} onChange={(v) => setS({ ...s, price_index_weekly: v })} />
+        <Toggle label="Weekly price index" hint="Posts the Mekina360 Price Index to the channel every Monday." checked={s.price_index_weekly} onChange={(v) => setS({ ...s, price_index_weekly: v })} />
       </section>
       <section className="block">
         <h2>Feed and comments</h2>
@@ -528,12 +528,12 @@ function Settings() {
       <section className="block">
         <h2>Channel membership</h2>
         <Toggle label="Require joining the channel" hint="From their second visit, people must join the channel to use the app and the bot. Admins are never blocked." checked={s.require_channel} onChange={(v) => setS({ ...s, require_channel: v })} />
-        <Field label="Join link (optional)" hint="Leave empty for a public channel. For a private channel, paste its invite link (https://t.me/+...)."><input value={s.channel_join_url} onChange={set('channel_join_url')} placeholder="https://t.me/chifchecars" /></Field>
+        <Field label="Join link (optional)" hint="Leave empty for a public channel. For a private channel, paste its invite link (https://t.me/+...)."><input value={s.channel_join_url} onChange={set('channel_join_url')} placeholder="https://t.me/mekina360" /></Field>
         <Field label="Message people see"><textarea rows={3} value={s.join_message} onChange={set('join_message')} /></Field>
       </section>
       <section className="block">
         <h2>Photos</h2>
-        <Toggle label="Watermark photos" hint="Adds the Chifche Cars logo to every new photo, from the app and the bot. Photos already uploaded don’t change." checked={s.watermark} onChange={(v) => setS({ ...s, watermark: v })} />
+        <Toggle label="Watermark photos" hint="Adds the Mekina360 logo to every new photo, from the app and the bot. Photos already uploaded don’t change." checked={s.watermark} onChange={(v) => setS({ ...s, watermark: v })} />
         <Field label="Watermark position">
           <Seg value={s.watermark_position} onChange={(v) => setS({ ...s, watermark_position: v })} options={[['bottom-right', 'Bottom right'], ['bottom-left', 'Bottom left'], ['center', 'Centre, faint']]} />
         </Field>
@@ -582,7 +582,7 @@ const BUTTON_ACTIONS = [
   ['app', 'Open the app'], ['market', 'Open the Market'], ['sell', 'Open Sell'],
   ['offers', 'Open Offers'], ['listing', 'Open a listing'], ['url', 'Open a web link'],
 ];
-const BUTTON_PRESETS = { app: '🚗 Open Chifche Cars', market: '🛒 Browse cars', sell: '➕ Sell your car', offers: '💬 See my offers', listing: '👀 View listing', url: '🔗 Learn more' };
+const BUTTON_PRESETS = { app: '🚗 Open Mekina360', market: '🛒 Browse cars', sell: '➕ Sell your car', offers: '💬 See my offers', listing: '👀 View listing', url: '🔗 Learn more' };
 
 function Broadcast() {
   const [text, setText] = useState('');
@@ -883,7 +883,7 @@ function PriceIndex() {
   const [busy, setBusy] = useState(false);
   return (
     <section className="block">
-      <h2><Icon n="trend" size={16} /> Chifche Price Index</h2>
+      <h2><Icon n="trend" size={16} /> Mekina360 Price Index</h2>
       <p className="muted small">Posted to the channel every Monday when it’s on in Settings (needs at least 3 models with 3+ cars listed in the last 30 days). Preview:</p>
       {!idx ? <Loader /> : idx.items?.length ? (
         <div className="bc-preview"><div className="pre small" dangerouslySetInnerHTML={{ __html: idx.text.replace(/\n/g, '<br>') }} /></div>

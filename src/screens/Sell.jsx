@@ -114,7 +114,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
         <div className="gate-card">
           <span className="empty-ic"><Icon n="phone" size={26} /></span>
           <h2>Verify your phone to sell</h2>
-          <p className="muted">Share your number once with the Chifche Cars bot. It ties listings to real people. Buyers only see it if you choose to show it.</p>
+          <p className="muted">Share your number once with the Mekina360 bot. It ties listings to real people. Buyers only see it if you choose to show it.</p>
           <Btn icon="phone" onClick={() => openTg(`https://t.me/${me.bot}?start=phone`)}>Share number in the bot</Btn>
           <Btn kind="ghost" onClick={reloadMe}>I’ve shared it</Btn>
         </div>
@@ -143,7 +143,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
         <select value={f.category} onChange={(e) => setCategory(e.target.value)}>{(rent ? s.rent_categories : s.categories).map((c) => <option key={c}>{c}</option>)}</select>
       </Field>
 
-      <Field label="Photos" hint={`${photos.length} of ${s.max_photos}. Minimum ${minPhotos}. The first photo is the cover. Photos get the Chifche Cars watermark when uploaded.`}>
+      <Field label="Photos" hint={`${photos.length} of ${s.max_photos}. Minimum ${minPhotos}. The first photo is the cover. Photos get the Mekina360 watermark when uploaded.`}>
         {!parts && (
           <div className="shot-list" aria-label="Suggested photos">
             {PHOTO_SHOTS.map((shot, i) => <span key={shot} className={`shot ${photos.length > i ? 'done' : ''}`}>{i + 1}. {shot}</span>)}

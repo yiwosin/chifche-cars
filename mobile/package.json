@@ -1,7 +1,7 @@
 {
-  "name": "chifche-cars-mobile",
+  "name": "mekina360-mobile",
   "private": true,
-  "description": "Android and iPhone store apps for Chifche Cars. They load the live website, so every website update reaches the apps too.",
+  "description": "Android and iPhone store apps for Mekina360. They load the live website, so every website update reaches the apps too.",
   "scripts": {
     "add:android": "cap add android",
     "add:ios": "cap add ios",

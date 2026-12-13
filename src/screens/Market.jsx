@@ -169,7 +169,7 @@ export default function Market({ kind = 'sale' }) {
             {rent && plain && (
               <button className="promo" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>
                 <small>Earn from your car</small>
-                <strong>Rent out your car on Chifche, free</strong>
+                <strong>Rent out your car on Mekina360, free</strong>
                 <span className="go">Rent out my car</span>
                 <BrandMark className="car" width={120} inverse tile={false} />
               </button>
@@ -229,7 +229,7 @@ export default function Market({ kind = 'sale' }) {
           {plain && !page && (
             <button className="promo" onClick={() => nav.push(rent ? { s: 'sell', kind: 'rent' } : { s: 'value' })}>
               <small>{rent ? 'Earn from your car' : 'Selling?'}</small>
-              <strong>{rent ? 'Rent out your car on Chifche, free' : 'Find out what your car is worth in seconds'}</strong>
+              <strong>{rent ? 'Rent out your car on Mekina360, free' : 'Find out what your car is worth in seconds'}</strong>
               <span className="go">{rent ? 'Rent out my car' : 'Value my car'}</span>
               <BrandMark className="car" width={120} inverse tile={false} />
             </button>

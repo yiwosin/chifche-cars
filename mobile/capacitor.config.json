@@ -1,9 +1,9 @@
 {
-  "appId": "com.chifchecars.app",
-  "appName": "Chifche Cars",
+  "appId": "com.mekina360.app",
+  "appName": "Mekina360",
   "webDir": "www",
   "server": {
-    "url": "https://chifche-cars.vercel.app/?source=android",
+    "url": "https://mekina360.vercel.app/?source=android",
     "androidScheme": "https",
     "cleartext": false
   },

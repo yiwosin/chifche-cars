@@ -47,8 +47,8 @@ export default function App() {
 
   // On the website and installed app, screens also go into browser history so the phone's Back button works.
   const nav = useMemo(() => ({
-    push: (screen) => { if (!tg) window.history.pushState({ chifche: true }, ''); setStack((s) => [...s, screen]); },
-    pop: () => { if (!tg && window.history.state?.chifche) window.history.back(); else setStack((s) => s.slice(0, -1)); },
+    push: (screen) => { if (!tg) window.history.pushState({ mekina360: true }, ''); setStack((s) => [...s, screen]); },
+    pop: () => { if (!tg && window.history.state?.mekina360) window.history.back(); else setStack((s) => s.slice(0, -1)); },
     replace: (screen) => setStack((s) => [...s.slice(0, -1), screen]),
     tab: (t) => { setStack([]); setTab(t); },
     refresh: () => setTabKey((k) => k + 1),
@@ -87,16 +87,16 @@ export default function App() {
     // Computer keyboards: Esc goes back when no window is open on top.
     const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.sheet-bg')) navRef.current?.pop(); };
     if (!tg) window.addEventListener('keydown', onKey);
-    window.addEventListener('chifche:login', onLogin);
-    window.addEventListener('chifche:logout', onLogout);
+    window.addEventListener('mekina360:login', onLogin);
+    window.addEventListener('mekina360:logout', onLogout);
     if (!tg) window.addEventListener('popstate', onPop);
     darkQuery?.addEventListener?.('change', applyTheme);
     const onJoin = (e) => setJoin(e.detail);
     const onPhone = (e) => setNeedPhone(e.detail);
-    window.addEventListener('chifche:phone', onPhone);
+    window.addEventListener('mekina360:phone', onPhone);
     document.addEventListener('visibilitychange', vis);
-    window.addEventListener('chifche:join', onJoin);
-    return () => { window.removeEventListener('chifche:login', onLogin); window.removeEventListener('chifche:logout', onLogout); window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', vis); window.removeEventListener('chifche:join', onJoin); window.removeEventListener('chifche:phone', onPhone); };
+    window.addEventListener('mekina360:join', onJoin);
+    return () => { window.removeEventListener('mekina360:login', onLogin); window.removeEventListener('mekina360:logout', onLogout); window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', vis); window.removeEventListener('mekina360:join', onJoin); window.removeEventListener('mekina360:phone', onPhone); };
   }, [loadMe, nav]);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       <div className={`app ${top ? 'covered' : ''}`}>
         <header className="topbar">
-          <button className="wordmark-btn" onClick={() => nav.tab('market')} aria-label="Chifche Cars home"><Wordmark /></button>
+          <button className="wordmark-btn" onClick={() => nav.tab('market')} aria-label="Mekina360 home"><Wordmark /></button>
           {desktop && (
             <nav className="topnav" aria-label="Main">
               {[['market', 'Buy a car'], ['rent', 'Rent a car'], ['guide', 'Price guide'], ['value', 'Car valuation']].map(([k, label]) => {
@@ -199,7 +199,7 @@ export default function App() {
 export const Wordmark = () => (
   <span className="wordmark">
     <BrandMark width={34} />
-    <span>Chifche <b>Cars</b></span>
+    <span>Mekina<b>360</b></span>
   </span>
 );
 
@@ -219,7 +219,7 @@ function JoinGate({ info, onJoined }) {
         <span className="empty-ic"><Icon n="megaphone" size={26} /></span>
         <h1>Join the channel to continue</h1>
         <p>{info.text}</p>
-        {info.join_url && <Btn icon="megaphone" className="wide" onClick={() => openTg(info.join_url)}>Join the Chifche Cars channel</Btn>}
+        {info.join_url && <Btn icon="megaphone" className="wide" onClick={() => openTg(info.join_url)}>Join the Mekina360 channel</Btn>}
         <Btn kind="ghost" className="wide" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'I’ve joined'}</Btn>
         {msg && <div className="notice warn small">{msg}</div>}
       </div>
@@ -243,7 +243,7 @@ function PhoneGate({ info, onDone }) {
     setBusy(true); setMsg('');
     if (!canAsk) { openTg(`https://t.me/${info.bot}?start=phone`); setBusy(false); return; }
     tg.requestContact((ok, res) => {
-      if (!ok) { setBusy(false); setMsg('You need to share your number to use Chifche Cars.'); return; }
+      if (!ok) { setBusy(false); setMsg('You need to share your number to use Mekina360.'); return; }
       // Give the bot a moment to receive the contact if the signed reply isn't available.
       if (res?.response) finish(res.response); else setTimeout(() => finish(null), 1500);
     });
@@ -254,7 +254,7 @@ function PhoneGate({ info, onDone }) {
       <div className="join-card">
         <span className="empty-ic"><Icon n="phone" size={26} /></span>
         <h1>Register with your phone number</h1>
-        <p>Chifche Cars keeps trading safe by linking every account to a real Telegram phone number. Buyers only see your number if you have no Telegram username.</p>
+        <p>Mekina360 keeps trading safe by linking every account to a real Telegram phone number. Buyers only see your number if you have no Telegram username.</p>
         <Btn icon="phone" className="wide" disabled={busy} onClick={share}>{busy ? 'Waiting for Telegram…' : 'Share my phone number'}</Btn>
         <Btn kind="ghost" className="wide" onClick={() => { setBusy(true); finish(null); }}>I’ve shared it</Btn>
         {!canAsk && <p className="muted small">Your Telegram app will open the bot: tap “Share my number” there, then come back.</p>}
@@ -266,12 +266,12 @@ function PhoneGate({ info, onDone }) {
 
 // Bottom of every page on computers.
 function SiteFooter({ nav, me }) {
-  const channel = 'chifchecars';
+  const channel = 'mekina360';
   const links = [
     ['Buy', [['Cars for sale', () => nav.tab('market')], ['Price guide', () => nav.push({ s: 'guide' })], ['Loan calculator', () => nav.push({ s: 'calc' })], ['Electric car garages', () => nav.push({ s: 'garages' })]]],
     ['Sell & rent out', [['Sell your car', () => nav.tab('sell')], ['Rent out your car', () => nav.push({ s: 'sell', kind: 'rent' })], ['What’s my car worth?', () => nav.push({ s: 'value' })]]],
     ['Rent', [['Cars for rent', () => nav.tab('rent')], ['Wedding & event cars', () => nav.tab('rent')]]],
-    ['Chifche Cars', [
+    ['Mekina360', [
       ['Telegram channel', () => openTg(`https://t.me/${channel}`)],
       ...(me.bot ? [['Telegram bot', () => openTg(`https://t.me/${me.bot}`)]] : []),
       ...(me.settings.support_username ? [['Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
@@ -292,7 +292,7 @@ function SiteFooter({ nav, me }) {
           </div>
         ))}
       </div>
-      <div className="site-footer-base">© {new Date().getFullYear()} Chifche Cars · Addis Ababa, Ethiopia</div>
+      <div className="site-footer-base">© {new Date().getFullYear()} Mekina360 · Addis Ababa, Ethiopia</div>
     </footer>
   );
 }

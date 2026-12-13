@@ -1,4 +1,4 @@
--- Chifche Cars: run this once in Supabase (SQL Editor > New query > Run).
+-- Mekina360: run this once in Supabase (SQL Editor > New query > Run).
 -- The app talks to the database only through its own server (service key),
 -- so row level security is on with no policies: the public anon key can read nothing.
 

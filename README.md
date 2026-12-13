@@ -1,6 +1,6 @@
-# Chifche Cars
+# Mekina360
 
-A marketplace to **buy, sell and rent cars in Ethiopia**: a Telegram Mini App, a bot, a Telegram channel, an admin dashboard, and the same app as a **website** (https://chifche-cars.vercel.app) that people can **install on Android and iPhone**.
+A marketplace to **buy, sell and rent cars in Ethiopia**: a Telegram Mini App, a bot, a Telegram channel, an admin dashboard, and the same app as a **website** (https://mekina360.vercel.app) that people can **install on Android and iPhone**.
 It runs on the free plans of **Vercel** (app and API) and **Supabase** (database and photos).
 
 Built from the Ahadu Audio marketplace, with the same stack, changed for cars.
@@ -37,7 +37,7 @@ The bottom bar is **Buy, Rent, List, Saved, Me**. Offers and rental bookings are
 **Channel posts** (Admin > Settings > Channel posts)
 - Sale posts: make/model/year headline, badges, price with negotiable/fixed and a deal rating against the price guide (Hot deal, Good price, Fair price, Premium price), key specs (year · km · gearbox · fuel), papers, battery and range for electric cars, location, seller level, hashtags, and **View & make an offer** and **Share** buttons. SOLD posts get a **Sell your car** button
 - Rental posts as above
-- **Chifche Price Index**: every Monday (when on in Settings) the channel gets the typical asking price of the most-listed models, last 30 days against the 30 before, with arrows. Preview it or post it now in Admin > Price guide
+- **Mekina360 Price Index**: every Monday (when on in Settings) the channel gets the typical asking price of the most-listed models, last 30 days against the 30 before, with arrows. Preview it or post it now in Admin > Price guide
 - Short-and-simple style for all posts if you prefer
 
 **Bot** (app-first by default)
@@ -51,29 +51,29 @@ The bottom bar is **Buy, Rent, List, Saved, Me**. Offers and rental bookings are
 - Settings include categories and rental categories, makes, plate regions, safety rules for buying and for renting, fuel and electricity prices, loan rate, minimum down payment and longest loan, finance partner names, the low-mileage threshold, the weekly price index, photo limits, watermark, channel posting and registration
 - **Post maker**: 13 branded templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic)
 
-**Brand**: slate #1E293B and action red #DC2626 on cool white, flat style, Outfit headings and Rubik text. The logo is a "C" drawn as a speedometer. The full rules are in `design-system/chifche-cars/MASTER.md`. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark, and `brand/make-app-icons.sh` the app icons.
+**Brand**: slate #1E293B and action red #DC2626 on cool white, flat style, Outfit headings and Rubik text. The logo is an "M" inside a full-turn (360°) arrow. The full rules are in `design-system/mekina360/MASTER.md`. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark, and `brand/make-app-icons.sh` the app icons.
 
-**Photo watermark**: every new photo gets the Chifche Cars logo on the server. Change the position and size in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
+**Photo watermark**: every new photo gets the Mekina360 logo on the server. Change the position and size in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
 
 ## Setup (about 20 minutes)
 
-You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a free Supabase account, and Vercel linked to your GitHub.
+You need: a new bot from @BotFather, a new Telegram channel for Mekina360, a free Supabase account, and Vercel linked to your GitHub.
 
 ### 1. Supabase (database and photos)
-1. At supabase.com, create a **New project** (for example "chifche-cars"). Pick the region closest to Ethiopia (Frankfurt).
+1. At supabase.com, create a **New project** (for example "mekina360"). Pick the region closest to Ethiopia (Frankfurt).
 2. Open **SQL Editor**, paste everything from `supabase/schema.sql`, and click **Run**.
 3. Open **Project Settings > API keys**. Copy the **Project URL** and the **secret (service_role) key**. Keep the secret key private: it only goes into Vercel.
 
 ### 2. Vercel (the app)
-1. In Vercel, click **Add New > Project**, import `yiwosin/chifche-cars` and name the project `chifche-cars`. Vercel detects Vite automatically.
+1. In Vercel, click **Add New > Project**, import `yiwosin/chifche-cars` and name the project `mekina360`. Vercel detects Vite automatically.
 2. Under **Environment Variables**, add:
 
    | Name | Value |
    |---|---|
-   | `BOT_TOKEN` | Your Chifche Cars bot token from @BotFather |
-   | `BOT_USERNAME` | `chifchecarsbot` |
-   | `CHANNEL_ID` | `@chifchecars` |
-   | `APP_URL` | `https://chifche-cars.vercel.app` (check the exact address Vercel gives you after the first deploy) |
+   | `BOT_TOKEN` | Your Mekina360 bot token from @BotFather |
+   | `BOT_USERNAME` | `mekina360bot` |
+   | `CHANNEL_ID` | `@mekina360` |
+   | `APP_URL` | `https://mekina360.vercel.app` (check the exact address Vercel gives you after the first deploy) |
    | `ADMIN_USERNAMES` | `yiwosin` |
    | `WEBHOOK_SECRET` | Any long random string |
    | `SUPABASE_URL` | Project URL from step 1 |
@@ -84,11 +84,11 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 3. Click **Deploy**. If you set `APP_URL` afterwards, redeploy once (Deployments > ... > Redeploy).
 
 ### 3. Telegram
-1. In @BotFather: **/mybots > @chifchecarsbot > Bot Settings > Configure Mini App > Enable Mini App**, and set the URL to your `APP_URL`.
-2. Set @chifchecarsbot's photo and description picture from the `brand` folder (`bot-profile-photo-640.png`, `bot-description-picture-640x360.png`), and the channel photo (`channel-photo-640.png`).
-3. Add @chifchecarsbot to @chifchecars as an **admin** that can post, edit and delete messages.
+1. In @BotFather: **/mybots > @mekina360bot > Bot Settings > Configure Mini App > Enable Mini App**, and set the URL to your `APP_URL`.
+2. Set @mekina360bot's photo and description picture from the `brand` folder (`bot-profile-photo-640.png`, `bot-description-picture-640x360.png`), and the channel photo (`channel-photo-640.png`).
+3. Add @mekina360bot to @mekina360 as an **admin** that can post, edit and delete messages.
 4. Connect the bot by opening this link once in your browser:
-   `https://chifche-cars.vercel.app/api/setup?secret=YOUR_WEBHOOK_SECRET`
+   `https://mekina360.vercel.app/api/setup?secret=YOUR_WEBHOOK_SECRET`
    You should see the bot's username, an example listing link, and `"ok": true` for the webhook, menu button and commands.
 5. Open the bot, send **/start**, share your phone number and open the app. Because your username is in `ADMIN_USERNAMES`, you'll see the admin dashboard.
 
@@ -101,18 +101,18 @@ You need: a new bot from @BotFather, a new Telegram channel for Chifche Cars, a 
 - Approve a test listing and check it appears in the channel.
 
 ## Website and installable app
-The same app works in any browser at **https://chifche-cars.vercel.app**, with nothing extra to set up.
+The same app works in any browser at **https://mekina360.vercel.app**, with nothing extra to set up.
 
 - **Anyone can look around without an account**: cars for sale and for rent, listings, the price guide, "What's my car worth?", the calculators and garages. Sellers' usernames and phone numbers stay hidden.
-- **Log in with Telegram** to save cars, contact sellers, make offers, book rentals and sell. The website shows a 4-digit code and opens @chifchecarsbot; the bot shows the same code and asks **Yes, log me in**. The website then continues by itself. The account is the person's Telegram account, so everything is shared with the Mini App.
+- **Log in with Telegram** to save cars, contact sellers, make offers, book rentals and sell. The website shows a 4-digit code and opens @mekina360bot; the bot shows the same code and asks **Yes, log me in**. The website then continues by itself. The account is the person's Telegram account, so everything is shared with the Mini App.
   - The bot asks before logging in, so a login link someone forwards can't be used to get into another person's account.
   - A login link works once and for 15 minutes. A login on the website lasts 90 days on that device; **Me > Log out** ends it.
   - Phone registration and the channel check work the same as in Telegram.
-- **Install the app**: on Android (Chrome), the download icon in the top bar or **Me > Install** adds Chifche Cars to the home screen. On iPhone, open the site in Safari, tap **Share > Add to Home Screen**; the app shows these steps. It then opens full screen like any app and stays logged in.
+- **Install the app**: on Android (Chrome), the download icon in the top bar or **Me > Install** adds Mekina360 to the home screen. On iPhone, open the site in Safari, tap **Share > Add to Home Screen**; the app shows these steps. It then opens full screen like any app and stays logged in.
 - Listing links shared from the website open the website (`/?open=L123`); links shared in Telegram still open the Mini App.
 
 ### Your own domain (later)
-Buy a domain (for example chifchecars.com or chifche.et), add it in **Vercel > Project > Settings > Domains**, then set `APP_URL` to it, redeploy, open `/api/setup?secret=...` again and update the Mini App URL in @BotFather.
+Buy a domain (for example mekina360.com or mekina360.et), add it in **Vercel > Project > Settings > Domains**, then set `APP_URL` to it, redeploy, open `/api/setup?secret=...` again and update the Mini App URL in @BotFather.
 
 ## Store apps (later)
 The `mobile` folder is ready for Google Play and the App Store when you want them. See [mobile/README.md](mobile/README.md). Short version:
@@ -136,7 +136,7 @@ Everyone registers with their Telegram phone number (in the app with Telegram's 
 ## Free plan notes
 - **Supabase free projects pause after a week with no activity.** The daily job (`/api/cron`, in `vercel.json`) touches the database to keep it awake. It also removes "For you" history older than 120 days, expires unanswered booking requests whose start date has passed, and posts the weekly price index on Mondays.
 - Supabase free gives 500 MB of database and 1 GB of file storage. Photos are compressed to about 150 to 300 KB; with 4 to 15 photos per car that's roughly 400 to 1,000 listings' photos. Videos are links (YouTube, TikTok, Telegram), not uploads.
-- **Vercel's free Hobby plan is meant for non-commercial use.** It's fine to build and test on; once Chifche Cars earns money, plan to move to Vercel Pro or another host.
+- **Vercel's free Hobby plan is meant for non-commercial use.** It's fine to build and test on; once Mekina360 earns money, plan to move to Vercel Pro or another host.
 
 ## How it works
 - `api/index.js`: one serverless function for every `/api/*` route, the bot webhook (`/api/bot`), setup (`/api/setup`) and the daily job (`/api/cron`). Inside Telegram every request is checked against Telegram's signed login data; on the website, against a session the server signed after the bot confirmed the login. Visitors who aren't logged in can only read public pages.
