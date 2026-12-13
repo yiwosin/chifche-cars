@@ -120,6 +120,22 @@ The `mobile` folder is ready for Google Play and the App Store when you want the
 - **Google Play**: a one-time 25 USD developer account.
 - **App Store**: 99 USD a year, and a Mac (or a paid cloud Mac) to build. Apple may refuse apps that only show a website, so the installable website is the free option for iPhone for now.
 
+## Search engines (SEO)
+The app itself is a single-page app, so search engines would first see an empty page. Mekina360 therefore sends real HTML for the pages people search for (`lib/seo.js`):
+- **Car pages** at clean addresses such as `/cars/123-2014-toyota-vitz-addis-ababa`, with the title, price, specs, photos and description, a canonical link, link previews (Open Graph) and schema.org `Car` + `Offer` data (price in ETB, mileage in km, sold or available).
+- **List pages**: `/cars`, `/cars/toyota`, `/cars/toyota/vitz`, `/rent` and `/rent/<type>`, linking to every live car, with breadcrumbs.
+- `/sitemap.xml` (all live cars and list pages, with photos) and `/robots.txt`.
+- **IndexNow**: approving, editing, selling or removing a car tells Bing, Yandex and the other IndexNow search engines straight away (key served at `/indexnow.txt`, nothing to set up). Google reads the sitemap instead.
+- In the app, car cards are real links and the address bar shows the car's address, so shared links are clean and indexable.
+
+**After going live (once):**
+1. Set `APP_URL` in Vercel to the final address (your own domain is best for ranking), and redeploy.
+2. Add the site to **Google Search Console** (search.google.com/search-console), verify it with the DNS or HTML-tag method, and submit `https://<your site>/sitemap.xml`.
+3. Do the same in **Bing Webmaster Tools** (it can import from Search Console).
+4. Test a car page with Google's **Rich Results Test** and **URL Inspection**.
+
+Ranking also depends on things code can't do: many real listings, fresh content, and links from other sites (Telegram channel, Facebook page, partner garages and dealers).
+
 ## Broker listings
 You can sell cars **for their owners** under your own account. `tools/import-ads.mjs` reads the ads on your computer (for example from mekina.net), removes the owners' phone numbers and sends the cars to your review queue. They only go live when you approve them, after the owner has agreed. Broker cars show a **Broker listing** badge, and only admins see the link to the original ad. To set it up, add `IMPORT_KEY` in Vercel, then follow [tools/IMPORT.md](tools/IMPORT.md).
 

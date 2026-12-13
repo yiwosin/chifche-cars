@@ -64,7 +64,17 @@ export default function App() {
     applyTheme();
     tg?.onEvent?.('themeChanged', applyTheme);
     loadMe();
-    const start = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('open') || '';
+    // Web addresses: /cars/123-… opens that car, /cars… the Buy tab, /rent… the Rent tab.
+    const pathStart = (() => {
+      if (tg) return '';
+      const p = window.location.pathname;
+      const car = /^\/cars\/(\d+)(-|$)/.exec(p);
+      if (car) return `L${car[1]}`;
+      if (/^\/rent(\/|$)/.test(p)) return 'R';
+      if (/^\/cars(\/|$)/.test(p)) return 'M';
+      return '';
+    })();
+    const start = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('open') || pathStart;
     const m = /^([LPAOSMEGVWRC])(\d*)$/.exec(start);
     if (m) {
       if (m[1] === 'L' && m[2]) nav.push({ s: 'listing', id: m[2] });

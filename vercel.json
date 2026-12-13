@@ -14,6 +14,34 @@
       "destination": "/api?path=:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api?path=page/sitemap"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api?path=page/robots"
+    },
+    {
+      "source": "/indexnow.txt",
+      "destination": "/api?path=page/indexnow"
+    },
+    {
+      "source": "/cars",
+      "destination": "/api?path=page/cars"
+    },
+    {
+      "source": "/cars/:path*",
+      "destination": "/api?path=page/cars/:path*"
+    },
+    {
+      "source": "/rent",
+      "destination": "/api?path=page/rent"
+    },
+    {
+      "source": "/rent/:path*",
+      "destination": "/api?path=page/rent/:path*"
+    },
+    {
       "source": "/((?!api|assets|icons|fonts|sw\\.js|manifest\\.webmanifest|icon\\.svg|watermark\\.png).*)",
       "destination": "/index.html"
     }

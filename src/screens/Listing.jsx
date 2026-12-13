@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   api, tg, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
   transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
-  mileageCheck, rentalDays, rentalQuote,
+  mileageCheck, rentalDays, rentalQuote, listingPath,
 } from '../lib.js';
 import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle, useDesktop } from '../ui.jsx';
 import { LoanCalc, RunningCost } from './Calc.jsx';
@@ -187,6 +187,19 @@ export default function Listing({ id }) {
 
   const [similar, setSimilar] = useState(null);
   const desktop = useDesktop();
+  // On the website, the address bar and tab title show this car (shareable, and what search engines index).
+  useEffect(() => {
+    if (tg || !l) return undefined;
+    const before = { path: window.location.pathname + window.location.search, title: document.title };
+    window.history.replaceState(window.history.state, '', listingPath(l));
+    document.title = `${listingName(l)}${l.kind === 'rent' ? ' for rent' : ' for sale'} · ${birr(l.price)}${l.kind === 'rent' ? ' a day' : ''} | Mekina360`;
+    return () => {
+      // Closing the car: the address goes back to where the person was (the home page if they came straight to the car).
+      const carUrl = /^\/cars\/\d/;
+      if (carUrl.test(window.location.pathname)) window.history.replaceState(window.history.state, '', carUrl.test(before.path) ? '/' : before.path);
+      document.title = carUrl.test(before.path) || before.title.includes(' | Mekina360') ? 'Mekina360 · Cars for sale and rent in Ethiopia · መኪና ሽያጭ' : before.title;
+    };
+  }, [l?.id]);
   const load = useCallback(() => api(`listings/${id}`).then(setL).catch(setErr), [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api(`listings/${id}/similar`).then(setSimilar).catch(() => setSimilar([])); }, [id]);

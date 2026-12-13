@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { handleBot } from '../lib/bot.js';
 import { watermark } from '../lib/watermark.js';
+import { seoRoute, pingIndexNow, listingPath } from '../lib/seo.js';
 import { WEIGHTS, buildProfile, rankForYou, rankSimilar } from '../lib/recommend.js';
 import {
   TRANSMISSIONS, FUELS, DRIVES, DUTY, LIBRE, ACCIDENTS, SERVICE, BODY_TYPES, DEFAULT_MAKES, DEFAULT_PLATE_REGIONS,
@@ -484,6 +485,7 @@ async function publish(l, s) {
   return r;
 }
 async function syncCaption(l, sold = false) {
+  if (['approved', 'paused', 'sold'].includes(l.status)) await announce(l);
   if (!l.msg_id || !env.CHANNEL_ID) return;
   const s = await settings();
   await tg('editMessageCaption', {
@@ -503,9 +505,13 @@ async function unpublish(l) {
 
 // ---------- alerts ----------
 
+// Search engines: tell IndexNow engines (Bing, Yandex, …) about a car page and the lists it appears on.
+const announce = (l) => pingIndexNow(APP_URL, env.BOT_TOKEN, l ? [listingPath(l), isRent(l) ? '/rent' : '/cars'] : []);
+const SEO_CTX = { sb, run, settings, get appUrl() { return APP_URL; }, get botToken() { return env.BOT_TOKEN; }, get channel() { return (env.CHANNEL_ID || '').replace(/^@/, ''); } };
+
 async function approve(l, me, s) {
   const [row] = await run(sb.from('listings').update({ status: 'approved', reject_reason: null, approved_at: l.approved_at || now(), updated_at: now() }).eq('id', l.id).select());
-  await publish(row, s);
+  await Promise.all([publish(row, s), announce(row)]);
   await notify(row.seller_id, `✅ Your listing “${esc(row.title)}” is live.`, `L${row.id}`);
   if (me) await logAction(me, 'approve_listing', row.id, row.title);
   return row;
@@ -548,6 +554,7 @@ async function markSold(l, me, price) {
   if (l.status !== 'approved') fail(400, 'not_live');
   const sp = parseInt(price, 10);
   const [row] = await run(sb.from('listings').update({ status: 'sold', sold_at: now(), sold_price: sp > 0 ? sp : l.price, updated_at: now() }).eq('id', l.id).select());
+  await announce(row);
   await syncCaption(row, true);
   const open = await run(sb.from('offers').update({ status: 'closed' }).eq('listing_id', l.id).in('status', ['pending', 'countered']).select('buyer_id'));
   for (const o of open) await notify(o.buyer_id, `“${esc(l.title)}” has been sold, so your offer was closed.`);
@@ -556,6 +563,7 @@ async function markSold(l, me, price) {
 
 async function removeListing(l, me) {
   await run(sb.from('listings').update({ status: 'removed', updated_at: now() }).eq('id', l.id));
+  await announce(l);
   await unpublish(l);
   await run(sb.from('offers').update({ status: 'closed' }).eq('listing_id', l.id).in('status', ['pending', 'countered']));
   await run(sb.from('bookings').update({ status: 'cancelled' }).eq('listing_id', l.id).eq('status', 'requested'));
@@ -1056,7 +1064,7 @@ async function route(req, seg, me) {
       my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
       contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
-      share_url: deepLink(`L${l.id}`), web_url: APP_URL ? `${APP_URL}/?open=L${l.id}` : null,
+      share_url: deepLink(`L${l.id}`), web_url: APP_URL ? `${APP_URL}${listingPath(l)}` : null,
     };
   }
 
@@ -1839,6 +1847,7 @@ export default async function handler(req, res) {
       await run(sb.from('login_tokens').delete().eq('token', t.token));
       return res.status(200).json({ session: signSession(t.user_id), days: SESSION_DAYS });
     }
+    if (seg[0] === 'page' && req.method === 'GET') return await seoRoute(SEO_CTX, req, res, seg.slice(1));
     if (path.startsWith('import/')) return res.status(200).json(await importRoute(req, path));
     const me = await auth(req);
     if (me.guest && !(req.method === 'GET' && GUEST_ROUTES.some((re) => re.test(path)))) return res.status(401).json({ error: 'login_required', bot: botName });

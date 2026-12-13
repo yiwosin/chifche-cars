@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
-import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel } from './lib.js';
+import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel, listingPath } from './lib.js';
 
 export const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
@@ -160,9 +160,11 @@ export const Avatar = ({ name = '?', size = 40 }) => (
   <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
 );
 
+// A real link (crawlable, opens in a new tab with Ctrl/⌘), but a normal tap opens the car inside the app.
 export function ListingCard({ l, onOpen }) {
+  const open = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onOpen(l.id); };
   return (
-    <button className="card" onClick={() => onOpen(l.id)}>
+    <a className="card" href={listingPath(l)} onClick={open}>
       <span className="card-img">
         <img src={l.photos?.[0]} alt="" loading="lazy" />
         {l.featured && <span className="ribbon">Featured</span>}
@@ -183,7 +185,7 @@ export function ListingCard({ l, onOpen }) {
           {l.kind === 'rent' && l.delivery && <Badge icon="truck">Delivery</Badge>}
         </span>
       </span>
-    </button>
+    </a>
   );
 }
 
