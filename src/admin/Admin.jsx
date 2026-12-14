@@ -524,6 +524,7 @@ function Settings() {
           <Seg value={s.bot_mode} onChange={(v) => setS({ ...s, bot_mode: v })} options={[['app', 'Send them to the Mini App'], ['chat', 'Full marketplace in the chat']]} />
         </Field>
         <p className="muted small">Send them to the Mini App: every bot reply leads with buttons into the app (Browse, Sell, My listings, search results), and the chat version is offered only as a fallback. Full marketplace in the chat: the bot menu works on its own, with the app as an extra.</p>
+        <Toggle label="Buttons inside the message" hint="The welcome card and pickers are sent as Telegram rich messages, with the buttons inside the message itself. If Telegram refuses one, the bot sends normal buttons under the message instead." checked={s.bot_rich !== false} onChange={(v) => setS({ ...s, bot_rich: v })} />
       </section>
       <section className="block">
         <h2>Registration</h2>

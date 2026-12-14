@@ -218,6 +218,7 @@ Open http://localhost:3000 to use the website version; **Log in with Telegram** 
 Supabase free has no automatic backups. Once you have real users, export the database regularly with `pg_dump` (Supabase shows the connection string under **Connect**).
 
 ## Bot look (welcome card and pickers)
+- The welcome card and every picker are sent as Telegram **rich messages** (`sendRichMessage`, Bot API 10.3), so the buttons sit inside the message itself. If Telegram refuses one, the bot sends normal buttons under the message and tries rich again after 10 minutes. Admin › Settings › Bot › "Buttons inside the message" turns it off.
 - `/start` and `/menu` show a welcome card with big buttons: Buy, Rent, Sell (green), What's it worth, Help me find a car, Price guide, EV chargers, My listings, Help. Buttons are coloured with Telegram's `style` field (Telegram apps from February 2026 onward; older apps show plain buttons).
 - First visit asks "Where are you?" with a paginated city picker (‹ 2 / 3 ›) and **Skip for now**. `/city` changes it. Saved in `users.home_city`.
 - `/find` (Help me find a car) goes step by step: make (with counts) → model → budget → results.
