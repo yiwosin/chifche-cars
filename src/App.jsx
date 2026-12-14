@@ -1,7 +1,7 @@
 import { t, getLang, setLang, langChosen } from './i18n.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppCtx, Icon, Loader, Btn, BrandMark, Avatar, useDesktop } from './ui.jsx';
-import { api, tg, openTg, haptic } from './lib.js';
+import { api, tg, openTg, haptic, userCan } from './lib.js';
 import { LoginSheet, LoginCard, InstallApp } from './screens/Login.jsx';
 import Market from './screens/Market.jsx';
 import Listing from './screens/Listing.jsx';
@@ -183,7 +183,7 @@ export default function App() {
               {waiting > 0 && <span className="dot">{waiting}</span>}
             </button>
             )}
-            {me.user.is_admin && (
+            {userCan(me.user, 'any') && (
               <button className="icon-btn" onClick={() => nav.push({ s: 'admin' })} aria-label="Admin dashboard"><Icon n="chart" /></button>
             )}
             {desktop && !guest && <button className={`avatar-btn ${tab === 'me' && !top ? 'on' : ''}`} onClick={() => nav.tab('me')} aria-label="My account"><Avatar name={me.user.name} size={34} /></button>}

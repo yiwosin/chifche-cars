@@ -553,3 +553,11 @@ create index if not exists payments_status on payments (status, created_at desc)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('receipts', 'receipts', false, 5242880, array['image/jpeg'])
 on conflict (id) do update set public = false;
+
+-- Staff: people the admin lets into parts of the dashboard (see lib/staff.js).
+-- staff_role is a preset (support, moderator, marketing, finance, pricing, partnerships, manager, custom);
+-- staff_perms is the list of permissions actually given.
+alter table users add column if not exists staff_role text;
+alter table users add column if not exists staff_perms jsonb;
+alter table users add column if not exists staff_since timestamptz;
+create index if not exists users_staff on users (staff_role) where staff_role is not null;

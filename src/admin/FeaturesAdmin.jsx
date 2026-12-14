@@ -1,6 +1,7 @@
 // Admin → Features: an on/off switch for every growth and trust feature, plus the queues and lists they need.
 import { useEffect, useRef, useState } from 'react';
-import { api, qs, birr, num, dateTime, errText, toast, haptic, confirmBox } from '../lib.js';
+import { api, qs, birr, num, dateTime, errText, toast, haptic, confirmBox, userCan } from '../lib.js';
+import { FEATURE_TAB_PERMS } from '../../lib/staff.js';
 import { useApp, Icon, Btn, Badge, StatusChip, Loader, Empty, Field, Toggle, Seg, Sheet } from '../ui.jsx';
 import { FEATURES, FEATURE_GROUPS, REQUEST_TYPES, REQUEST_STATUS, requestLabel } from '../../lib/featureList.js';
 
@@ -11,10 +12,13 @@ const PARTS = [
 const call = async (path, body, msg, then) => { try { await api(path, { method: 'POST', body }); haptic(); if (msg) toast(msg); then?.(); } catch (e) { toast(errText(e)); } };
 
 export default function FeaturesAdmin() {
-  const [part, setPart] = useState('switches');
+  const { me } = useApp();
+  const parts = PARTS.filter(([k]) => me.user.is_admin || (FEATURE_TAB_PERMS[k] && userCan(me.user, FEATURE_TAB_PERMS[k])));
+  const [part, setPart] = useState(parts[0]?.[0] || 'switches');
+  if (!parts.length) return <Empty icon="lock" title="Nothing here for your role" />;
   return (
     <div className="feat-admin">
-      <div className="chips scroll">{PARTS.map(([k, l]) => <button key={k} className={`chip ${part === k ? 'on' : ''}`} onClick={() => setPart(k)}>{l}</button>)}</div>
+      <div className="chips scroll">{parts.map(([k, l]) => <button key={k} className={`chip ${part === k ? 'on' : ''}`} onClick={() => setPart(k)}>{l}</button>)}</div>
       {part === 'switches' && <Switches />}
       {part === 'requests' && <RequestsAdmin />}
       {part === 'chargers' && <ChargersAdmin />}

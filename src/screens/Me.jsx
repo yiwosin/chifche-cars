@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import { useEffect, useState } from 'react';
-import { api, birr, dateTime, errText, toast, openTg, confirmBox, tg, setSession } from '../lib.js';
+import { api, birr, dateTime, errText, toast, openTg, confirmBox, tg, setSession, userCan } from '../lib.js';
+import { roleLabel } from '../../lib/staff.js';
 import { InstallApp } from './Login.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Loader, Empty, Row, Avatar, Seg } from '../ui.jsx';
 import { meLinks } from './Features.jsx';
@@ -64,7 +65,7 @@ function MyAccount() {
     }],
     ...(me.settings.support_username ? [['chat', 'Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
     ...meLinks(me, nav, (k) => me.settings.features?.[k] !== false),
-    ...(u.is_admin ? [['chart', 'Admin dashboard', () => nav.push({ s: 'admin' })]] : []),
+    ...(userCan(u, 'any') ? [['chart', u.is_admin ? 'Admin dashboard' : 'Staff dashboard', () => nav.push({ s: 'admin' })]] : []),
     ...(!tg ? [['logout', 'Log out', async () => {
       if (!(await confirmBox('Log out of Mekina360 on this device?'))) return;
       setSession(''); reloadMe();
@@ -85,6 +86,7 @@ function MyAccount() {
             {u.business_verified && <Badge tone="ok" icon="shield">Procurement-ready</Badge>}
             {u.garage_id && <Badge icon="wrench">Garage staff</Badge>}
             {u.is_admin && <Badge tone="brass" icon="gear">Admin</Badge>}
+            {!u.is_admin && u.staff_role && <Badge tone="info" icon="gear">{u.staff_role === 'custom' ? 'Staff' : roleLabel(u.staff_role)}</Badge>}
             {u.has_phone ? <Badge tone="ok" icon="phone">{t('Phone verified')}</Badge> : <Badge tone="warn" icon="phone">{t('Phone not verified')}</Badge>}
           </div>
         </div>

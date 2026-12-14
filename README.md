@@ -238,3 +238,18 @@ Supabase free has no automatic backups. Once you have real users, export the dat
 - Every admin gets a Telegram message with the screenshot and ✅ Confirm / ❌ Reject buttons. In the admin dashboard you can also reject with a reason; the person gets a message either way. Confirming applies Pro, the featured badge or marks the service paid.
 - Each person can have at most 3 payments waiting. If `CHAPA_SECRET_KEY` is set, "Pay online" also appears.
 - Run `supabase/schema.sql` again for the new columns and the `receipts` bucket.
+
+## Staff roles
+Give people limited access in **Admin › Staff** (full admins only): search a person, pick a role, fine-tune the permissions. They get a Telegram message with a button to the dashboard, and from then on they only see their tabs and only get their alerts.
+
+| Role | Permissions |
+|---|---|
+| Support | Help users (requests, bookings, verify/block users, verify brokers) + Review listings |
+| Moderator | Review listings (approve/reject, reports, comments) |
+| Marketing | Marketing (broadcasts, post maker, price cards, partner channels) + See numbers |
+| Finance | Check payments (confirm/reject screenshots, payment accounts) + See numbers |
+| Price analyst | Prices (price guide, price index, market prices) |
+| Partnerships | Partners (garages, EV chargers, car-loan leads) |
+| Manager | All of the above |
+
+Only full admins can: change Settings and Features switches, manage staff, make admins, export users, manage API keys, see the activity log and re-link the channel. Support can't block admins or other staff. Every staff action is in the activity log. Permissions live in `lib/staff.js`; the API checks them on every admin route. Run `supabase/schema.sql` again for the new columns.

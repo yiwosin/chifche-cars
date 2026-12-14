@@ -16,6 +16,9 @@ export * from '../lib/cars.js';
 const MESSAGES = {
   feature_off: 'This feature is switched off.',
   receipt_required: 'Add a screenshot of your payment first.',
+  already_admin: 'This person is already a full admin.',
+  no_permissions: 'Tick at least one permission.',
+  banned: 'This account is blocked.',
   too_many_pending: 'You already have payments waiting for confirmation. We’ll check them soon.',
   already_paid: 'This is already paid.',
   pay_unavailable: 'Online payment isn’t available right now. Pay by transfer and upload the screenshot instead.',
@@ -203,3 +206,6 @@ export function shrink(file, max = 1280) {
     img.src = URL.createObjectURL(file);
   });
 }
+
+// Staff permissions (lib/staff.js): admins can do everything, staff only what they were given.
+export const userCan = (u, perm) => !!u && (u.is_admin || (perm === 'any' ? (u.perms || []).length > 0 : !!perm && (u.perms || []).includes(perm)));

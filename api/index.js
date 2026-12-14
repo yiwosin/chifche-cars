@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { handleBot } from '../lib/bot.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { richTransport } from '../lib/botUi.js';
+import { can, isStaff, routePerm, STAFF_SETTINGS, ROLES, rolePerms, roleLabel, cleanPerms, PERM_KEYS } from '../lib/staff.js';
 import { watermark } from '../lib/watermark.js';
 import { seoRoute, pingIndexNow, listingPath } from '../lib/seo.js';
 import { WEIGHTS, buildProfile, rankForYou, rankSimilar } from '../lib/recommend.js';
@@ -154,9 +155,15 @@ const notify = (chat_id, text, open) => tg('sendMessage', {
   ...(APP_URL && { reply_markup: { inline_keyboard: [[{ text: open ? '👀 Open in Mekina360' : '🚗 Open Mekina360', web_app: { url: open ? `${APP_URL}/?open=${open}` : APP_URL } }]] } }),
 });
 
-async function notifyAdmins(text, open) {
-  const admins = await run(sb.from('users').select('id').eq('is_admin', true).eq('banned', false));
-  await Promise.all(admins.map((a) => notify(a.id, text, open)));
+const isMod = (u) => can(u, 'moderate');
+// Admins, plus staff who have the given permission (e.g. 'moderate' for new listings).
+async function staffIds(perm) {
+  const rows = await run(sb.from('users').select('id,is_admin,banned,staff_role,staff_perms').or('is_admin.eq.true,staff_role.not.is.null').eq('banned', false));
+  return rows.filter((u) => u.is_admin || (perm && can(u, perm))).map((u) => u.id);
+}
+async function notifyAdmins(text, open, perm) {
+  const ids = await staffIds(perm);
+  await Promise.all(ids.map((id) => notify(id, text, open)));
 }
 
 async function settings() {
@@ -547,7 +554,7 @@ async function approve(l, me, s) {
 }
 
 async function notifyNewListing(row) {
-  const admins = await run(sb.from('users').select('id').eq('is_admin', true).eq('banned', false));
+  const admins = (await staffIds('moderate')).map((id) => ({ id }));
   const specs = specLine(row);
   const low = !isRent(row) && mileageCheck(row, (await settings()).low_km_per_year);
   const cap = `🆕 Waiting for review${isRent(row) ? ' · 🔑 FOR RENT' : ''}\n<b>${esc(row.title)}</b>\n💰 ${isRent(row) ? `${birr(row.price)}/day` : `${birr(row.price)} (${priceTerms(row)})`} · ${esc(row.category)}${low ? `\n⚠️ Low mileage for its age: about ${birrNum(low.avg)} km a year` : ''}${specs ? `\n⚙️ ${esc(specs)}` : ''}${place(row) ? `\n📍 ${esc(place(row))}` : ''}${row.descr ? `\n\n${esc(row.descr).slice(0, 400)}` : ''}`;
@@ -978,7 +985,12 @@ async function route(req, seg, me) {
     return params;
   };
   let p;
-  if (seg[0] === 'admin' && !me.is_admin) fail(403, 'admin');
+  // Admin routes: full admins, or staff with the permission that route needs (lib/staff.js).
+  if (seg[0] === 'admin' && !me.is_admin) {
+    const need = routePerm(seg, req.method);
+    const ok = need === 'any' || need === 'settings' ? isStaff(me) : need ? can(me, need) : false;
+    if (!ok) fail(403, 'admin');
+  }
 
   // ----- session -----
   if (is('GET', 'me')) {
@@ -990,7 +1002,7 @@ async function route(req, seg, me) {
     const countered = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('buyer_id', me.id).eq('status', 'countered'));
     const bookings = await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('owner_id', me.id).eq('status', 'requested'));
     return {
-      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at, pro: isPro(me), pro_until: me.pro_until || null, delala_verified: !!me.delala_verified, business_verified: !!me.business_verified, org_name: me.org_name || '', garage_id: me.garage_id || null, lang: me.lang || null },
+      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at, pro: isPro(me), pro_until: me.pro_until || null, delala_verified: !!me.delala_verified, business_verified: !!me.business_verified, org_name: me.org_name || '', garage_id: me.garage_id || null, lang: me.lang || null, staff_role: me.is_admin ? 'admin' : me.staff_role || null, perms: me.is_admin ? PERM_KEYS : can(me) ? me.staff_perms : [] },
       settings: publicSettings(s),
       bot: botName, offers_waiting: pending + countered, bookings_waiting: bookings,
     };
@@ -1090,29 +1102,29 @@ async function route(req, seg, me) {
   if ((p = is('GET', 'listings/:id'))) {
     const [l] = await Promise.all([getListing(p.id), settings()]);
     const own = l.seller_id === me.id;
-    if (!['approved', 'sold', 'paused'].includes(l.status) && !own && !me.is_admin) fail(404, 'not_found');
+    if (!['approved', 'sold', 'paused'].includes(l.status) && !own && !isMod(me)) fail(404, 'not_found');
     if (!own) await Promise.all([sb.rpc('bump_views', { lid: l.id }), track(me, 'view', l.id)]);
     const rent = isRent(l);
     const [fav, myOffer, offers, guide, stats, seller, booked, myBooking, bookings] = await Promise.all([
       run(sb.from('favs').select('listing_id').eq('user_id', me.id).eq('listing_id', l.id)),
       own || rent ? null : run(sb.from('offers').select('*').eq('listing_id', l.id).eq('buyer_id', me.id).order('created_at', { ascending: false }).limit(1)),
-      !rent && (own || me.is_admin) ? run(sb.from('offers').select(OSEL).eq('listing_id', l.id).order('created_at', { ascending: false })) : null,
+      !rent && (own || isMod(me)) ? run(sb.from('offers').select(OSEL).eq('listing_id', l.id).order('created_at', { ascending: false })) : null,
       rent ? null : guideFor(l),
       sellerStats(l.seller_id),
       run(sb.from('users').select('phone,created_at').eq('id', l.seller_id).single()),
       rent ? run(sb.from('bookings').select('start_date,end_date').eq('listing_id', l.id).eq('status', 'accepted').gte('end_date', today()).order('start_date')) : null,
       rent && !own ? run(sb.from('bookings').select('*').eq('listing_id', l.id).eq('renter_id', me.id).in('status', ['requested', 'accepted']).gte('end_date', today()).order('created_at', { ascending: false }).limit(1)) : null,
-      rent && (own || me.is_admin) ? run(sb.from('bookings').select(BSEL).eq('listing_id', l.id).order('start_date', { ascending: true }).limit(100)) : null,
+      rent && (own || isMod(me)) ? run(sb.from('bookings').select(BSEL).eq('listing_id', l.id).order('start_date', { ascending: true }).limit(100)) : null,
     ]);
     const { msg_id, ...rest } = l;
-    const source = l.broker && (own || me.is_admin) ? await run(sb.from('listing_sources').select('url,owner_note,imported_at').eq('listing_id', l.id).maybeSingle()) : null;
+    const source = l.broker && (own || isMod(me)) ? await run(sb.from('listing_sources').select('url,owner_note,imported_at').eq('listing_id', l.id).maybeSingle()) : null;
     const extras = await listingExtras(FCTX, l, me, await settings(), Q);
-    if (!(own || me.is_admin)) { delete rest.chassis; delete rest.proof_photo; delete rest.proof_code; delete rest.libre_photo; delete rest.photo_hashes; }
+    if (!(own || isMod(me))) { delete rest.chassis; delete rest.proof_photo; delete rest.proof_code; delete rest.libre_photo; delete rest.photo_hashes; }
     return {
       ...rest, ...extras, fav: fav.length > 0, own, source,
       my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
-      contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
+      contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || isMod(me) ? seller.phone : null },
       share_url: deepLink(`L${l.id}`), web_url: APP_URL ? `${APP_URL}${listingPath(l)}` : null,
     };
   }
@@ -1203,7 +1215,7 @@ async function route(req, seg, me) {
     const row = { user_id: me.id, listing_id, price, down_payment: down, months, monthly_income: int(B.monthly_income) || null,
       employment: String(B.employment || '').slice(0, 80), note: String(B.note || '').trim().slice(0, 500) };
     await run(sb.from('finance_requests').insert(row));
-    await notifyAdmins(`💳 <b>Car loan request</b>\n${esc(me.name)}${me.username ? ` (@${me.username})` : ''} · ${esc(me.phone)}\nCar price ${birr(price)}, down payment ${birr(down)}, ${months} months${row.monthly_income ? `\nIncome ${birr(row.monthly_income)}/month` : ''}${row.employment ? ` · ${esc(row.employment)}` : ''}`, 'A');
+    await notifyAdmins(`💳 <b>Car loan request</b>\n${esc(me.name)}${me.username ? ` (@${me.username})` : ''} · ${esc(me.phone)}\nCar price ${birr(price)}, down payment ${birr(down)}, ${months} months${row.monthly_income ? `\nIncome ${birr(row.monthly_income)}/month` : ''}${row.employment ? ` · ${esc(row.employment)}` : ''}`, 'A', 'partners');
     return { ok: true };
   }
 
@@ -1319,7 +1331,7 @@ async function route(req, seg, me) {
     const reason = String(B.reason || '').trim().slice(0, 300);
     const { error } = await sb.from('reports').insert({ listing_id: l.id, user_id: me.id, reason });
     if (error && error.code !== '23505') throw error;
-    if (!error) await notifyAdmins(`⚑ Report on <b>${esc(l.title)}</b>${reason ? `: ${esc(reason)}` : ''}`, 'A');
+    if (!error) await notifyAdmins(`⚑ Report on <b>${esc(l.title)}</b>${reason ? `: ${esc(reason)}` : ''}`, 'A', 'moderate');
     return { ok: true };
   }
 
@@ -1549,11 +1561,42 @@ async function route(req, seg, me) {
     ]);
     return { ...u, ...stats, listings, reports_made: reportsMade };
   }
+  // ----- staff (full admins only: routePerm gives 'staff' to nobody else) -----
+  if (is('GET', 'admin/staff')) {
+    const rows = await run(sb.from('users').select('id,name,username,phone,staff_role,staff_perms,staff_since,last_seen,banned').not('staff_role', 'is', null).order('staff_since', { ascending: false }));
+    const admins = await run(sb.from('users').select('id,name,username,last_seen').eq('is_admin', true));
+    return { staff: rows.filter((u) => u.staff_role && !u.is_admin), admins: admins.filter((a) => a.is_admin !== false), roles: ROLES };
+  }
+  if ((p = is('POST', 'admin/staff/:id'))) {
+    const u = await run(sb.from('users').select('*').eq('id', p.id).maybeSingle());
+    if (!u) fail(404, 'not_found');
+    if (u.is_admin) fail(400, 'already_admin');
+    if (u.banned) fail(400, 'banned');
+    if (B.remove) {
+      await run(sb.from('users').update({ staff_role: null, staff_perms: null, staff_since: null }).eq('id', u.id));
+      await logAction(me, 'staff_remove', u.id, u.staff_role || '');
+      if (u.staff_role) await tg('sendMessage', { chat_id: u.id, parse_mode: 'HTML', text: '👋 Your Mekina360 staff access has ended. Thank you for your help!' });
+      return { ok: true };
+    }
+    const role = ROLES.some((r) => r[0] === B.role) ? B.role : 'custom';
+    const perms = cleanPerms(B.perms && B.perms.length ? B.perms : rolePerms(role));
+    if (!perms.length) fail(400, 'no_permissions');
+    const isNew = !u.staff_role;
+    await run(sb.from('users').update({ staff_role: role, staff_perms: perms, ...(isNew ? { staff_since: now() } : {}) }).eq('id', u.id));
+    await logAction(me, isNew ? 'staff_add' : 'staff_change', u.id, `${role}: ${perms.join(', ')}`);
+    const label = role === 'custom' ? 'Staff' : roleLabel(role);
+    await tg('sendMessage', { chat_id: u.id, parse_mode: 'HTML',
+      text: `${isNew ? '🎉' : '🔧'} <b>${isNew ? `You’re now ${esc(label)} at Mekina360` : `Your Mekina360 access changed: ${esc(label)}`}</b>\nOpen the dashboard from the button below. You’ll also get alerts here for your part of the work.`,
+      ...(APP_URL ? { reply_markup: { inline_keyboard: [[{ text: '🛠 Open the dashboard', web_app: { url: `${APP_URL}/?open=A` } }]] } } : {}) });
+    return { ok: true, role, perms };
+  }
   if ((p = is('POST', 'admin/users/:id'))) {
     const u = await run(sb.from('users').select('*').eq('id', p.id).maybeSingle());
     if (!u) fail(404, 'not_found');
     const patch = {};
     for (const k of ['verified', 'banned', 'is_admin']) if (B[k] !== undefined) patch[k] = !!B[k];
+    // Support staff can verify or block ordinary users; only admins change admins or other staff.
+    if (!me.is_admin && ('is_admin' in patch || u.is_admin || u.staff_role)) fail(403, 'admin');
     if (u.id === me.id && (patch.banned || patch.is_admin === false)) fail(400, 'self');
     await run(sb.from('users').update(patch).eq('id', u.id));
     if (patch.banned) {
@@ -1586,6 +1629,7 @@ async function route(req, seg, me) {
 
   if (is('GET', 'admin/settings')) return { ...(await settings()), _links: { mode: linkMode(), example: deepLink('L123'), bot: botName, main_mini_app: hasMainApp, app_url: APP_URL } };
   if (is('POST', 'admin/settings')) {
+    if (!me.is_admin) for (const k of Object.keys(B)) if (!STAFF_SETTINGS[k] || !can(me, STAFF_SETTINGS[k])) fail(403, 'admin');
     const rows = [];
     for (const [k, v] of Object.entries(B)) {
       const t = SETTING_TYPES[k];
@@ -1686,11 +1730,11 @@ async function route(req, seg, me) {
   // ----- comments on listings -----
   if ((p = is('GET', 'listings/:id/comments'))) {
     const l = await getListing(p.id);
-    if (!['approved', 'sold'].includes(l.status) && l.seller_id !== me.id && !me.is_admin) fail(404, 'not_found');
+    if (!['approved', 'sold'].includes(l.status) && l.seller_id !== me.id && !isMod(me)) fail(404, 'not_found');
     let q = sb.from('comments').select(CSEL).eq('listing_id', l.id).order('created_at', { ascending: true }).limit(300);
-    if (!me.is_admin) q = q.eq('hidden', false);
+    if (!isMod(me)) q = q.eq('hidden', false);
     const rows = await run(q);
-    return rows.map((c) => ({ ...c, is_seller: c.user_id === l.seller_id, mine: c.user_id === me.id, can_delete: c.user_id === me.id || l.seller_id === me.id || me.is_admin }));
+    return rows.map((c) => ({ ...c, is_seller: c.user_id === l.seller_id, mine: c.user_id === me.id, can_delete: c.user_id === me.id || l.seller_id === me.id || isMod(me) }));
   }
   if ((p = is('POST', 'listings/:id/comments'))) {
     const s = await settings();
@@ -1718,9 +1762,9 @@ async function route(req, seg, me) {
   if ((p = is('DELETE', 'comments/:id'))) {
     const c = await run(sb.from('comments').select('*, listing:listings(seller_id)').eq('id', p.id).maybeSingle());
     if (!c) fail(404, 'not_found');
-    if (c.user_id !== me.id && c.listing?.seller_id !== me.id && !me.is_admin) fail(403, 'forbidden');
+    if (c.user_id !== me.id && c.listing?.seller_id !== me.id && !isMod(me)) fail(403, 'forbidden');
     await run(sb.from('comments').delete().eq('id', c.id));
-    if (c.user_id !== me.id && me.is_admin) await logAction(me, 'delete_comment', c.id, c.body);
+    if (c.user_id !== me.id && isMod(me)) await logAction(me, 'delete_comment', c.id, c.body);
     return { ok: true };
   }
 
@@ -1733,7 +1777,7 @@ async function route(req, seg, me) {
     if (t.user_id === me.id) fail(400, 'own_content');
     const { error } = await sb.from('flags').insert({ kind: p.kind, target_id: t.id, reporter_id: me.id, reason: String(B.reason || '').slice(0, 300) });
     if (error && error.code !== '23505') throw error;
-    if (!error) await notifyAdmins(`🚩 New report on a listing comment${B.reason ? `: ${esc(String(B.reason).slice(0, 100))}` : ''}`, 'A');
+    if (!error) await notifyAdmins(`🚩 New report on a listing comment${B.reason ? `: ${esc(String(B.reason).slice(0, 100))}` : ''}`, 'A', 'moderate');
     return { ok: true };
   }
 

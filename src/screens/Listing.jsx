@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   api, tg, qs, birr, ago, errText, toast, confirmBox, haptic, openTg, openLink, km, place, isPartsCategory,
   transLabel, fuelLabel, driveLabel, dutyLabel, libreLabel, accidentLabel, serviceLabel, chargingLabel, rentModeLabel,
-  mileageCheck, rentalDays, rentalQuote, listingPath,
-} from '../lib.js';
+  mileageCheck, rentalDays, rentalQuote, listingPath, userCan } from '../lib.js';
 import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle, useDesktop } from '../ui.jsx';
 import { ListingExtras } from './Features.jsx';
 import { LoanCalc, RunningCost } from './Calc.jsx';
@@ -472,7 +471,7 @@ export default function Listing({ id, share: shareRef }) {
         </section>
       )}
 
-      {me.user.is_admin && (
+      {userCan(me.user, 'moderate') && (
         <section className="block admin-tools">
           <h2><Icon n="gear" size={16} /> Admin</h2>
           <div className="btn-grid">

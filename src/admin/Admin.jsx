@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, qs, birr, num, ago, dateTime, errText, toast, haptic, confirmBox, openTg, shrink, specLine, birrRange, mileageCheck, rentalDays } from '../lib.js';
+import { api, qs, birr, num, ago, dateTime, errText, toast, haptic, confirmBox, openTg, shrink, specLine, birrRange, mileageCheck, rentalDays, userCan } from '../lib.js';
+import { TAB_PERMS, roleLabel } from '../../lib/staff.js';
+import StaffAdmin from './StaffAdmin.jsx';
 import PostMaker from './PostMaker.jsx';
 import FeaturesAdmin, { ProofCheck } from './FeaturesAdmin.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Chips, Loader, Empty, Sheet, Field, Toggle, Stat, Row, Avatar, Seg } from '../ui.jsx';
@@ -18,6 +20,7 @@ const SECTIONS = [
   ['settings', 'Settings', 'gear'],
   ['broadcast', 'Broadcast', 'megaphone'],
   ['posts', 'Post maker', 'camera'],
+  ['staff', 'Staff', 'shield'],
   ['log', 'Activity log', 'list'],
 ];
 
@@ -34,14 +37,18 @@ async function doAct(path, body, msg, after) {
 }
 
 export default function Admin({ tab: initial, user }) {
-  const [tab, setTab] = useState(initial || 'overview');
+  const { me } = useApp();
+  const u0 = me.user;
+  // Staff only see the parts they were given (lib/staff.js).
+  const sections = SECTIONS.filter(([k]) => u0.is_admin || (TAB_PERMS[k] === 'any' ? userCan(u0, 'any') : TAB_PERMS[k] && userCan(u0, TAB_PERMS[k])));
+  const [tab, setTab] = useState(sections.some(([k]) => k === initial) ? initial : sections[0]?.[0] || 'overview');
   const [stats, reloadStats] = useLoad(() => api('admin/stats'), []);
   const badge = { listings: stats?.pending, reports: stats?.reports, community: stats?.flags, rentals: stats?.bookings_waiting, finance: stats?.finance_new };
   return (
     <div className="page admin">
-      <h1 className="page-title">Admin dashboard</h1>
+      <h1 className="page-title">{u0.is_admin ? 'Admin dashboard' : `Staff dashboard · ${u0.staff_role === 'custom' ? 'Staff' : roleLabel(u0.staff_role)}`}</h1>
       <div className="admin-tabs">
-        {SECTIONS.map(([k, l, ic]) => (
+        {sections.map(([k, l, ic]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); reloadStats(); }}>
             <Icon n={ic} size={16} />{l}{badge[k] > 0 && <span className="dot inline">{badge[k]}</span>}
           </button>
@@ -61,6 +68,7 @@ export default function Admin({ tab: initial, user }) {
       {tab === 'broadcast' && <Broadcast />}
       {tab === 'posts' && <PostMaker />}
       {tab === 'log' && <Log />}
+      {tab === 'staff' && <StaffAdmin />}
     </div>
   );
 }
@@ -331,7 +339,7 @@ function UserSheet({ id, onClose, onChange }) {
             <Stat label="Live" value={u.active} /><Stat label="Sold" value={u.sold} /><Stat label="Reports made" value={u.reports_made} />
           </div>
           <Toggle label="Verified seller" hint="Shows a Verified badge. Can skip review if auto-approve is on in Settings." checked={u.verified} onChange={(v) => set({ verified: v })} />
-          <Toggle label="Admin" hint="Full access to this dashboard." checked={u.is_admin} onChange={(v) => !self && set({ is_admin: v }, v ? `Make ${u.name} an admin? They will be able to control everything.` : null)} />
+          {me.user.is_admin && <Toggle label="Admin" hint="Full access to this dashboard. For limited access, use the Staff tab." checked={u.is_admin} onChange={(v) => !self && set({ is_admin: v }, v ? `Make ${u.name} an admin? They will be able to control everything.` : null)} />}
           <Toggle label="Banned" hint="Blocks the account and removes their live listings and requests." checked={u.banned} onChange={(v) => !self && set({ banned: v }, v ? `Ban ${u.name}? Their live listings will be removed.` : null)} />
           <div className="offer-actions">
             {u.username && <Btn size="sm" kind="ghost" icon="chat" onClick={() => openTg(`https://t.me/${u.username}`)}>Message</Btn>}
