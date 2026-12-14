@@ -217,10 +217,11 @@ Open http://localhost:3000 to use the website version; **Log in with Telegram** 
 ## Backups
 Supabase free has no automatic backups. Once you have real users, export the database regularly with `pg_dump` (Supabase shows the connection string under **Connect**).
 
-## Bot look (welcome card and pickers)
-- The welcome card and every picker are sent as Telegram **rich messages** (`sendRichMessage`, Bot API 10.3), so the buttons sit inside the message itself. If Telegram refuses one, the bot sends normal buttons under the message and tries rich again after 10 minutes. Admin › Settings › Bot › "Buttons inside the message" turns it off.
-- `/start` and `/menu` show a welcome card with big buttons: Buy, Rent, Sell (green), What's it worth, Help me find a car, Price guide, EV chargers, My listings, Help. Buttons are coloured with Telegram's `style` field (Telegram apps from February 2026 onward; older apps show plain buttons).
-- First visit asks "Where are you?" with a paginated city picker (‹ 2 / 3 ›) and **Skip for now**. `/city` changes it. Saved in `users.home_city`.
-- `/find` (Help me find a car) goes step by step: make (with counts) → model → budget → results.
-- Selling in the chat uses pickers for make, model (from the built-in model list), year and area/city. Typing still works at every step.
-- Code: `lib/botUi.js` (pager, pickers, welcome card). Run `supabase/schema.sql` again for the `home_city` column and call `/api/setup` once to update the bot's command list.
+## Bot look (buttons inside the message)
+- Every message the bot sends to a person goes out as a Telegram **rich message** (`sendRichMessage`, Bot API 10.3): a heading, the text, photos, and the buttons **inside** the message. This happens in one place, `richTransport()` in `lib/botUi.js`, which wraps the API's `tg()`; channel and group posts are not changed.
+- Bottom-keyboard buttons (❌ Cancel, Skip, ✅ Done with photos, the old main menu) become in-message buttons; tapping one acts exactly like typing it. Only "📱 Share my number" stays on the bottom keyboard, because Telegram allows it only there.
+- Edits (approve/reject, sold, page arrows, removing buttons) keep the message's photo and text.
+- If Telegram refuses a rich message, the original message is sent instead. Admin › Settings › Bot › "Buttons inside the message" turns the whole thing off.
+- `/start` and `/menu` show the welcome card: Buy, Rent, Sell, What's it worth, Help me find a car, Price guide, EV chargers, My listings, Help.
+- `/find` (Help me find a car): make (with counts) → model → budget → results. `/city` sets the user's city (optional; not asked at start).
+- Selling in the chat uses paginated pickers (‹ 1 / 4 ›) for make, model, year and area/city; typing still works.

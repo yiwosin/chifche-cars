@@ -2,6 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import { handleBot } from '../lib/bot.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { richTransport } from '../lib/botUi.js';
 import { watermark } from '../lib/watermark.js';
 import { seoRoute, pingIndexNow, listingPath } from '../lib/seo.js';
 import { WEIGHTS, buildProfile, rankForYou, rankSimilar } from '../lib/recommend.js';
@@ -121,7 +123,11 @@ const deepLink = (param) => {
 const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.round((arr.length - 1) * p)))];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function tg(method, body) { return tgCall(method, body); }
+// Messages to people go out as rich messages (buttons inside the message); see lib/botUi.js.
+const tgAls = new AsyncLocalStorage();
+let richPref = true;
+const tgRich = richTransport((m, b) => tgCall(m, b), { enabled: () => tgAls.getStore()?.rich ?? richPref, message: () => tgAls.getStore()?.msg });
+function tg(method, body) { return tgRich(method, body); }
 const tgCall = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
 }).then((r) => r.json()).catch(() => ({ ok: false }));
@@ -142,6 +148,7 @@ async function settings() {
   const s = { ...DEFAULTS };
   rows.forEach((r) => { if (r.key in DEFAULTS) s[r.key] = r.value; });
   linkPref = s.channel_link;
+  richPref = s.bot_rich !== false;
   return s;
 }
 
@@ -1823,7 +1830,9 @@ const FCTX = {
 async function bot(req, res) {
   if (!env.WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== env.WEBHOOK_SECRET) return res.status(403).end();
   if (!botLoaded) { botLoaded = true; await loadBotName(); }
-  try { if (!(await featureBot(req.body || {}, FCTX))) await handleBot(req.body || {}, BOT_CTX); } catch (e) { console.error(e); }
+  const u = req.body || {};
+  const rich = (await settings().catch(() => ({}))).bot_rich !== false;
+  try { await tgAls.run({ rich, msg: u.callback_query?.message }, async () => { if (!(await featureBot(u, FCTX))) await handleBot(u, BOT_CTX); }); } catch (e) { console.error(e); }
   return res.status(200).json({ ok: true });
 }
 
