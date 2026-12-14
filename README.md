@@ -140,7 +140,7 @@ Ranking also depends on things code can't do: many real listings, fresh content,
 You can sell cars **for their owners** under your own account. `tools/import-ads.mjs` reads the ads on your computer (for example from mekina.net), removes the owners' phone numbers and sends the cars to your review queue. They only go live when you approve them, after the owner has agreed. Broker cars show a **Broker listing** badge, and only admins see the link to the original ad. To set it up, add `IMPORT_KEY` in Vercel, then follow [tools/IMPORT.md](tools/IMPORT.md).
 
 ## Growth and trust features (Admin → Features)
-26 features from the Mekina360 strategy, each with its own on/off switch in **Admin → Features → Switches**. A feature that is off disappears from the app, the bot and the API. They are all on after this update; switch off what you're not ready for.
+27 features (26 from the Mekina360 strategy, plus Forward to import), each with its own on/off switch in **Admin → Features → Switches**. A feature that is off disappears from the app, the bot and the API. They are all on after this update; switch off what you're not ready for.
 
 **After updating:** run `supabase/schema.sql` again in the Supabase SQL editor (it only adds what's missing), then open `https://<your-app>/api/setup?secret=<WEBHOOK_SECRET>` once so the bot receives channel posts.
 
@@ -148,7 +148,7 @@ You can sell cars **for their owners** under your own account. `tools/import-ads
 |---|---|
 | Trust | EV Battery Passport · Home charging check · Parts score · Mileage Memory (chassis number history) · One car, one listing · Live-proof photo · Safe handover (deposit paid straight to the seller, printable Amharic/English sale agreement) · Pre-purchase garage check |
 | Rentals | EV trip check · Charger status (also `/chargers` in the bot) · Diaspora packages · Wedding convoy · NGO & embassy leasing (printable proposal) · Ride-hailing driver weekly rentals and rent-to-own |
-| Growth | Channel Bot for brokers · Verified broker programme with co-broker splits · Private buyer requests · Price index cards · Share to sell faster |
+| Growth | Forward to import (admins) · Channel Bot for brokers · Verified broker programme with co-broker splits · Private buyer requests · Price index cards · Share to sell faster |
 | Revenue | Broker Pro · Paid boost · Paperwork runner · Finance leads (CSV) · Insurance referral · Home charger install · Valuation API for banks |
 
 What needs you before some features are useful:
@@ -158,6 +158,14 @@ What needs you before some features are useful:
 - **Payments**: Pro and boosts are confirmed by an admin in Features → Payments. To take payments online, add `CHAPA_SECRET_KEY` (from your Chapa dashboard) in Vercel; Chapa's callback is `/api/pay/callback`, and every payment is checked with Chapa before it counts. Mekina360 never holds deposits: buyers pay sellers directly.
 - **Valuation API**: create a key per bank in Features → API & leads. Banks call `GET /api/v1/valuation?make=Toyota&model=Vitz&year=2014&mileage=98000` with the header `x-api-key`.
 - Listings made in the bot chat and by the broker import tool skip the in-app-only steps (chassis number, live photo).
+
+### Forward to import (admins)
+Forward a car post from any Telegram channel or group to the bot. The bot reads the make, model, year, mileage, price, gearbox, fuel, duty, libre, colour, area and more (English and Amharic, including Ethiopian-calendar years and prices like “1.45 ሚሊዮን”), saves the photos (albums too) and replies with a preview:
+- **Publish** puts it live as your broker listing and posts it to the channel. The seller's phone numbers, @usernames and links are removed from the description.
+- **Edit in app** opens the draft to fix anything that's missing.
+- **Discard** deletes it.
+
+The original link and the seller's contact are kept in the listing's source, which only admins can see. Publish only after the owner has agreed. Optional: add `ANTHROPIC_API_KEY` in Vercel and Claude reads each post too (better with messy or mixed-language posts); without it the bot uses its built-in patterns.
 
 ## Channel links
 Choose what the **View & make an offer** button opens in **Admin > Settings > Channel links**:

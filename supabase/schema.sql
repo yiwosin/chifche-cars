@@ -454,3 +454,15 @@ alter table charger_reports enable row level security;
 alter table partner_channels enable row level security;
 alter table payments enable row level security;
 alter table api_keys enable row level security;
+
+-- Forward to import (admins): photos of a forwarded post (albums arrive one photo at a time).
+create table if not exists forward_photos (
+  id bigserial primary key,
+  src text not null,
+  url text not null,
+  msg_id bigint not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists forward_photos_src_idx on forward_photos (src, msg_id);
+alter table forward_photos enable row level security;
+create unique index if not exists listings_channel_src_uq on listings (channel_src);

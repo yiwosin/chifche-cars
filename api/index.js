@@ -1803,14 +1803,15 @@ const BOT_CTX = {
 };
 // What lib/features.js needs from this file.
 async function submitDraft(l, me, s) {
-  const v = validate({ ...l }, s, l.seller_id, false);
+  // Posts an admin forwarded from another channel skip the in-app-only steps (chassis number, live photo).
+  const v = validate({ ...l }, String(l.channel_src || '').startsWith('fw:') ? { ...s, min_photos: 1 } : s, l.seller_id, false, {}, { lenient: String(l.channel_src || '').startsWith('fw:') });
   const [row] = await run(sb.from('listings').update({ ...v, kind: 'sale', status: 'pending', updated_at: now() }).eq('id', l.id).select());
   await afterSave(FCTX, row, s);
   await notifyNewListing(row);
 }
 const FCTX = {
   sb, tg, run, cnt, fail, esc, birr, now, ago, clean, settings, notify, notifyAdmins, logAction, getListing, deepLink, photoBase, caption, priceIndex, valuation,
-  watermark, upsertUser, submitDraft, get APP_URL() { return APP_URL; },
+  watermark, upsertUser, submitDraft, validate, approve, get APP_URL() { return APP_URL; },
 };
 async function bot(req, res) {
   if (!env.WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== env.WEBHOOK_SECRET) return res.status(403).end();
