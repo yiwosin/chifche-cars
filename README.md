@@ -225,3 +225,16 @@ Supabase free has no automatic backups. Once you have real users, export the dat
 - `/start` and `/menu` show the welcome card: Buy, Rent, Sell, What's it worth, Help me find a car, Price guide, EV chargers, My listings, Help.
 - `/find` (Help me find a car): make (with counts) → model → budget → results. `/city` sets the user's city (optional; not asked at start).
 - Selling in the chat uses paginated pickers (‹ 1 / 4 ›) for make, model, year and area/city; typing still works.
+
+## Amharic
+- **Bot:** the first /start asks for the language with two big buttons (🇪🇹 አማርኛ / 🇬🇧 English). The welcome card always has a 🌐 button to switch, and `/language` shows the choice again. Translation happens in one place (`lib/botAm.js`, applied by the message layer in `lib/botUi.js`): questions, buttons and guidance are in Amharic; car names, specs, prices and commands stay English, the way Ethiopian car channels write them.
+- **App:** the first open shows "ቋንቋ ይምረጡ · Choose language". A 🌐 አማ/EN button is always at the top, and Me › Language also opens it. Texts are in `src/i18n.js`; anything not listed there stays English.
+- The choice is saved on the account (`users.lang`), so the bot and the app use the same language.
+
+## Manual payments (Broker Pro, featured listings, services)
+- Add your accounts in **Admin › Features › Payments › Your accounts** (Telebirr, CBE, any bank: name, number, account name).
+- People choose what to pay for (Broker Pro 30 or 90 days, Featured listing, or a priced service request like a battery test), see your accounts with a Copy button, pay, and upload a screenshot.
+- Screenshots go to a **private** storage bucket (`receipts`). Admins see them through links that expire after an hour.
+- Every admin gets a Telegram message with the screenshot and ✅ Confirm / ❌ Reject buttons. In the admin dashboard you can also reject with a reason; the person gets a message either way. Confirming applies Pro, the featured badge or marks the service paid.
+- Each person can have at most 3 payments waiting. If `CHAPA_SECRET_KEY` is set, "Pay online" also appears.
+- Run `supabase/schema.sql` again for the new columns and the `receipts` bucket.

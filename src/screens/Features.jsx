@@ -1,5 +1,6 @@
+import { t, getLang } from '../i18n.js';
 // App screens and listing blocks for the growth and trust features (Admin → Features switches them on and off).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, qs, birr, num, dateTime, errText, toast, haptic, shrink, openTg, openLink, confirmBox, tg, km } from '../lib.js';
 import { useApp, Icon, Btn, Badge, Field, Toggle, Seg, Sheet, Loader, Empty, StatusChip, ListingCard, listingName } from '../ui.jsx';
 import { DESTINATIONS, CHARGER_STATUS, REQUEST_STATUS, tripCheck, usableRange, chargeHours, estimateKwh, weeklyEnergy, requestLabel } from '../../lib/featureList.js';
@@ -114,7 +115,7 @@ export function ListingExtras({ l, reload }) {
           <div className="list">
             {l.group.map((g) => (
               <button key={g.id} className="link-row" onClick={() => nav.push({ s: 'listing', id: g.id })}>
-                <span className="grow">{birr(g.price)}</span>{g.broker ? <Badge>Broker</Badge> : <Badge tone="ok">Owner</Badge>}<Icon n="chevron" size={16} />
+                <span className="grow">{birr(g.price)}</span>{g.broker ? <Badge>{t('Broker')}</Badge> : <Badge tone="ok">Owner</Badge>}<Icon n="chevron" size={16} />
               </button>
             ))}
           </div>
@@ -256,34 +257,113 @@ function CobrokerSheet({ open, onClose, l }) {
   );
 }
 
-export function PaySheet({ open, onClose, purpose, listingId, amount, title }) {
+// Paying: online with Chapa (if set up) or by transfer to one of the admin's accounts with a screenshot.
+export function PaySheet({ open, onClose, purpose, listingId, requestId, amount, title }) {
   const { me } = useApp();
+  const accounts = me.settings.pay_accounts || [];
+  const [shot, setShot] = useState('');
   const [ref, setRef] = useState('');
+  const [acct, setAcct] = useState(0);
   const [out, setOut] = useState(null);
   const [busy, setBusy] = useState(false);
-  const start = async () => {
+  const [copied, setCopied] = useState(-1);
+  const fileRef = useRef(null);
+  const close = () => { setOut(null); setShot(''); setRef(''); onClose(); };
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try { setShot(await shrink(f, 1600)); } catch { toast('Could not read that image. Try another screenshot.'); }
+  };
+  const copy = async (i, text) => {
+    try { await navigator.clipboard.writeText(text); } catch { /* old browsers */ }
+    setCopied(i); haptic(); setTimeout(() => setCopied(-1), 1500);
+  };
+  const send = async (online) => {
     setBusy(true);
     try {
-      const r = await api('pay/start', { method: 'POST', body: { purpose, listing_id: listingId, reference: ref } });
-      if (r.checkout_url) { openLink(r.checkout_url); onClose(); } else setOut(r);
+      const a = accounts[acct];
+      const body = { purpose, listing_id: listingId, request_id: requestId, ...(online ? {} : { receipt: shot, reference: ref, account: a ? `${a.bank} · ${a.number}` : '' }) };
+      const r = await api('pay/start', { method: 'POST', body });
+      if (r.checkout_url) { openLink(r.checkout_url); close(); } else { haptic(); setOut(r); }
     } catch (e) { toast(errText(e)); }
     setBusy(false);
   };
   return (
-    <Sheet open={open} onClose={() => { setOut(null); onClose(); }} title={title}>
-      {out ? <p className="small">✅ Received. An admin will confirm your payment of {birr(out.amount)} and you’ll get a message on Telegram.</p> : (
+    <Sheet open={open} onClose={close} title={title}>
+      {out ? (
+        <div className="pay-done">
+          <span className="empty-ic"><Icon n="clock" size={26} /></span>
+          <b>{t('Waiting for confirmation')}</b>
+          <p className="small">{getLang() === 'am' ? `የ${birr(out.amount)} ክፍያዎ ደርሶናል። አረጋግጠን በTelegram መልዕክት እንልክልዎታለን።` : `We received your payment of ${birr(out.amount)}. We’ll check it and send you a message on Telegram.`}</p>
+          <Btn kind="ghost" className="wide" onClick={close}>OK</Btn>
+        </div>
+      ) : (
         <>
           <p className="big">{birr(amount)}</p>
-          {me.settings.chapa ? <p className="small">You’ll pay with Telebirr, CBE Birr or card on the secure Chapa page.</p> : (
+          {me.settings.chapa && (
             <>
-              <p className="small pre">{me.settings.pay_instructions}</p>
-              <Field label="Payment reference"><input maxLength={80} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Transaction number" /></Field>
+              <Btn className="wide" icon="card" disabled={busy} onClick={() => send(true)}>{t('Pay online')}</Btn>
+              <p className="muted small center">Telebirr, CBE Birr {getLang() === 'am' ? 'ወይም ካርድ' : 'or card'} · Chapa</p>
+              <div className="or"><span>{getLang() === 'am' ? 'ወይም በባንክ ዝውውር' : 'or pay by transfer'}</span></div>
             </>
           )}
-          <Btn className="wide" disabled={busy || (!me.settings.chapa && !ref)} onClick={start}>{me.settings.chapa ? 'Pay now' : 'Send reference'}</Btn>
+          <p className="small">{getLang() === 'am' ? 'ገንዘቡን ከታች ወዳለው አካውንት ይላኩ፣ ከዚያ የክፍያውን ስክሪንሾት ይጫኑ። አረጋግጠን እናሳውቅዎታለን።' : me.settings.pay_instructions}</p>
+          {accounts.length > 0 ? (
+            <div className="pay-accounts" role="radiogroup" aria-label={t('Our accounts')}>
+              {accounts.map((a, i) => (
+                <div key={i} className={`pay-account ${acct === i ? 'on' : ''}`} role="radio" aria-checked={acct === i} tabIndex={0} onClick={() => setAcct(i)} onKeyDown={(e) => e.key === 'Enter' && setAcct(i)}>
+                  <div className="grow">
+                    <b>{a.bank}</b>
+                    <div className="pay-number">{a.number}</div>
+                    <div className="muted small">{a.holder}{a.note ? ` · ${a.note}` : ''}</div>
+                  </div>
+                  <Btn size="sm" kind="ghost" icon={copied === i ? 'check' : 'copy'} onClick={(e) => { e.stopPropagation(); setAcct(i); copy(i, a.number); }}>{copied === i ? 'Copied' : 'Copy'}</Btn>
+                </div>
+              ))}
+            </div>
+          ) : <div className="notice warn small">{getLang() === 'am' ? 'የክፍያ አካውንት ገና አልተጨመረም። እባክዎ ድጋፍ ያግኙ።' : 'No payment account has been added yet. Please contact support.'}</div>}
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
+          {shot ? (
+            <div className="receipt-preview">
+              <img src={shot} alt="Payment screenshot" />
+              <Btn size="sm" kind="ghost" icon="image" onClick={() => fileRef.current?.click()}>{t('Change screenshot')}</Btn>
+            </div>
+          ) : (
+            <button className="receipt-drop" onClick={() => fileRef.current?.click()} disabled={!accounts.length}>
+              <Icon n="image" size={26} />
+              <b>{t('Upload payment screenshot')}</b>
+              <span className="muted small">{getLang() === 'am' ? 'የTelebirr ወይም የባንክ መልዕክቱ ስክሪንሾት' : 'The Telebirr or bank confirmation screen'}</span>
+            </button>
+          )}
+          <Field label="Reference number (optional)"><input maxLength={80} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. FT24…" /></Field>
+          <Btn className="wide" icon="send" disabled={busy || !shot} onClick={() => send(false)}>{busy ? '…' : t('Send for confirmation')}</Btn>
         </>
       )}
     </Sheet>
+  );
+}
+
+const PAY_LABEL = { pro: 'Broker Pro · 30 days', pro3: 'Broker Pro · 90 days', boost: 'Featured listing', service: 'Service' };
+export function MyPayments() {
+  const [rows, setRows] = useState(null);
+  useEffect(() => { api('payments/mine').then(setRows).catch(() => setRows([])); }, []);
+  const chip = { paid: ['approved', 'Payment confirmed'], pending: ['pending', 'Waiting for confirmation'], rejected: ['rejected', 'Payment not confirmed'], cancelled: ['removed', 'Cancelled'], failed: ['removed', 'Cancelled'] };
+  return (
+    <div className="page">
+      <h1 className="page-title"><Icon n="receipt" size={22} /> {t('My payments')}</h1>
+      {!rows ? <Loader /> : rows.length === 0 ? <Empty icon="receipt" title={getLang() === 'am' ? 'እስካሁን ክፍያ የለም' : 'No payments yet'} /> : (
+        <div className="list">{rows.map((p) => (
+          <div key={p.id} className="block req">
+            <div className="grow"><b>{PAY_LABEL[p.purpose] || p.purpose}</b> · {birr(p.amount)}
+              <div className="small muted">{dateTime(p.created_at)}{p.account ? ` · ${p.account}` : ''}</div>
+              {p.status === 'rejected' && p.note && <div className="small notice warn">{p.note}</div>}
+            </div>
+            <StatusChip s={(chip[p.status] || ['', p.status])[0]} label={(chip[p.status] || ['', p.status])[1]} />
+          </div>
+        ))}</div>
+      )}
+    </div>
   );
 }
 
@@ -482,6 +562,7 @@ export function RequestDetail({ id }) {
   const [r, setR] = useState(null);
   const [f, setF] = useState({});
   const [print, setPrint] = useState('');
+  const [pay, setPay] = useState(false);
   const load = () => api(`requests/${id}`).then(setR).catch((e) => { toast(errText(e)); nav.pop(); });
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (body, msg) => { try { await api(`requests/${id}/action`, { method: 'POST', body }); haptic(); if (msg) toast(msg); load(); } catch (e) { toast(errText(e)); } };
@@ -500,21 +581,25 @@ export function RequestDetail({ id }) {
     <div className="page">
       <h1 className="page-title">{r.label} <StatusChip s={r.status} label={statusLabel(r.status)} /></h1>
       <p className="muted small">#{r.id} · {dateTime(r.created_at)}{r.user && !asker ? ` · from ${r.user.name}` : ''}</p>
+      {asker && Number(d.price) > 0 && !['cancelled', 'closed'].includes(r.status) && (d.paid
+        ? <div className="notice ok small"><Icon n="check" size={16} /> {t('Payment confirmed')} · {birr(d.price)}</div>
+        : <div className="notice"><Icon n="card" size={16} /><span className="grow">{birr(d.price)}</span><Btn size="sm" icon="card" onClick={() => setPay(true)}>Pay now</Btn></div>)}
+      <PaySheet open={pay} onClose={() => { setPay(false); load(); }} purpose="service" requestId={r.id} amount={d.price} title={r.label} />
       {r.listing && <button className="link-row" onClick={() => openListing(r.listing.id)}><Icon n="car" size={16} /><span className="grow">{listingName(r.listing)} · {birr(r.listing.price)}</span><Icon n="chevron" size={16} /></button>}
       {r.garage && <p className="small"><Icon n="wrench" size={14} /> {r.garage.name}{r.garage.phone ? ` · ${r.garage.phone}` : ''}</p>}
       <section className="block"><dl className="req-kv">{Object.entries(d).filter(([, v]) => v !== '' && v !== null).map(([k, v]) => <div key={k}><dt>{k.replace(/_/g, ' ')}</dt><dd>{typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)}</dd></div>)}</dl></section>
       {r.contact && (
         <section className="block"><h2>Contact</h2><p>{r.contact.name}{r.contact.phone ? ` · ${r.contact.phone}` : ''}</p>
-          <div className="btn-row">{r.contact.username && <Btn size="sm" icon="chat" onClick={() => openTg(`https://t.me/${r.contact.username}`)}>Message</Btn>}{r.contact.phone && <a className="btn ghost sm" href={`tel:${r.contact.phone}`}><Icon n="phone" size={16} />Call</a>}</div></section>
+          <div className="btn-row">{r.contact.username && <Btn size="sm" icon="chat" onClick={() => openTg(`https://t.me/${r.contact.username}`)}>{t('Message')}</Btn>}{r.contact.phone && <a className="btn ghost sm" href={`tel:${r.contact.phone}`}><Icon n="phone" size={16} />{t('Call')}</a>}</div></section>
       )}
       {res.admin_note && <div className="notice"><Icon n="chat" size={16} /> {res.admin_note}</div>}
 
       {r.type === 'reservation' && target && r.status === 'new' && (
-        <div className="btn-row"><Btn icon="check" onClick={() => act({ action: 'accept' }, 'Confirmed. The car is reserved.')}>I received the deposit</Btn><Btn kind="ghost" onClick={() => act({ action: 'decline' })}>Decline</Btn></div>
+        <div className="btn-row"><Btn icon="check" onClick={() => act({ action: 'accept' }, 'Confirmed. The car is reserved.')}>I received the deposit</Btn><Btn kind="ghost" onClick={() => act({ action: 'decline' })}>{t('Decline')}</Btn></div>
       )}
       {r.type === 'reservation' && r.status === 'accepted' && <Handover r={r} onPrint={() => setPrint('agreement')} />}
       {r.type === 'cobroker' && target && r.status === 'new' && (
-        <div className="btn-row"><Btn icon="check" onClick={() => act({ action: 'accept' })}>Accept {100 - d.split_pct}% for me / {d.split_pct}% for them</Btn><Btn kind="ghost" onClick={() => act({ action: 'decline' })}>Decline</Btn></div>
+        <div className="btn-row"><Btn icon="check" onClick={() => act({ action: 'accept' })}>Accept {100 - d.split_pct}% for me / {d.split_pct}% for them</Btn><Btn kind="ghost" onClick={() => act({ action: 'decline' })}>{t('Decline')}</Btn></div>
       )}
       {['battery_check', 'garage_check'].includes(r.type) && r.status === 'done' && res.checked_at && (
         <section className="block"><h2>Result</h2>
@@ -555,7 +640,7 @@ export function RequestDetail({ id }) {
         <section className="block"><h2>Propose one of your cars</h2>
           {!mine ? <Loader /> : mine.length === 0 ? <p className="muted small">You have no live listings.</p> : (
             <>
-              <Field label="Car"><select value={f.listing_id || ''} onChange={(e) => setF({ ...f, listing_id: e.target.value })}><option value="">Choose</option>{mine.map((l) => <option key={l.id} value={l.id}>{l.title} · {birr(l.price)}</option>)}</select></Field>
+              <Field label="Car"><select value={f.listing_id || ''} onChange={(e) => setF({ ...f, listing_id: e.target.value })}><option value="">{t('Choose')}</option>{mine.map((l) => <option key={l.id} value={l.id}>{l.title} · {birr(l.price)}</option>)}</select></Field>
               <Field label="Note"><input maxLength={300} value={f.note || ''} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
               <Btn disabled={!f.listing_id} onClick={() => act({ action: 'propose', listing_id: f.listing_id, note: f.note }, 'Sent to the buyer.')}>Propose</Btn>
             </>
@@ -608,7 +693,7 @@ function Agreement({ r, onBack }) {
   const name = listingName(l);
   return (
     <div className="page printable">
-      <div className="no-print btn-row"><Btn kind="ghost" icon="back" onClick={onBack}>Back</Btn><Btn icon="download" onClick={() => window.print()}>Print</Btn></div>
+      <div className="no-print btn-row"><Btn kind="ghost" icon="back" onClick={onBack}>{t('Back')}</Btn><Btn icon="download" onClick={() => window.print()}>Print</Btn></div>
       <h1>የተሽከርካሪ ሽያጭ ውል · Vehicle Sale Agreement</h1>
       <p>ቀን / Date: {new Date().toLocaleDateString('en-GB')}</p>
       <h3>ሻጭ / Seller</h3><p>ሙሉ ስም / Full name: {r.seller_name || blank} · መታወቂያ ቁ. / ID no.: {blank} · አድራሻ / Address: {blank}</p>
@@ -636,11 +721,11 @@ function Proposal({ r, onBack }) {
   const total = (res.items || []).reduce((t, x) => t + x.monthly, 0);
   return (
     <div className="page printable">
-      <div className="no-print btn-row"><Btn kind="ghost" icon="back" onClick={onBack}>Back</Btn><Btn icon="download" onClick={() => window.print()}>Print</Btn></div>
+      <div className="no-print btn-row"><Btn kind="ghost" icon="back" onClick={onBack}>{t('Back')}</Btn><Btn icon="download" onClick={() => window.print()}>Print</Btn></div>
       <h1>Mekina360 · Leasing proposal #{r.id}</h1>
       <p>For: <b>{r.details?.org || r.user?.name}</b> · Date: {new Date().toLocaleDateString('en-GB')}{res.valid_until ? ` · Valid until ${res.valid_until}` : ''}</p>
       <p>Request: {r.details?.vehicles} · {r.details?.months} months · {r.details?.regions}</p>
-      <table className="ptable"><thead><tr><th>Vehicle</th><th>Driver</th><th>Monthly (birr)</th></tr></thead>
+      <table className="ptable"><thead><tr><th>Vehicle</th><th>{t('Driver')}</th><th>Monthly (birr)</th></tr></thead>
         <tbody>{(res.items || []).map((x) => <tr key={x.listing_id}><td>{x.title}</td><td>{x.driver ? 'Included' : '—'}</td><td>{num(x.monthly)}</td></tr>)}
           <tr><td colSpan={2}><b>Total a month</b></td><td><b>{num(total)}</b></td></tr></tbody></table>
       {res.terms && <p className="pre">{res.terms}</p>}
@@ -672,23 +757,30 @@ export function Delalas() {
 
 export function Pro() {
   const { me } = useApp();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState('');
   const u = me.user;
+  const s = me.settings;
   return (
     <div className="page">
       <h1 className="page-title"><Icon n="star" size={22} /> Broker Pro</h1>
       {u.pro ? <div className="notice ok"><Icon n="check" size={16} /> Pro until {String(u.pro_until).slice(0, 10)}.</div> : null}
       <section className="block">
-        <p className="big">{birr(me.settings.price_pro_month)} <span className="muted small">/ 30 days</span></p>
         <ul className="checklist">
           <li>No daily listing limit</li>
           <li>Pro badge on your profile and in the broker directory</li>
-          {me.settings.features?.channel_bot !== false && <li>Channel Bot: your channel’s posts become listings, and you can post listings back to your channel{me.settings.channel_bot_pro_only ? ' (Pro only)' : ''}</li>}
-          {me.settings.features?.buyer_requests !== false && <li>Buyer requests (once you are a Verified broker)</li>}
+          {s.features?.channel_bot !== false && <li>Channel Bot: your channel’s posts become listings, and you can post listings back to your channel{s.channel_bot_pro_only ? ' (Pro only)' : ''}</li>}
+          {s.features?.buyer_requests !== false && <li>Buyer requests (once you are a Verified broker)</li>}
         </ul>
-        <Btn className="wide" icon="star" onClick={() => setOpen(true)}>{u.pro ? 'Add 30 days' : 'Get Pro'}</Btn>
+        <div className="plan-row">
+          <button className="plan" onClick={() => setOpen('pro')}><span>30 {getLang() === 'am' ? 'ቀናት' : 'days'}</span><b>{birr(s.price_pro_month)}</b></button>
+          {s.price_pro_3months > 0 && (
+            <button className="plan best" onClick={() => setOpen('pro3')}><span>90 {getLang() === 'am' ? 'ቀናት' : 'days'}</span><b>{birr(s.price_pro_3months)}</b>
+              {s.price_pro_month * 3 > s.price_pro_3months && <em>{getLang() === 'am' ? `${birr(s.price_pro_month * 3 - s.price_pro_3months)} ይቆጥቡ` : `Save ${birr(s.price_pro_month * 3 - s.price_pro_3months)}`}</em>}
+            </button>
+          )}
+        </div>
       </section>
-      <PaySheet open={open} onClose={() => setOpen(false)} purpose="pro" amount={me.settings.price_pro_month} title="Broker Pro · 30 days" />
+      <PaySheet open={!!open} onClose={() => setOpen('')} purpose={open} amount={open === 'pro3' ? s.price_pro_3months : s.price_pro_month} title={open === 'pro3' ? 'Broker Pro · 90 days' : 'Broker Pro · 30 days'} />
     </div>
   );
 }
@@ -729,7 +821,7 @@ export function ServiceShortcuts({ rent }) {
   if (!list.length) return null;
   return (
     <div className="shortcuts" role="list">
-      {list.map(([ic, label, fn]) => <button key={label} role="listitem" onClick={fn}><Icon n={ic} size={18} /><span>{label}</span></button>)}
+      {list.map(([ic, label, fn]) => <button key={label} role="listitem" onClick={fn}><Icon n={ic} size={18} /><span>{t(label)}</span></button>)}
     </div>
   );
 }

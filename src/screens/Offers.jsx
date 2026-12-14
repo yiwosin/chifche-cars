@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
 import { api, birr, ago, errText, toast, haptic, openTg } from '../lib.js';
 import { useApp, Icon, Btn, StatusChip, Seg, Loader, Empty, Sheet, Field, Row } from '../ui.jsx';
@@ -37,32 +38,32 @@ export function OfferRow({ o, side, onDone, hideListing }) {
         <div className="offer-actions">
           {side === 'received' && o.status === 'pending' && (
             <>
-              <Btn size="sm" icon="check" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'accept' }, 'Accepted. The buyer was notified.')}>Accept</Btn>
-              {o.amount < o.listing.price && <Btn size="sm" kind="ghost" disabled={busy} onClick={() => setCounter(String(Math.round((o.amount + o.listing.price) / 200) * 100))}>Counter</Btn>}
-              <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'decline' })}>Decline</Btn>
+              <Btn size="sm" icon="check" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'accept' }, 'Accepted. The buyer was notified.')}>{t('Accept')}</Btn>
+              {o.amount < o.listing.price && <Btn size="sm" kind="ghost" disabled={busy} onClick={() => setCounter(String(Math.round((o.amount + o.listing.price) / 200) * 100))}>{t('Counter')}</Btn>}
+              <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'decline' })}>{t('Decline')}</Btn>
             </>
           )}
           {side === 'sent' && o.status === 'countered' && (
             <>
               <Btn size="sm" icon="check" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'accept' }, 'Accepted. The seller was notified.')}>Accept {birr(o.counter_amount)}</Btn>
-              <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'decline' })}>Decline</Btn>
+              <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/respond`, { action: 'decline' })}>{t('Decline')}</Btn>
             </>
           )}
           {side === 'sent' && o.status === 'pending' && (
-            <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/withdraw`)}>Withdraw</Btn>
+            <Btn size="sm" kind="ghost" disabled={busy} onClick={() => go(`offers/${o.id}/withdraw`)}>{t('Withdraw')}</Btn>
           )}
           {o.status === 'accepted' && other?.username && (
             <Btn size="sm" icon="chat" onClick={() => openTg(`https://t.me/${other.username}`)}>Message {other.name}</Btn>
           )}
           {o.status === 'accepted' && !other?.username && side === 'sent' && (
-            <Btn size="sm" kind="ghost" onClick={() => nav.push({ s: 'listing', id: o.listing_id })}>See seller contact</Btn>
+            <Btn size="sm" kind="ghost" onClick={() => nav.push({ s: 'listing', id: o.listing_id })}>{t('See seller contact')}</Btn>
           )}
         </div>
       )}
       <Sheet open={counter !== null} onClose={() => setCounter(null)} title="Counter-offer">
         <p className="muted">They offered {birr(o.amount)}. Asking price is {birr(o.listing?.price)}.</p>
         <Field label="Your counter (birr)"><input inputMode="numeric" autoFocus value={counter || ''} onChange={(e) => setCounter(e.target.value.replace(/\D/g, ''))} /></Field>
-        <Btn className="wide" disabled={busy || !counter} onClick={() => go(`offers/${o.id}/respond`, { action: 'counter', amount: counter }, 'Counter-offer sent.')}>Send counter</Btn>
+        <Btn className="wide" disabled={busy || !counter} onClick={() => go(`offers/${o.id}/respond`, { action: 'counter', amount: counter }, 'Counter-offer sent.')}>{t('Send counter')}</Btn>
       </Sheet>
     </div>
   );
@@ -87,7 +88,7 @@ function MyBookingRow({ b, onDone }) {
       {['requested', 'accepted'].includes(b.status) && (
         <div className="offer-actions">
           {b.status === 'accepted' && b.owner?.username && <Btn size="sm" icon="chat" onClick={() => openTg(`https://t.me/${b.owner.username}`)}>Message {b.owner.name}</Btn>}
-          <Btn size="sm" kind="ghost" disabled={busy} onClick={cancel}>Cancel</Btn>
+          <Btn size="sm" kind="ghost" disabled={busy} onClick={cancel}>{t('Cancel')}</Btn>
         </div>
       )}
     </div>

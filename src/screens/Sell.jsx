@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   api, qs, errText, toast, haptic, shrink, openTg, carName,
@@ -117,10 +118,10 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
       <div className="page">
         <div className="gate-card">
           <span className="empty-ic"><Icon n="phone" size={26} /></span>
-          <h2>Verify your phone to sell</h2>
+          <h2>{t('Verify your phone to sell')}</h2>
           <p className="muted">Share your number once with the Mekina360 bot. It ties listings to real people. Buyers only see it if you choose to show it.</p>
           <Btn icon="phone" onClick={() => openTg(`https://t.me/${me.bot}?start=phone`)}>Share number in the bot</Btn>
-          <Btn kind="ghost" onClick={reloadMe}>I’ve shared it</Btn>
+          <Btn kind="ghost" onClick={reloadMe}>{t('I’ve shared it')}</Btn>
         </div>
       </div>
     );
@@ -136,10 +137,10 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
 
   return (
     <div className="page form">
-      <h1 className="page-title">{edit ? 'Edit listing' : rent ? 'Rent out your car' : 'Sell your car'}</h1>
+      <h1 className="page-title">{t(edit ? 'Edit listing' : rent ? 'Rent out your car' : 'Sell your car')}</h1>
       {!edit && <Seg value={kind} onChange={switchKind} options={[['sale', 'Sell'], ['rent', 'Rent out']]} />}
       {!edit && !rent && (
-        <button className="link-row" onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={16} />Not sure what to ask? Get a free valuation</button>
+        <button className="link-row" onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={16} />{t('Not sure what to ask? Get a free valuation')}</button>
       )}
       {edit?.status === 'rejected' && <div className="notice bad">Not approved: {edit.reject_reason}. Fix it and save to resubmit.</div>}
 
@@ -149,7 +150,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
 
       <Field label="Photos" hint={`${photos.length} of ${s.max_photos}. Minimum ${minPhotos}. The first photo is the cover. Photos get the Mekina360 watermark when uploaded.`}>
         {!parts && (
-          <div className="shot-list" aria-label="Suggested photos">
+          <div className="shot-list" aria-label={t('Suggested photos')}>
             {PHOTO_SHOTS.map((shot, i) => <span key={shot} className={`shot ${photos.length > i ? 'done' : ''}`}>{i + 1}. {shot}</span>)}
           </div>
         )}
@@ -157,7 +158,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
           {photos.map((p, i) => (
             <div key={p.slice(-40) + i} className="photo">
               <img src={p} alt={parts ? '' : PHOTO_SHOTS[i] || ''} />
-              {i === 0 && <span className="cover">Cover</span>}
+              {i === 0 && <span className="cover">{t('Cover')}</span>}
               <div className="photo-tools">
                 {i > 0 && <button onClick={() => move(i, -1)} aria-label="Move left"><Icon n="back" size={14} /></button>}
                 <button onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label="Remove photo"><Icon n="x" size={14} /></button>
@@ -177,7 +178,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
         <Field label="Title"><input maxLength={80} value={f.title} onChange={set('title')} placeholder="e.g. Toyota Vitz alloy wheels, set of 4" /></Field>
       ) : (
         <>
-          <h2 className="form-section">The car</h2>
+          <h2 className="form-section">{t('The car')}</h2>
           <div className="two">
             <Field label="Make">
               <input list="sell-makes" maxLength={40} value={f.brand} onChange={set('brand')} placeholder="Toyota" />
@@ -198,7 +199,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
           <Field label="Fuel"><Seg value={f.fuel} onChange={(fuel) => setF({ ...f, fuel })} options={FUELS} /></Field>
           {ev && (
             <>
-              <h2 className="form-section">Battery</h2>
+              <h2 className="form-section">{t('Battery')}</h2>
               <div className="two">
                 <Field label="Battery health (%)" hint="From the car’s menu or a battery test"><input inputMode="numeric" maxLength={3} value={f.battery_health} onChange={(e) => setF({ ...f, battery_health: digits(e.target.value).slice(0, 3) })} placeholder="92" /></Field>
                 <Field label="Real range (km)" hint="On a full charge, today"><input inputMode="numeric" maxLength={4} value={f.range_km} onChange={(e) => setF({ ...f, range_km: digits(e.target.value).slice(0, 4) })} placeholder="350" /></Field>
@@ -212,7 +213,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
           <div className="two">
             <Field label="Body type">
               <select value={f.body_type} onChange={set('body_type')}>
-                <option value="">Choose</option>
+                <option value="">{t('Choose')}</option>
                 {BODY_TYPES.map((b) => <option key={b}>{b}</option>)}
               </select>
             </Field>
@@ -226,14 +227,14 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
             <Field label="Number of owners"><input inputMode="numeric" maxLength={2} value={f.owners} onChange={(e) => setF({ ...f, owners: digits(e.target.value).slice(0, 2) })} placeholder="1" /></Field>
             <Field label="Plate region">
               <select value={f.plate_region} onChange={set('plate_region')}>
-                <option value="">Choose</option>
+                <option value="">{t('Choose')}</option>
                 {(s.plate_regions || []).map((r) => <option key={r}>{r}</option>)}
               </select>
             </Field>
           </div>
 
           {!rent && <>
-          <h2 className="form-section">Papers and history</h2>
+          <h2 className="form-section">{t('Papers and history')}</h2>
           <Field label="Customs duty" hint={f.duty === 'free' ? 'Duty-free cars can only be transferred under customs rules. Say so clearly in the description.' : undefined}>
             <Seg value={f.duty} onChange={(duty) => setF({ ...f, duty })} options={DUTY} />
           </Field>
@@ -248,11 +249,11 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
 
       {rent ? (
         <>
-          <h2 className="form-section">Rental prices</h2>
+          <h2 className="form-section">{t('Rental prices')}</h2>
           <div className="three">
             <Field label="Per day"><input inputMode="numeric" value={money(f.price)} onChange={(e) => setF({ ...f, price: digits(e.target.value).slice(0, 9) })} placeholder="3,000" /></Field>
-            <Field label="Per week"><input inputMode="numeric" value={money(f.rent_weekly)} onChange={(e) => setF({ ...f, rent_weekly: digits(e.target.value).slice(0, 9) })} placeholder="Optional" /></Field>
-            <Field label="Per month"><input inputMode="numeric" value={money(f.rent_monthly)} onChange={(e) => setF({ ...f, rent_monthly: digits(e.target.value).slice(0, 10) })} placeholder="Optional" /></Field>
+            <Field label="Per week"><input inputMode="numeric" value={money(f.rent_weekly)} onChange={(e) => setF({ ...f, rent_weekly: digits(e.target.value).slice(0, 9) })} placeholder={t('Optional')} /></Field>
+            <Field label="Per month"><input inputMode="numeric" value={money(f.rent_monthly)} onChange={(e) => setF({ ...f, rent_monthly: digits(e.target.value).slice(0, 10) })} placeholder={t('Optional')} /></Field>
           </div>
           <Field label="Driver">{opt('rent_mode', RENT_MODES, 'Choose')}</Field>
           {f.rent_mode === 'both' && <Field label="Extra per day with a driver (birr)"><input inputMode="numeric" value={money(f.driver_fee)} onChange={(e) => setF({ ...f, driver_fee: digits(e.target.value).slice(0, 7) })} placeholder="1,000" /></Field>}
@@ -265,11 +266,11 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
             <Field label="Deposit (birr, optional)"><input inputMode="numeric" value={money(f.deposit)} onChange={(e) => setF({ ...f, deposit: digits(e.target.value).slice(0, 9) })} placeholder="10,000" /></Field>
           </div>
           <Field label="Rules for renters (optional)"><textarea rows={3} maxLength={500} value={f.rent_terms} onChange={set('rent_terms')} placeholder="e.g. Driving licence and ID needed. No trips outside Addis without asking. Return with a full tank." /></Field>
-          <h2 className="form-section">Location</h2>
+          <h2 className="form-section">{t('Location')}</h2>
         </>
       ) : (
         <>
-          <h2 className="form-section">Price and location</h2>
+          <h2 className="form-section">{t('Price and location')}</h2>
           <Field label="Price (birr)"><input inputMode="numeric" value={money(f.price)} onChange={(e) => setF({ ...f, price: digits(e.target.value).slice(0, 10) })} placeholder="1,850,000" /></Field>
           {!parts && <GuideHint guide={guide} price={Number(f.price) || 0} />}
           <Field label="Price type" hint={f.negotiable ? 'Buyers can send offers below your price. You accept, decline or counter.' : 'Buyers can only request it at your exact price. No haggling.'}>
@@ -282,7 +283,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
         <Field label="Area"><input maxLength={60} value={f.area} onChange={set('area')} placeholder="e.g. Bole, CMC" /></Field>
       </div>
 
-      <h2 className="form-section">Description</h2>
+      <h2 className="form-section">{t('Description')}</h2>
       {!parts && (
         <Field label="Title (optional)" hint={`Leave empty to use “${name || '2015 Toyota Vitz'}”. Or add a detail, e.g. “${name || '2015 Toyota Vitz'}, one owner, new tyres”.`}>
           <input maxLength={80} value={f.title} onChange={set('title')} placeholder={name} />

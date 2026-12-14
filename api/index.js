@@ -126,7 +126,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Messages to people go out as rich messages (buttons inside the message); see lib/botUi.js.
 const tgAls = new AsyncLocalStorage();
 let richPref = true;
-const tgRich = richTransport((m, b) => tgCall(m, b), { enabled: () => tgAls.getStore()?.rich ?? richPref, message: () => tgAls.getStore()?.msg });
+// Each person's language (users.lang), looked up once per request.
+async function langOf(id) {
+  const st = tgAls.getStore();
+  const key = String(id);
+  if (st?.langs?.has(key)) return st.langs.get(key);
+  let l = 'en';
+  try { l = (await run(sb.from('users').select('lang').eq('id', Number(id)).maybeSingle()))?.lang || 'en'; } catch { /* default */ }
+  st?.langs?.set(key, l);
+  return l;
+}
+const tgRich = richTransport((m, b) => tgCall(m, b), {
+  enabled: () => tgAls.getStore()?.rich ?? richPref,
+  message: () => tgAls.getStore()?.msg,
+  lang: langOf,
+  answerLang: () => { const id = tgAls.getStore()?.from; return id ? langOf(id) : 'en'; },
+});
+const langChanged = (id, l) => tgAls.getStore()?.langs?.set(String(id), l);
 function tg(method, body) { return tgRich(method, body); }
 const tgCall = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
@@ -974,10 +990,17 @@ async function route(req, seg, me) {
     const countered = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('buyer_id', me.id).eq('status', 'countered'));
     const bookings = await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('owner_id', me.id).eq('status', 'requested'));
     return {
-      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at, pro: isPro(me), pro_until: me.pro_until || null, delala_verified: !!me.delala_verified, business_verified: !!me.business_verified, org_name: me.org_name || '', garage_id: me.garage_id || null },
+      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at, pro: isPro(me), pro_until: me.pro_until || null, delala_verified: !!me.delala_verified, business_verified: !!me.business_verified, org_name: me.org_name || '', garage_id: me.garage_id || null, lang: me.lang || null },
       settings: publicSettings(s),
       bot: botName, offers_waiting: pending + countered, bookings_waiting: bookings,
     };
+  }
+
+  // Language for the app and the bot ('am' or 'en').
+  if (is('POST', 'me/lang')) {
+    const l = B.lang === 'am' ? 'am' : 'en';
+    await run(sb.from('users').update({ lang: l }).eq('id', me.id));
+    return { lang: l };
   }
 
   // ----- uploads -----
@@ -1574,6 +1597,7 @@ async function route(req, seg, me) {
       else if (t === 'num') { val = Math.round(parseFloat(v) * 100) / 100; if (!(val >= 0 && val <= 1_000_000)) fail(400, `invalid_${k}`); }
       else if (k === 'watermark_position') { val = String(v); if (!WM_POSITIONS.includes(val)) fail(400, 'invalid_watermark_position'); }
       else if (k === 'channel_join_url') { val = String(v || '').trim(); if (val && !/^https:\/\/t\.me\/\S+$/.test(val)) fail(400, 'invalid_join_url'); }
+      else if (t === 'accounts') { val = (Array.isArray(v) ? v : []).slice(0, 10).map((x) => ({ bank: String(x?.bank || '').trim().slice(0, 40), holder: String(x?.holder || '').trim().slice(0, 80), number: String(x?.number || '').trim().slice(0, 40), note: String(x?.note || '').trim().slice(0, 120) })).filter((x) => x.bank && x.number); }
       else if (t === 'jsonlist') { val = (Array.isArray(v) ? v : []).slice(0, 20).map((x) => ({ name: String(x?.name || '').trim().slice(0, 80), days: parseInt(x?.days, 10) || 0, price: parseInt(x?.price, 10) || 0, includes: String(x?.includes || '').trim().slice(0, 400) })).filter((x) => x.name); }
       else if (k === 'features') { val = Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([fk]) => /^[a-z_]{2,30}$/.test(fk)).map(([fk, fv]) => [fk, !!fv])); }
       else if (t === 'json') { val = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; if (JSON.stringify(val).length > 60000) fail(400, 'too_large'); }
@@ -1813,7 +1837,7 @@ async function route(req, seg, me) {
 // ---------- Telegram bot webhook (bot-only version lives in lib/bot.js) ----------
 const BOT_CTX = {
   sb, tg, run, cnt, fail, env, esc, birr, now, ago, clean, settings, approve, unpublish, syncCaption, notify, logAction,
-  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing: (me, B, s) => createListing(me, B, s, { lenient: true }), rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate, get fctx() { return FCTX; },
+  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing: (me, B, s) => createListing(me, B, s, { lenient: true }), rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate, langChanged, get fctx() { return FCTX; },
 };
 // What lib/features.js needs from this file.
 async function submitDraft(l, me, s) {
@@ -1832,7 +1856,8 @@ async function bot(req, res) {
   if (!botLoaded) { botLoaded = true; await loadBotName(); }
   const u = req.body || {};
   const rich = (await settings().catch(() => ({}))).bot_rich !== false;
-  try { await tgAls.run({ rich, msg: u.callback_query?.message }, async () => { if (!(await featureBot(u, FCTX))) await handleBot(u, BOT_CTX); }); } catch (e) { console.error(e); }
+  const from = (u.callback_query || u.message || {}).from?.id;
+  try { await tgAls.run({ rich, msg: u.callback_query?.message, from, langs: new Map() }, async () => { if (!(await featureBot(u, FCTX))) await handleBot(u, BOT_CTX); }); } catch (e) { console.error(e); }
   return res.status(200).json({ ok: true });
 }
 
@@ -1867,6 +1892,7 @@ export default async function handler(req, res) {
           { command: 'mine', description: 'My listings' },
           { command: 'chargers', description: 'EV chargers: report if they work' },
           { command: 'proof', description: 'My photo code for a new listing' },
+          { command: 'language', description: 'ቋንቋ · Language' },
           { command: 'city', description: 'Change your city' },
           { command: 'cancel', description: 'Stop what you are doing' },
           { command: 'help', description: 'How it works' },

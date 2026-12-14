@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel, listingPath, fuelLabel, transLabel } from './lib.js';
 
@@ -5,6 +6,12 @@ export const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
 
 const PATHS = {
+  copy: 'M9 9h10v12H9zM5 15V3h10v2',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  image: 'M4 5h16v14H4zM4 16l4-4 3 3 4-5 5 6M9 9.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z',
+  receipt: 'M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3zM9 8h6M9 12h6M9 16h3',
   store: 'M4 10l1.5-5h13L20 10M5 10v9h14v-9M9.5 19v-5h5v5M4 10c0 1.4 1.1 2.5 2.5 2.5S9 11.4 9 10c0 1.4 1.1 2.5 2.5 2.5h1c1.4 0 2.5-1.1 2.5-2.5 0 1.4 1.1 2.5 2.5 2.5S20 11.4 20 10',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
@@ -65,19 +72,19 @@ export const Icon = ({ n, size = 20, className = '' }) => (
 export const Btn = ({ kind = 'pri', size, icon, children, className = '', ...p }) => (
   <button className={`btn ${kind} ${size || ''} ${className}`} {...p}>
     {icon && <Icon n={icon} size={size === 'sm' ? 16 : 18} />}
-    {children}
+    {t(children)}
   </button>
 );
 
 export const Badge = ({ tone = '', icon, children }) => (
-  <span className={`badge ${tone}`}>{icon && <Icon n={icon} size={13} />}{children}</span>
+  <span className={`badge ${tone}`}>{icon && <Icon n={icon} size={13} />}{t(children)}</span>
 );
 
 export const PriceTerms = ({ l, small }) => (l.kind === 'rent'
-  ? <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="key" size={small ? 11 : 13} />{l.rent_mode === 'driver' ? 'With driver' : l.rent_mode === 'both' ? 'Driver optional' : 'Self-drive'}</span>
+  ? <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="key" size={small ? 11 : 13} />{t(l.rent_mode === 'driver' ? 'With driver' : l.rent_mode === 'both' ? 'Driver optional' : 'Self-drive')}</span>
   : l.negotiable === false
-  ? <span className={`terms fixed ${small ? 'sm' : ''}`}><Icon n="tag" size={small ? 11 : 13} />Fixed price</span>
-  : <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="chat" size={small ? 11 : 13} />Negotiable</span>);
+  ? <span className={`terms fixed ${small ? 'sm' : ''}`}><Icon n="tag" size={small ? 11 : 13} />{t('Fixed price')}</span>
+  : <span className={`terms neg ${small ? 'sm' : ''}`}><Icon n="chat" size={small ? 11 : 13} />{t('Negotiable')}</span>);
 
 // "2015 Toyota Vitz" for cars, the title for parts.
 export const listingName = (l) => (isPartsCategory(l.category) ? l.title : carName(l) || l.title);
@@ -91,7 +98,7 @@ const STATUS = {
 };
 export const StatusChip = ({ s, label }) => {
   const [tone, text] = STATUS[s] || ['', s];
-  return <Badge tone={tone}>{label || text}</Badge>;
+  return <Badge tone={tone}>{t(label || text)}</Badge>;
 };
 
 export function Sheet({ open, onClose, title, children, wide }) {
@@ -104,9 +111,9 @@ export function Sheet({ open, onClose, title, children, wide }) {
   if (!open) return null;
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={t(title)} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <h3>{title}</h3>
+          <h3>{t(title)}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon n="x" /></button>
         </div>
         <div className="sheet-body">{children}</div>
@@ -117,15 +124,15 @@ export function Sheet({ open, onClose, title, children, wide }) {
 
 export const Field = ({ label, hint, children }) => (
   <label className="field">
-    <span className="field-label">{label}</span>
+    <span className="field-label">{t(label)}</span>
     {children}
-    {hint && <span className="field-hint">{hint}</span>}
+    {hint && <span className="field-hint">{t(hint)}</span>}
   </label>
 );
 
 export const Toggle = ({ checked, onChange, label, hint }) => (
   <label className="toggle-row">
-    <span><span className="toggle-label">{label}</span>{hint && <span className="field-hint">{hint}</span>}</span>
+    <span><span className="toggle-label">{t(label)}</span>{hint && <span className="field-hint">{t(hint)}</span>}</span>
     <input type="checkbox" className="switch" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
   </label>
 );
@@ -133,17 +140,17 @@ export const Toggle = ({ checked, onChange, label, hint }) => (
 export const Seg = ({ value, onChange, options }) => (
   <div className="seg" role="tablist">
     {options.map(([v, l]) => (
-      <button key={v} role="tab" aria-selected={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>
+      <button key={v} role="tab" aria-selected={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{t(l)}</button>
     ))}
   </div>
 );
 
 export const Chips = ({ value, onChange, options, all = 'All' }) => (
   <div className="chips">
-    {all && <button className={`chip ${!value ? 'on' : ''}`} onClick={() => onChange('')}>{all}</button>}
+    {all && <button className={`chip ${!value ? 'on' : ''}`} onClick={() => onChange('')}>{t(all)}</button>}
     {options.map((o) => {
       const [v, l] = Array.isArray(o) ? o : [o, o];
-      return <button key={v} className={`chip ${value === v ? 'on' : ''}`} onClick={() => onChange(value === v ? '' : v)}>{l}</button>;
+      return <button key={v} className={`chip ${value === v ? 'on' : ''}`} onClick={() => onChange(value === v ? '' : v)}>{t(l)}</button>;
     })}
   </div>
 );
@@ -151,8 +158,8 @@ export const Chips = ({ value, onChange, options, all = 'All' }) => (
 export const Empty = ({ icon = 'search', title, children }) => (
   <div className="empty">
     <span className="empty-ic"><Icon n={icon} size={26} /></span>
-    <strong>{title}</strong>
-    {children && <div className="empty-body">{children}</div>}
+    <strong>{t(title)}</strong>
+    {children && <div className="empty-body">{t(children)}</div>}
   </div>
 );
 
@@ -175,8 +182,8 @@ export function ListingCard({ l, onOpen }) {
     <a className="card" href={listingPath(l)} onClick={open}>
       <span className="card-img">
         <img src={l.photos?.[0]} alt="" loading="lazy" />
-        {l.featured && <span className="ribbon"><Icon n="star" size={12} />Featured</span>}
-        {l.status === 'sold' && <span className="ribbon sold">Sold</span>}
+        {l.featured && <span className="ribbon"><Icon n="star" size={12} />{t('Featured')}</span>}
+        {l.status === 'sold' && <span className="ribbon sold">{t('Sold')}</span>}
         {l.fav && <span className="card-fav" aria-label="Saved"><Icon n="heart" size={15} /></span>}
         {l.year && !parts && <span className="card-year">{l.year}</span>}
       </span>
@@ -209,7 +216,7 @@ export function Strip({ title, items, onOpen, sub }) {
   if (!items?.length) return null;
   return (
     <section className="strip">
-      <div className="strip-head"><h2>{title}</h2>{sub && <span className="muted small">{sub}</span>}</div>
+      <div className="strip-head"><h2>{t(title)}</h2>{sub && <span className="muted small">{sub}</span>}</div>
       <div className="strip-row">
         {items.map((l) => (
           <button key={l.id} className="mini-card" onClick={() => onOpen(l.id)}>

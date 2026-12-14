@@ -1,3 +1,4 @@
+import { t, getLang } from '../i18n.js';
 import { useEffect, useState } from 'react';
 import { api, qs, errText, TRANSMISSIONS, FUELS, BODY_TYPES } from '../lib.js';
 import { useApp, Icon, Chips, ListingCard, Loader, Empty, Sheet, Field, Btn, Toggle, Seg, Strip, BrandMark, useDesktop } from '../ui.jsx';
@@ -63,7 +64,7 @@ export default function Market({ kind = 'sale' }) {
         <section className={`hero ${rent ? 'hero-rent' : ''}`}>
           <div className="hero-copy">
             <span className="eyebrow">{rent ? 'Car rental across Ethiopia' : 'Ethiopia’s car marketplace'}</span>
-            <h1>{rent ? <>Rent the <span className="accent">right car</span>,<br />by the day, week or month.</> : <>Find your <span className="accent">dream car</span><br />with ease.</>}</h1>
+            <h1>{getLang() === 'am' ? (rent ? <>ትክክለኛውን <span className="accent">መኪና</span> ይከራዩ፣<br />በቀን፣ በሳምንት ወይም በወር።</> : <>የሚፈልጉትን <span className="accent">መኪና</span><br />በቀላሉ ያግኙ።</>) : rent ? <>Rent the <span className="accent">right car</span>,<br />by the day, week or month.</> : <>Find your <span className="accent">dream car</span><br />with ease.</>}</h1>
             <p>{rent ? 'Self-drive or with a driver. Wedding and event cars, delivery and airport pickup.' : 'Every listing is reviewed before it goes live, with typical prices and a mileage check on each car.'}</p>
             <form className="hero-search" onSubmit={(e) => { e.preventDefault(); results(); }}>
               <label className="hs-field grow">
@@ -72,16 +73,16 @@ export default function Market({ kind = 'sale' }) {
               </label>
               {rent ? (
                 <label className="hs-field">
-                  <span>Driver</span>
+                  <span>{t('Driver')}</span>
                   <select value={f.mode} onChange={(e) => setFilter({ mode: e.target.value })}>
-                    <option value="">Any</option><option value="self">Self-drive</option><option value="driver">With driver</option>
+                    <option value="">{t('Any')}</option><option value="self">{t('Self-drive')}</option><option value="driver">{t('With driver')}</option>
                   </select>
                 </label>
               ) : (
                 <label className="hs-field">
-                  <span>Body type</span>
+                  <span>{t('Body type')}</span>
                   <select value={cat} onChange={(e) => reset(setCat)(e.target.value)}>
-                    <option value="">Any type</option>
+                    <option value="">{t('Any type')}</option>
                     {cats.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </label>
@@ -89,15 +90,15 @@ export default function Market({ kind = 'sale' }) {
               <label className="hs-field">
                 <span>{rent ? 'Max per day' : 'Max price'}</span>
                 <select value={f.max} onChange={(e) => setFilter({ max: e.target.value })}>
-                  <option value="">No limit</option>
+                  <option value="">{t('No limit')}</option>
                   {(rent ? [2000, 3500, 5000, 8000, 12000, 20000] : [500000, 1000000, 1500000, 2000000, 3000000, 5000000, 8000000]).map((v) => <option key={v} value={v}>{v.toLocaleString('en-US')} birr</option>)}
                 </select>
               </label>
-              <Btn icon="search" type="submit">Search</Btn>
+              <Btn icon="search" type="submit">{t('Search')}</Btn>
             </form>
             <div className="hero-trust">
-              <span><Icon n="shield" size={16} />Reviewed listings</span>
-              <span><Icon n="check" size={16} />Verified sellers</span>
+              <span><Icon n="shield" size={16} />{t('Reviewed listings')}</span>
+              <span><Icon n="check" size={16} />{t('Verified sellers')}</span>
               <span><Icon n={rent ? 'calendar' : 'trend'} size={16} />{rent ? 'Book dates, owner confirms' : 'Typical prices on every car'}</span>
             </div>
           </div>
@@ -106,10 +107,10 @@ export default function Market({ kind = 'sale' }) {
 
         {!rent && plain && (
           <section className="tool-cards">
-            <button onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={22} /><b>What’s my car worth?</b><span>A price range in seconds, from real listings and sales.</span></button>
-            <button onClick={() => nav.push({ s: 'guide' })}><Icon n="book" size={22} /><b>Price guide</b><span>Typical prices by make, model, year and mileage.</span></button>
-            <button onClick={() => nav.push({ s: 'calc' })}><Icon n="calc" size={22} /><b>Loan and running costs</b><span>Monthly payments, fuel and charging costs.</span></button>
-            <button onClick={() => nav.tab('sell')}><Icon n="plus" size={22} /><b>Sell your car, free</b><span>Post in two minutes. It goes to the app and the channel.</span></button>
+            <button onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={22} /><b>{t('What’s my car worth?')}</b><span>{t('A price range in seconds, from real listings and sales.')}</span></button>
+            <button onClick={() => nav.push({ s: 'guide' })}><Icon n="book" size={22} /><b>{t('Price guide')}</b><span>{t('Typical prices by make, model, year and mileage.')}</span></button>
+            <button onClick={() => nav.push({ s: 'calc' })}><Icon n="calc" size={22} /><b>{t('Loan and running costs')}</b><span>{t('Monthly payments, fuel and charging costs.')}</span></button>
+            <button onClick={() => nav.tab('sell')}><Icon n="plus" size={22} /><b>{t('Sell your car, free')}</b><span>{t('Post in two minutes. It goes to the app and the channel.')}</span></button>
           </section>
         )}
 
@@ -117,12 +118,12 @@ export default function Market({ kind = 'sale' }) {
           <aside className="filters-panel">
             <div className="fp-head">
               <h3>Filters{active > 0 && <span className="count">{active}</span>}</h3>
-              {(active > 0 || cat || q) && <button className="link" onClick={() => { setPage(0); setF({ ...BLANK }); setCat(''); setQ(''); }}>Clear all</button>}
+              {(active > 0 || cat || q) && <button className="link" onClick={() => { setPage(0); setF({ ...BLANK }); setCat(''); setQ(''); }}>{t('Clear all')}</button>}
             </div>
             <div className="fp-section">
               <h4>{rent ? 'Type of car' : 'Category'}</h4>
               <div className="fp-cats">
-                <button className={!cat ? 'on' : ''} onClick={() => reset(setCat)('')}>All</button>
+                <button className={!cat ? 'on' : ''} onClick={() => reset(setCat)('')}>{t('All')}</button>
                 {cats.map((c) => <button key={c} className={cat === c ? 'on' : ''} onClick={() => reset(setCat)(cat === c ? '' : c)}>{c}</button>)}
               </div>
             </div>
@@ -144,14 +145,14 @@ export default function Market({ kind = 'sale' }) {
                 {items && <span className="muted small">{items.length}{more ? '+' : ''} {items.length === 1 ? 'car' : 'cars'}{q ? ` matching “${q}”` : ''}</span>}
               </div>
               <label className="sort">
-                <span className="muted small">Sort</span>
+                <span className="muted small">{t('Sort')}</span>
                 <select value={f.sort} onChange={(e) => setFilter({ sort: e.target.value })}>
-                  <option value="foryou">Best match</option>
-                  <option value="new">Newest listings</option>
+                  <option value="foryou">{t('Best match')}</option>
+                  <option value="new">{t('Newest listings')}</option>
                   <option value="price_asc">{rent ? 'Lowest daily price' : 'Lowest price'}</option>
                   <option value="price_desc">{rent ? 'Highest daily price' : 'Highest price'}</option>
-                  <option value="year_desc">Newest cars (year)</option>
-                  {!rent && <option value="km_asc">Lowest mileage</option>}
+                  <option value="year_desc">{t('Newest cars (year)')}</option>
+                  {!rent && <option value="km_asc">{t('Lowest mileage')}</option>}
                 </select>
               </label>
             </div>
@@ -159,19 +160,19 @@ export default function Market({ kind = 'sale' }) {
             {items === null ? <Loader /> : items.length === 0 ? (
               <Empty icon={rent ? 'key' : 'search'} title={rent ? 'No cars for rent here yet' : 'Nothing matches yet'}>
                 Try fewer filters, or check again soon: new cars are added every day.
-                {rent && <Btn kind="ghost" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>Rent out my car</Btn>}
+                {rent && <Btn kind="ghost" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>{t('Rent out my car')}</Btn>}
               </Empty>
             ) : (
               <>
                 <div className="grid">{items.map((l) => <ListingCard key={l.id} l={l} onOpen={openListing} />)}</div>
-                {more && <Btn kind="ghost" className="load-more" onClick={() => setPage((p) => p + 1)}>Show more cars</Btn>}
+                {more && <Btn kind="ghost" className="load-more" onClick={() => setPage((p) => p + 1)}>{t('Show more cars')}</Btn>}
               </>
             )}
             {rent && plain && (
               <button className="promo" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>
-                <small>Earn from your car</small>
-                <strong>Rent out your car on Mekina360, free</strong>
-                <span className="go">Rent out my car</span>
+                <small>{t('Earn from your car')}</small>
+                <strong>{t('Rent out your car on Mekina360, free')}</strong>
+                <span className="go">{t('Rent out my car')}</span>
                 <BrandMark className="car" width={120} inverse tile={false} />
               </button>
             )}
@@ -187,7 +188,7 @@ export default function Market({ kind = 'sale' }) {
       {/* Search card (navy), as in the app's design kit */}
       <section className="find-card">
         <div className="find-head">
-          <h2>{rent ? <>Rent the <span className="accent">right car</span></> : <>Find your <span className="accent">perfect car</span></>}</h2>
+          <h2>{getLang() === 'am' ? (rent ? <>ትክክለኛውን <span className="accent">መኪና</span> ይከራዩ</> : <>የሚፈልጉትን <span className="accent">መኪና</span> ያግኙ</>) : rent ? <>Rent the <span className="accent">right car</span></> : <>Find your <span className="accent">perfect car</span></>}</h2>
           <button className={`find-filter ${active ? 'on' : ''}`} onClick={() => { setDraft(f); setOpen(true); }} aria-label={`Filters${active ? `, ${active} on` : ''}`}>
             <Icon n="sliders" size={20} />
             {active > 0 && <span className="dot">{active}</span>}
@@ -195,20 +196,20 @@ export default function Market({ kind = 'sale' }) {
         </div>
         <label className="find-input">
           <Icon n="search" size={18} />
-          <input type="search" aria-label="Search" placeholder={rent ? 'Search, e.g. Prado, minibus' : 'Search by make, model or year'} value={q} onChange={(e) => reset(setQ)(e.target.value)} enterKeyHint="search" />
+          <input type="search" aria-label={t('Search')} placeholder={t(rent ? 'Search, e.g. Prado, minibus' : 'Search by make, model or year')} value={q} onChange={(e) => reset(setQ)(e.target.value)} enterKeyHint="search" />
         </label>
         <div className="find-row">
           <label className="find-select">
             <Icon n="tag" size={16} />
             <select aria-label={rent ? 'Max price per day' : 'Max price'} value={f.max} onChange={(e) => reset(setF)({ ...f, max: e.target.value })}>
-              <option value="">{rent ? 'Any daily price' : 'Any price'}</option>
+              <option value="">{t(rent ? 'Any daily price' : 'Any price')}</option>
               {(rent ? [2000, 3500, 5000, 8000, 12000, 20000] : [500000, 1000000, 1500000, 2000000, 3000000, 5000000, 8000000]).map((v) => <option key={v} value={v}>Up to {v >= 1e6 ? `${v / 1e6}M` : v.toLocaleString('en-US')} birr</option>)}
             </select>
           </label>
           <label className="find-select">
             <Icon n="map" size={16} />
-            <select aria-label="City" value={f.city} onChange={(e) => reset(setF)({ ...f, city: e.target.value })}>
-              <option value="">All cities</option>
+            <select aria-label={t('City')} value={f.city} onChange={(e) => reset(setF)({ ...f, city: e.target.value })}>
+              <option value="">{t('All cities')}</option>
               {['Addis Ababa', 'Adama', 'Hawassa', 'Bahir Dar', 'Dire Dawa', 'Mekelle', 'Gondar', 'Jimma'].map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
@@ -216,8 +217,8 @@ export default function Market({ kind = 'sale' }) {
       </section>
       <ServiceShortcuts rent={rent} />
       {!rent && plain && (me.settings.makes || []).length > 0 && (
-        <section className="brand-row" aria-label="Browse by make">
-          <div className="sec-head"><h2>Browse by make</h2></div>
+        <section className="brand-row" aria-label={t('Browse by make')}>
+          <div className="sec-head"><h2>{t('Browse by make')}</h2></div>
           <div className="brand-tiles">
             {me.settings.makes.slice(0, 10).map((m) => (
               <button key={m} className={f.make === m ? 'on' : ''} onClick={() => reset(setF)({ ...f, make: f.make === m ? '' : m })}>
@@ -231,17 +232,17 @@ export default function Market({ kind = 'sale' }) {
       <div className="quick-links">
         {rent ? (
           <>
-            <button onClick={() => reset(setF)({ ...f, mode: f.mode === 'driver' ? '' : 'driver' })} className={f.mode === 'driver' ? 'on' : ''}><Icon n="user" size={16} />With driver</button>
-            <button onClick={() => reset(setF)({ ...f, mode: f.mode === 'self' ? '' : 'self' })} className={f.mode === 'self' ? 'on' : ''}><Icon n="key" size={16} />Self-drive</button>
-            <button onClick={() => toggle('delivery')} className={f.delivery ? 'on' : ''}><Icon n="truck" size={16} />Delivery</button>
-            <button onClick={() => toggle('airport')} className={f.airport ? 'on' : ''}><Icon n="plane" size={16} />Airport</button>
+            <button onClick={() => reset(setF)({ ...f, mode: f.mode === 'driver' ? '' : 'driver' })} className={f.mode === 'driver' ? 'on' : ''}><Icon n="user" size={16} />{t('With driver')}</button>
+            <button onClick={() => reset(setF)({ ...f, mode: f.mode === 'self' ? '' : 'self' })} className={f.mode === 'self' ? 'on' : ''}><Icon n="key" size={16} />{t('Self-drive')}</button>
+            <button onClick={() => toggle('delivery')} className={f.delivery ? 'on' : ''}><Icon n="truck" size={16} />{t('Delivery')}</button>
+            <button onClick={() => toggle('airport')} className={f.airport ? 'on' : ''}><Icon n="plane" size={16} />{t('Airport')}</button>
           </>
         ) : (
           <>
-            <button onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={16} />What’s my car worth?</button>
-            <button onClick={() => nav.push({ s: 'guide' })}><Icon n="book" size={16} />Price guide</button>
-            <button onClick={() => toggle('duty')} className={f.duty ? 'on' : ''}><Icon n="doc" size={16} />Duty paid</button>
-            <button onClick={() => reset(setF)({ ...f, fuel: f.fuel === 'electric' ? '' : 'electric' })} className={f.fuel === 'electric' ? 'on' : ''}><Icon n="bolt" size={16} />Electric</button>
+            <button onClick={() => nav.push({ s: 'value' })}><Icon n="tag" size={16} />{t('What’s my car worth?')}</button>
+            <button onClick={() => nav.push({ s: 'guide' })}><Icon n="book" size={16} />{t('Price guide')}</button>
+            <button onClick={() => toggle('duty')} className={f.duty ? 'on' : ''}><Icon n="doc" size={16} />{t('Duty paid')}</button>
+            <button onClick={() => reset(setF)({ ...f, fuel: f.fuel === 'electric' ? '' : 'electric' })} className={f.fuel === 'electric' ? 'on' : ''}><Icon n="bolt" size={16} />{t('Electric')}</button>
           </>
         )}
       </div>
@@ -250,7 +251,7 @@ export default function Market({ kind = 'sale' }) {
       {items === null ? <Loader /> : items.length === 0 ? (
         <Empty icon={rent ? 'key' : 'search'} title={rent ? 'No cars for rent here yet' : 'Nothing matches yet'}>
           {rent ? 'Try fewer filters, or check again soon. Have a car to rent out? List it free.' : 'Try fewer filters, or check again soon: new cars are added every day.'}
-          {rent && <Btn kind="ghost" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>Rent out my car</Btn>}
+          {rent && <Btn kind="ghost" onClick={() => nav.push({ s: 'sell', kind: 'rent' })}>{t('Rent out my car')}</Btn>}
         </Empty>
       ) : (
         <>
@@ -262,23 +263,23 @@ export default function Market({ kind = 'sale' }) {
           )}
           {plain && !page && (
             <button className="promo" onClick={() => nav.push(rent ? { s: 'sell', kind: 'rent' } : { s: 'value' })}>
-              <small>{rent ? 'Earn from your car' : 'Selling?'}</small>
-              <strong>{rent ? 'Rent out your car on Mekina360, free' : 'Find out what your car is worth in seconds'}</strong>
-              <span className="go">{rent ? 'Rent out my car' : 'Value my car'}</span>
+              <small>{t(rent ? 'Earn from your car' : 'Selling?')}</small>
+              <strong>{t(rent ? 'Rent out your car on Mekina360, free' : 'Find out what your car is worth in seconds')}</strong>
+              <span className="go">{t(rent ? 'Rent out my car' : 'Value my car')}</span>
               <BrandMark className="car" width={120} inverse tile={false} />
             </button>
           )}
           {f.sort === 'foryou' && personal && <h2 className="feed-h"><Icon n="star" size={16} />{plain ? (rent ? 'Cars for rent' : 'For you') : 'Best matches for you'}</h2>}
           <div className="grid">{items.map((l) => <ListingCard key={l.id} l={l} onOpen={openListing} />)}</div>
-          {more && <Btn kind="ghost" className="wide" onClick={() => setPage((p) => p + 1)}>Load more</Btn>}
+          {more && <Btn kind="ghost" className="wide" onClick={() => setPage((p) => p + 1)}>{t('Load more')}</Btn>}
         </>
       )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Filters">
         <FilterFields d={draft} set={(patch) => setDraft({ ...draft, ...patch })} rent={rent} ev={ev} makes={me.settings.makes} />
         <div className="actions">
-          <Btn kind="ghost" onClick={() => setDraft(BLANK)}>Clear</Btn>
-          <Btn onClick={() => { setPage(0); setF(draft); setOpen(false); }}>Show results</Btn>
+          <Btn kind="ghost" onClick={() => setDraft(BLANK)}>{t('Clear')}</Btn>
+          <Btn onClick={() => { setPage(0); setF(draft); setOpen(false); }}>{t('Show results')}</Btn>
         </div>
       </Sheet>
     </div>
@@ -292,12 +293,12 @@ function FilterFields({ d, set, rent, ev, makes, noSort }) {
     {!noSort && (
       <Field label="Sort by">
       <select value={d.sort} onChange={(e) => set({ sort: e.target.value })}>
-        <option value="foryou">For you</option>
-        <option value="new">Newest listings</option>
+        <option value="foryou">{t('For you')}</option>
+        <option value="new">{t('Newest listings')}</option>
         <option value="price_asc">{rent ? 'Lowest daily price' : 'Lowest price'}</option>
         <option value="price_desc">{rent ? 'Highest daily price' : 'Highest price'}</option>
-        <option value="year_desc">Newest cars (year)</option>
-        {!rent && <option value="km_asc">Lowest mileage</option>}
+        <option value="year_desc">{t('Newest cars (year)')}</option>
+        {!rent && <option value="km_asc">{t('Lowest mileage')}</option>}
       </select>
     </Field>
       )}
@@ -336,7 +337,7 @@ function FilterFields({ d, set, rent, ev, makes, noSort }) {
     )}
     <Field label="Body type">
       <select value={d.body} onChange={(e) => set({ body: e.target.value })}>
-        <option value="">Any body type</option>
+        <option value="">{t('Any body type')}</option>
         {BODY_TYPES.map((b) => <option key={b}>{b}</option>)}
       </select>
     </Field>

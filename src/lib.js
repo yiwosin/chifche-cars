@@ -15,6 +15,11 @@ export * from '../lib/cars.js';
 
 const MESSAGES = {
   feature_off: 'This feature is switched off.',
+  receipt_required: 'Add a screenshot of your payment first.',
+  too_many_pending: 'You already have payments waiting for confirmation. We’ll check them soon.',
+  already_paid: 'This is already paid.',
+  pay_unavailable: 'Online payment isn’t available right now. Pay by transfer and upload the screenshot instead.',
+  price_not_set: 'The price for this isn’t set yet. Contact support.',
   missing_chassis: 'Add the chassis number from the libre.',
   invalid_chassis: 'Check the chassis number.',
   missing_proof: 'Take the live photo with your code and the plate.',

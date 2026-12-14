@@ -538,3 +538,18 @@ on conflict (name) do nothing;
 
 -- Bot UI: the city a user picked on their first /start ('-' = skipped).
 alter table users add column if not exists home_city text;
+
+-- Language chosen in the bot or the app: 'am' (Amharic) or 'en'. Empty = not chosen yet.
+alter table users add column if not exists lang text;
+
+-- Manual payments: the screenshot people upload, which of your accounts they paid to, and the review.
+alter table payments add column if not exists receipt text;          -- path in the private "receipts" bucket
+alter table payments add column if not exists account text not null default '';
+alter table payments add column if not exists note text not null default '';      -- reason shown when rejected
+alter table payments add column if not exists request_id bigint references requests(id) on delete set null;
+alter table payments add column if not exists reviewed_by bigint;
+create index if not exists payments_status on payments (status, created_at desc);
+-- Private bucket for payment screenshots: never public; admins see them through links that expire in an hour.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('receipts', 'receipts', false, 5242880, array['image/jpeg'])
+on conflict (id) do update set public = false;

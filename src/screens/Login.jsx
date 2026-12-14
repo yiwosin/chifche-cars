@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { api, errText, haptic, setSession } from '../lib.js';
 import { Sheet, Btn, Icon, Loader } from '../ui.jsx';
@@ -40,24 +41,24 @@ export function LoginSheet({ open, why, onClose, onDone }) {
     <Sheet open={open} onClose={onClose} title="Log in">
       <div className="login">
         <span className="empty-ic"><Icon n="user" size={26} /></span>
-        <h2>Log in with Telegram</h2>
+        <h2>{t('Log in with Telegram')}</h2>
         <p className="muted">{why || 'Save cars, make offers, book rentals and sell your car.'} Your Mekina360 account is your Telegram account, so everything you do in the Telegram app shows up here too.</p>
         {state === 'error' && <div className="notice warn small">{link}</div>}
         {state === 'expired' && <div className="notice warn small">That login link expired. Get a new one below.</div>}
         {state === 'error' || state === 'expired' ? (
-          <Btn className="wide" onClick={start}>Try again</Btn>
+          <Btn className="wide" onClick={start}>{t('Try again')}</Btn>
         ) : !link ? <Loader /> : (
           <>
             <a className="btn pri wide tg-login" href={link} target="_blank" rel="noopener noreferrer" onClick={() => setState('waiting')}>
               <Icon n="send" size={18} />Log in with Telegram
             </a>
-            <div className="login-code"><span className="small muted">Your code</span><b>{code}</b></div>
+            <div className="login-code"><span className="small muted">{t('Your code')}</span><b>{code}</b></div>
             {state === 'waiting' ? (
-              <div className="login-wait"><Loader /><p className="small">In the Mekina360 bot, tap <b>Start</b>, check the code matches, then tap <b>Yes, log me in</b>. This page continues by itself.</p></div>
+              <div className="login-wait"><Loader /><p className="small">In the Mekina360 bot, tap <b>Start</b>, check the code matches, then tap <b>{t('Yes, log me in')}</b>. This page continues by itself.</p></div>
             ) : (
               <ol className="login-steps small">
                 <li>Telegram opens the Mekina360 bot. Tap <b>Start</b>.</li>
-                <li>Check the bot shows the same code, then tap <b>Yes, log me in</b>.</li>
+                <li>Check the bot shows the same code, then tap <b>{t('Yes, log me in')}</b>.</li>
                 <li>Come back here: you’re logged in.</li>
               </ol>
             )}
@@ -77,7 +78,7 @@ export function LoginCard({ icon = 'user', title, children, onLogin }) {
         <span className="empty-ic"><Icon n={icon} size={26} /></span>
         <h3>{title}</h3>
         <p>{children}</p>
-        <Btn icon="send" onClick={onLogin}>Log in with Telegram</Btn>
+        <Btn icon="send" onClick={onLogin}>{t('Log in with Telegram')}</Btn>
       </div>
     </div>
   );
@@ -93,29 +94,29 @@ export function InstallApp({ compact }) {
   return (
     <>
       {compact ? (
-        <button className="icon-btn" onClick={go} aria-label="Install the app"><Icon n="download" /></button>
+        <button className="icon-btn" onClick={go} aria-label={t('Install the app')}><Icon n="download" /></button>
       ) : (
         <div className="install-card">
           <img src="/icons/icon-192.png" alt="" width={44} height={44} />
           <div className="grow">
-            <b>Get the Mekina360 app</b>
+            <b>{t('Get the Mekina360 app')}</b>
             <span className="small muted">Free. Opens full screen from your home screen, like any app.</span>
           </div>
-          <Btn size="sm" onClick={go}>Install</Btn>
+          <Btn size="sm" onClick={go}>{t('Install')}</Btn>
         </div>
       )}
       <Sheet open={help} onClose={() => setHelp(false)} title="Install the app">
         {mode === 'ios' ? (
           <ol className="login-steps">
             <li>Open this page in <b>Safari</b>.</li>
-            <li>Tap the <b>Share</b> button <Icon n="share" size={16} /> at the bottom.</li>
+            <li>Tap the <b>{t('Share')}</b> button <Icon n="share" size={16} /> at the bottom.</li>
             <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
           </ol>
         ) : (
           <ol className="login-steps">
             <li>Open this page in <b>Chrome</b> (Android or computer).</li>
             <li>Tap the menu <b>⋮</b>.</li>
-            <li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li>
+            <li>Choose <b>{t('Install app')}</b> or <b>Add to Home screen</b>.</li>
           </ol>
         )}
         <p className="muted small">Mekina360 then opens from your home screen in its own window. You stay logged in.</p>

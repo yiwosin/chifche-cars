@@ -30,7 +30,7 @@ export default function FeaturesAdmin() {
 }
 
 const NUMS = [
-  ['price_battery_check', 'Battery test price (birr)'], ['price_garage_check', 'Garage check default price (birr)'], ['price_pro_month', 'Broker Pro, 30 days (birr)'],
+  ['price_battery_check', 'Battery test price (birr)'], ['price_garage_check', 'Garage check default price (birr)'], ['price_pro_month', 'Broker Pro, 30 days (birr)'], ['price_pro_3months', 'Broker Pro, 90 days (birr, 0 = hide)'],
   ['price_boost_week', 'Paid boost price (birr)'], ['boost_days', 'Paid boost length (days)'], ['price_paperwork', 'Paperwork runner price (birr)'],
   ['battery_valid_days', 'Battery Passport valid for (days)'], ['share_boost_views', 'Share link opens for a free boost'], ['reserve_hours', 'Reservation length (hours)'],
 ];
@@ -225,19 +225,85 @@ function People() {
   );
 }
 
+const PAY_LABEL = { pro: 'Broker Pro · 30 days', pro3: 'Broker Pro · 90 days', boost: 'Featured listing', service: 'Service' };
+const BANKS = ['Telebirr', 'CBE Birr', 'Commercial Bank of Ethiopia', 'Awash Bank', 'Bank of Abyssinia', 'Dashen Bank', 'M-Pesa', 'Amole', 'Coopay-Ebirr', 'Hibret Bank', 'Wegagen Bank', 'Nib Bank', 'Zemen Bank'];
+
+// Where people send money: shown in the app's pay sheet.
+function PayAccounts() {
+  const [list, setList] = useState(null);
+  const [saved, setSaved] = useState('');
+  useEffect(() => { api('admin/settings').then((r) => { const v = r.pay_accounts || []; setList(v); setSaved(JSON.stringify(v)); }).catch(() => setList([])); }, []);
+  if (!list) return <Loader />;
+  const set = (i, k, v) => setList(list.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
+  const dirty = JSON.stringify(list) !== saved;
+  const save = async () => {
+    const clean = list.filter((a) => a.bank.trim() && a.number.trim());
+    await call('admin/settings', { pay_accounts: clean }, 'Accounts saved. People see them when they pay.', () => { setList(clean); setSaved(JSON.stringify(clean)); });
+  };
+  return (
+    <section className="block">
+      <h2><Icon n="card" size={16} /> Your accounts</h2>
+      <p className="muted small">People pay into one of these, then upload a screenshot. Add Telebirr, CBE or any bank. The number is shown big with a Copy button.</p>
+      <datalist id="banks">{BANKS.map((b) => <option key={b} value={b} />)}</datalist>
+      {list.map((a, i) => (
+        <div key={i} className="account-row">
+          <Field label="Bank or wallet"><input list="banks" maxLength={40} value={a.bank} onChange={(e) => set(i, 'bank', e.target.value)} placeholder="Telebirr" /></Field>
+          <Field label="Account number"><input maxLength={40} inputMode="numeric" value={a.number} onChange={(e) => set(i, 'number', e.target.value)} placeholder="0911 000 000" /></Field>
+          <Field label="Account name"><input maxLength={80} value={a.holder} onChange={(e) => set(i, 'holder', e.target.value)} placeholder="Name on the account" /></Field>
+          <Field label="Note (optional)"><input maxLength={120} value={a.note || ''} onChange={(e) => set(i, 'note', e.target.value)} placeholder="e.g. Business account" /></Field>
+          <Btn size="sm" kind="ghost" icon="trash" aria-label="Remove account" onClick={() => setList(list.filter((_, j) => j !== i))} />
+        </div>
+      ))}
+      <div className="btn-row">
+        {list.length < 10 && <Btn size="sm" kind="ghost" icon="plus" onClick={() => setList([...list, { bank: '', number: '', holder: '', note: '' }])}>Add account</Btn>}
+        <Btn size="sm" icon="check" disabled={!dirty} onClick={save}>Save accounts</Btn>
+      </div>
+      {list.length === 0 && <div className="notice warn small">Add at least one account, or people can’t pay by transfer.</div>}
+    </section>
+  );
+}
+
 function Payments() {
   const [rows, setRows] = useState(null);
+  const [filter, setFilter] = useState('pending');
+  const [view, setView] = useState(null);
+  const [reject, setReject] = useState(null);
+  const [note, setNote] = useState('');
   const load = () => api('admin/payments').then(setRows).catch(() => setRows([]));
   useEffect(() => { load(); }, []);
-  return !rows ? <Loader /> : rows.length === 0 ? <Empty icon="tag" title="No payments yet" /> : (
-    <div className="list">{rows.map((p) => (
-      <div key={p.id} className="block req">
-        <div className="grow"><b>{p.purpose === 'pro' ? 'Broker Pro' : `Boost${p.listing ? `: ${p.listing.title}` : ''}`}</b> · {birr(p.amount)}
-          <div className="small muted">{p.user?.name} · {dateTime(p.created_at)} · {p.method}{p.reference ? ` · ref ${p.reference}` : ''}</div></div>
-        <StatusChip s={p.status === 'paid' ? 'approved' : p.status === 'pending' ? 'new' : 'removed'} label={p.status} />
-        {p.status === 'pending' && <><Btn size="sm" icon="check" onClick={() => call(`admin/payments/${p.id}`, { status: 'paid' }, 'Confirmed and applied.', load)}>Paid</Btn><Btn size="sm" kind="ghost" onClick={() => call(`admin/payments/${p.id}`, { status: 'cancelled' }, null, load)}>Cancel</Btn></>}
-      </div>
-    ))}</div>
+  const shown = (rows || []).filter((p) => filter === 'all' || p.status === filter);
+  const waiting = (rows || []).filter((p) => p.status === 'pending').length;
+  return (
+    <div>
+      <PayAccounts />
+      <Seg value={filter} onChange={setFilter} options={[['pending', `To check${waiting ? ` (${waiting})` : ''}`], ['paid', 'Confirmed'], ['rejected', 'Rejected'], ['all', 'All']]} />
+      {!rows ? <Loader /> : shown.length === 0 ? <Empty icon="tag" title={filter === 'pending' ? 'Nothing to check' : 'No payments'} /> : (
+        <div className="list">{shown.map((p) => (
+          <div key={p.id} className="block req">
+            {p.receipt_url ? <img className="receipt-thumb" src={p.receipt_url} alt="Receipt" onClick={() => setView(p)} /> : <span className="receipt-thumb" />}
+            <div className="grow"><b>{PAY_LABEL[p.purpose] || p.purpose}{p.listing ? `: ${p.listing.title}` : ''}</b> · {birr(p.amount)}
+              <div className="small muted">{p.user?.name}{p.user?.username ? ` @${p.user.username}` : ''} · {dateTime(p.created_at)} · {p.method}</div>
+              {(p.account || p.reference) && <div className="small">{p.account && <>To <b>{p.account}</b></>}{p.reference ? ` · ref ${p.reference}` : ''}</div>}
+              {p.note && <div className="small muted">Reason: {p.note}</div>}
+              {p.status === 'pending' && (
+                <div className="btn-row">
+                  <Btn size="sm" icon="check" onClick={async () => { if (await confirmBox(`Confirm ${birr(p.amount)} from ${p.user?.name || 'this person'}? Check the money is in your account first.`)) call(`admin/payments/${p.id}`, { status: 'paid' }, 'Confirmed and applied.', load); }}>Confirm</Btn>
+                  <Btn size="sm" kind="ghost" icon="x" onClick={() => { setReject(p); setNote(''); }}>Reject</Btn>
+                </div>
+              )}
+            </div>
+            <StatusChip s={p.status === 'paid' ? 'approved' : p.status === 'pending' ? 'new' : 'rejected'} label={p.status === 'paid' ? 'Confirmed' : p.status === 'pending' ? 'To check' : p.status} />
+          </div>
+        ))}</div>
+      )}
+      <Sheet open={!!view} onClose={() => setView(null)} title={view ? `${birr(view.amount)} · ${view.user?.name || ''}` : ''} wide>
+        {view && <img src={view.receipt_url} alt="Payment screenshot" style={{ width: '100%', borderRadius: 12 }} />}
+      </Sheet>
+      <Sheet open={!!reject} onClose={() => setReject(null)} title="Reject payment">
+        <Field label="Reason the person will see"><textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. The amount didn’t arrive in our account." /></Field>
+        <Btn className="wide" kind="danger" onClick={() => { call(`admin/payments/${reject.id}`, { status: 'rejected', note }, 'Rejected. They got a message.', load); setReject(null); }}>Reject and tell them</Btn>
+      </Sheet>
+    </div>
   );
 }
 
