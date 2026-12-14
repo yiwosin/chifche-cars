@@ -161,7 +161,7 @@ What needs you before some features are useful:
 
 ### Market prices from the web (automatic, weekly)
 Admin → Features → **Market prices**. The daily cron reads every source that hasn't been read for 7 days, so each one updates weekly, within the function's time limit.
-- **Telegram channels**: public car channels' web previews (`t.me/s/<channel>`), last ~60 posts each, read with the post reader. Two channels are added to start with; add more with **Add Telegram channel**.
+- **Telegram channels**: public car channels' web previews (`t.me/s/<channel>`), last ~60 posts each, read with the post reader. 13 Ethiopian car-sale channels are added to start with (Car Market Solution, YD Car Sell, Car Express, Best Online Car Market, ostrch, Poppy Car Market, Amirdula, chemkt, Ethio Car, Ethio Car Sells, Solagent and others); add more with **Add Telegram channel**.
 - **Websites**: listing pages (Jiji and mekina.net are added, **switched off**; check their terms of use before turning them on). Cards next to each ad link are read, or schema.org data when the page has it.
 - **Dealer prices**: new-car prices you type in (MOENCO, Hallel, GAC Juntu…).
 - Before reading any page the job checks the site's robots.txt and skips what it disallows (shown as “Skipped” on the source). It identifies itself as `Mekina360PriceBot` and waits between pages.

@@ -508,3 +508,18 @@ insert into market_sources (kind, name, url, link_re, active, note) values
   ('web', 'Jiji Ethiopia: cars', 'https://jiji.com.et/cars https://jiji.com.et/29-electric-vehicles', '/cars/[^"#?]+\.html', false, 'Check Jiji’s terms of use before turning on.'),
   ('web', 'mekina.net: cars', 'https://www.mekina.net/electric-cars', '/cars/[a-z0-9-]+', false, 'Check mekina.net’s terms of use before turning on.')
 on conflict (name) do nothing;
+-- More public Ethiopian car-sale Telegram channels (found Dec 2026). Safe to run again.
+-- Channels that stop existing or go private just show an error on their source in the admin.
+insert into market_sources (kind, name, url, active, note) values
+  ('telegram', 'Car Express Dealership (Telegram)', '@CarExpress21', true, ''),
+  ('telegram', 'Best Online Car Market Ethiopia (Telegram)', '@bestonlinecarmarket1', true, ''),
+  ('telegram', 'Best Online Car Market, second channel (Telegram)', '@bestonlincarmarket', true, 'Linked from Best Online Car Market posts; may be a spelling variant.'),
+  ('telegram', 'በሥራ ታማኝ / ostrch (Telegram)', '@ostrch', true, ''),
+  ('telegram', 'Poppy Car Market (Telegram)', '@Poppycarmarket', true, ''),
+  ('telegram', 'Amirdula (Telegram)', '@Amirdula', true, ''),
+  ('telegram', 'chemkt (Telegram)', '@chemkt', true, ''),
+  ('telegram', 'Ethio Car (ethio_car, Telegram)', '@ethio_car', true, ''),
+  ('telegram', 'Ethio Car Sells (Telegram)', '@ethio_car_sells', true, ''),
+  ('telegram', 'Ethio Car (ethiocar, Telegram)', '@ethiocar', true, 'Mostly car news and reviews; few prices.'),
+  ('telegram', 'Solagent (Telegram)', '@Solagent', true, 'Cars and property; only car posts with a birr price are counted.')
+on conflict (name) do nothing;

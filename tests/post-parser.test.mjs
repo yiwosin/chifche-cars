@@ -40,4 +40,13 @@ T('bZ4X', `Toyota Bz4x 2024 6,800,000`, { brand: 'Toyota', model: 'bZ4X', price:
 T('price labelled without unit', `Atos 2010\nዋጋ - 850,000`, { brand: 'Hyundai', model: 'Atos', price: 850000, year: 2010 });
 T('year not mistaken for mileage', `2020 Suzuki Swift 2020 model, 60000 km, 2.2 million`, { year: 2020, mileage: 60000, price: 2200000, model: 'Swift' });
 T('thousand birr in Amharic', `Bajaj 2019 ዋጋ 450 ሺ`, { brand: 'Bajaj', price: 450000 });
+T('dots as separators', `Make.. Hyundai\nModel.. Creta\nYear.. 2021\nTransmission.. Automatic\nMileage.. 35,000 Kms\nPrice.. 6.000.000 Million Birr\nCommission 2%`, { brand: 'Hyundai', model: 'Creta', year: 2021, mileage: 35000, price: 6000000, transmission: 'automatic' });
+T('8.290 Million', `Make:BYD\nModel:Sealion 06 Ev Smart\nYear:2025/12\nBattery Capacity: 87KWh\nTop Speed: 175KM/H\n💥Range:605 Kms\nMileage: 2,800 Kms\nPrice:  8.290 Million Birr\nCommission:2%`, { model: 'Sealion 06', year: 2025, battery_kwh: 87, range_km: 605, mileage: 2800, price: 8290000 });
+T('3,500.000..Birr', `Make : Changan E-star\nModel : Benbez e-star\nYear : 2024\nFull Charged : 310KM\nMileage : Km00\nPrice : 3,500.000..Birr`, { brand: 'Changan', year: 2024, range_km: 310, price: 3500000 });
+T('Highroof with dots', `Toyota........Highroof one door GL\nModel.........2021\nTransmission.....Manual\nMileage.........14,500Km\nPrice.........6,800,000 birr\nCommission.....2%`, { brand: 'Toyota', model: 'Hiace', year: 2021, mileage: 14500, price: 6800000, transmission: 'manual' });
+T('dollars ignored', `Mitsubishi Pajero – 2015 Model\nMileage: 100,000 KM\nPrice : $24,000 dollar`, { model: 'Pajero', year: 2015, price: undefined });
+T('5.650mil', `Nissan Arya 2023\n00km\nPrice 5.650mil`, { brand: 'Nissan', model: 'Ariya', price: 5650000, mileage: 0 });
+T('Price total 6.2', `Make:Toyota\nModel: Front lander Hybrid\nYear:2024\nPrice Total 6.2`, { model: 'Frontlander', price: 6200000, fuel: 'hybrid' });
+T('cash bank monthly', `Model:Tucson\nYear:2021\nMileage 67,000\nBANK 2,000,000\nCASH 4,000,000\nMONTHLY 67,000\nPrice: 6,000,000 Birr`, { model: 'Tucson', price: 6000000, mileage: 67000 });
+T('Leopard 7', `2026 BYD Leopard 7 Titanium 4WD Ultra\nYears : 2026/7\nBattery Capacity: 35.6 kWh\nRange: 190KM\nPrice : 14,500.000..Birr`, { model: 'Leopard 7', year: 2026, price: 14500000, fuel: 'hybrid' });
 console.log(fails ? `\n${fails} of ${checks} checks FAILED` : `\nAll ${checks} checks passed`);
