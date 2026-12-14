@@ -523,3 +523,15 @@ insert into market_sources (kind, name, url, active, note) values
   ('telegram', 'Ethio Car (ethiocar, Telegram)', '@ethiocar', true, 'Mostly car news and reviews; few prices.'),
   ('telegram', 'Solagent (Telegram)', '@Solagent', true, 'Cars and property; only car posts with a birr price are counted.')
 on conflict (name) do nothing;
+-- More Ethiopian car-listing websites (found Dec 2026). Added switched off: check each site's terms of use,
+-- then turn it on in Admin → Features → Market prices. The job also skips pages a site's robots.txt disallows.
+-- If a site shows 0 prices after a run, set its "listing link pattern" to the part every ad link has.
+insert into market_sources (kind, name, url, link_re, active, note) values
+  ('web', 'Engocha: cars for sale', 'https://engocha.com/cars-for-sale', '/classifieds/\d+-[^"]+', false, 'Classifieds site; car ads link to /classifieds/<number>-<name>.'),
+  ('web', 'Megebeya: car listings', 'https://megebeya.com/ad_category/ https://megebeya.com/ad_condition/used-cars/', '/ad/[^"/]+/?', false, 'Car marketplace (~1,500 listings). Rentals are skipped.'),
+  ('web', 'Hulu Market: cars', 'https://hulumarket.com.et/car', '', false, 'Classifieds site; adjust the link pattern if it finds 0.'),
+  ('web', 'Boss Car Network: used cars', 'https://app.bosscarnetwork.com/cars/used', '/cars/[^"]*\d', false, 'Car dealer network listings.'),
+  ('web', 'Addiyon: all listings', 'https://addiyon.com/', '', false, 'General classifieds; only posts that read as a car with a birr price are counted.'),
+  ('web', 'CarGebeya', 'https://www.cargebeya.com/', '', false, 'Older car marketplace; may no longer be active.'),
+  ('telegram', 'Rama/z car (Telegram)', '@bellsoll13', '', true, 'Found through Engocha ads that link it.')
+on conflict (name) do nothing;
