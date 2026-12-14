@@ -535,3 +535,6 @@ insert into market_sources (kind, name, url, link_re, active, note) values
   ('web', 'CarGebeya', 'https://www.cargebeya.com/', '', false, 'Older car marketplace; may no longer be active.'),
   ('telegram', 'Rama/z car (Telegram)', '@bellsoll13', '', true, 'Found through Engocha ads that link it.')
 on conflict (name) do nothing;
+
+-- Bot UI: the city a user picked on their first /start ('-' = skipped).
+alter table users add column if not exists home_city text;

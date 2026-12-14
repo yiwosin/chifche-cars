@@ -1805,7 +1805,7 @@ async function route(req, seg, me) {
 // ---------- Telegram bot webhook (bot-only version lives in lib/bot.js) ----------
 const BOT_CTX = {
   sb, tg, run, cnt, fail, env, esc, birr, now, ago, clean, settings, approve, unpublish, syncCaption, notify, logAction,
-  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing: (me, B, s) => createListing(me, B, s, { lenient: true }), rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
+  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing: (me, B, s) => createListing(me, B, s, { lenient: true }), rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate, get fctx() { return FCTX; },
 };
 // What lib/features.js needs from this file.
 async function submitDraft(l, me, s) {
@@ -1847,6 +1847,8 @@ export default async function handler(req, res) {
         menu: await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open app', web_app: { url: APP_URL } } }),
         commands: await tg('setMyCommands', { commands: [
           { command: 'start', description: 'Main menu' },
+          { command: 'menu', description: 'Home card with all options' },
+          { command: 'find', description: 'Help me find a car, step by step' },
           { command: 'browse', description: 'Browse cars' },
           { command: 'search', description: 'Search cars' },
           { command: 'sell', description: 'Sell or rent out your car' },
@@ -1855,6 +1857,7 @@ export default async function handler(req, res) {
           { command: 'mine', description: 'My listings' },
           { command: 'chargers', description: 'EV chargers: report if they work' },
           { command: 'proof', description: 'My photo code for a new listing' },
+          { command: 'city', description: 'Change your city' },
           { command: 'cancel', description: 'Stop what you are doing' },
           { command: 'help', description: 'How it works' },
         ] }),

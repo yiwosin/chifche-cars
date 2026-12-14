@@ -216,3 +216,10 @@ Open http://localhost:3000 to use the website version; **Log in with Telegram** 
 
 ## Backups
 Supabase free has no automatic backups. Once you have real users, export the database regularly with `pg_dump` (Supabase shows the connection string under **Connect**).
+
+## Bot look (welcome card and pickers)
+- `/start` and `/menu` show a welcome card with big buttons: Buy, Rent, Sell (green), What's it worth, Help me find a car, Price guide, EV chargers, My listings, Help. Buttons are coloured with Telegram's `style` field (Telegram apps from February 2026 onward; older apps show plain buttons).
+- First visit asks "Where are you?" with a paginated city picker (‹ 2 / 3 ›) and **Skip for now**. `/city` changes it. Saved in `users.home_city`.
+- `/find` (Help me find a car) goes step by step: make (with counts) → model → budget → results.
+- Selling in the chat uses pickers for make, model (from the built-in model list), year and area/city. Typing still works at every step.
+- Code: `lib/botUi.js` (pager, pickers, welcome card). Run `supabase/schema.sql` again for the `home_city` column and call `/api/setup` once to update the bot's command list.
