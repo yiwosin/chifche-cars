@@ -47,7 +47,7 @@ function Switches() {
     const diaspora_packages = s.packages.split('\n').map((line) => { const [name, days, price, includes] = line.split('|').map((x) => x.trim()); return { name, days, price: String(price || '').replace(/\D/g, ''), includes }; }).filter((p) => p.name);
     const body = { features: Object.fromEntries(FEATURES.map(([k]) => [k, on(k)])), diaspora_packages };
     for (const [k] of NUMS) body[k] = s[k];
-    for (const k of ['chassis_required', 'proof_required', 'channel_bot_pro_only', 'insurers', 'installers', 'pay_instructions']) body[k] = s[k];
+    for (const k of ['chassis_required', 'proof_required', 'channel_bot_pro_only', 'insurers', 'installers', 'pay_instructions', 'extra_models']) body[k] = s[k];
     await call('admin/settings', body, 'Saved. The app updates for everyone now.', reloadMe);
     setBusy(false);
   };
@@ -74,6 +74,7 @@ function Switches() {
         <Field label="Manual payment instructions" hint="Shown when Chapa isn’t set up (CHAPA_SECRET_KEY in Vercel)."><textarea rows={3} value={s.pay_instructions || ''} onChange={(e) => setS({ ...s, pay_instructions: e.target.value })} /></Field>
         <Field label="Insurance partners (shown to buyers)"><input value={s.insurers || ''} onChange={(e) => setS({ ...s, insurers: e.target.value })} placeholder="e.g. Nyala Insurance, Awash Insurance" /></Field>
         <Field label="Home-charger installers (shown to EV buyers)"><input value={s.installers || ''} onChange={(e) => setS({ ...s, installers: e.target.value })} /></Field>
+        <Field label="Extra car models" hint="For reading posts when only the model is written. One per line: Make | Model | body (Sedan, SUV, Hatchback, Pickup, Minibus, Truck) | fuel (electric, hybrid or empty) | other spellings, comma separated. About 300 models are built in."><textarea rows={4} value={s.extra_models || ''} onChange={(e) => setS({ ...s, extra_models: e.target.value })} placeholder="BYD | Sealion 08 | SUV | electric | sealion08, sea lion 8" /></Field>
         <Field label="Diaspora packages" hint="One per line: Name | days | price (0 = on request) | what’s included"><textarea rows={4} value={s.packages} onChange={(e) => setS({ ...s, packages: e.target.value })} /></Field>
       </section>
       <Btn className="wide" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</Btn>

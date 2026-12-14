@@ -1566,7 +1566,7 @@ async function route(req, seg, me) {
       else if (k === 'bot_mode') { val = String(v); if (!['app', 'chat'].includes(val)) fail(400, 'invalid_bot_mode'); }
       else if (k === 'post_style') { val = String(v); if (!['fun', 'simple'].includes(val)) fail(400, 'invalid_post_style'); }
       else if (k === 'channel_link') { val = String(v); if (!['bot', 'app'].includes(val)) fail(400, 'invalid_channel_link'); }
-      else if (t === 'text') val = String(v ?? '').slice(0, 2000);
+      else if (t === 'text') val = String(v ?? '').slice(0, k === 'extra_models' ? 20000 : 2000);
       else { val = (Array.isArray(v) ? v : String(v).split('\n')).map((x) => String(x).trim().slice(0, 40)).filter(Boolean); if (!val.length) fail(400, k === 'categories' ? 'invalid_categories' : `invalid_${k}`); val = [...new Set(val)]; }
       rows.push({ key: k, value: val });
     }

@@ -165,6 +165,8 @@ Forward a car post from any Telegram channel or group to the bot. The bot reads 
 - **Edit in app** opens the draft to fix anything that's missing.
 - **Discard** deletes it.
 
+How posts are read (`lib/postParser.js`): “Label: value” lines first (Make, Model, Mileage, Range, Battery, Cash, Bank, ዋጋ, ሞዴል…), then a dictionary of about 300 models with their spellings (`lib/carModels.js`), covering the Chinese EVs sold in Ethiopia (BYD Seagull, Yuan Up, Song Plus, Sealion, Leopard; Changan BenBen, Q05, Deepal; GAC Aion and Hyptec; Dongfeng Nammi; Wuling; Geely Galaxy; Leapmotor; Xiaomi; and more), VW ID and Toyota bZ models, and common fuel cars. A model alone (“Yuan Up 2025”, even misspelt “Yunap”) is enough to fill in the make, body type and fuel. Every number is sorted by unit and context: mileage vs EV range vs top speed, battery kWh, Ethiopian-calendar years, prices in birr, millions (“7.7 Million”, “1.45 ሚሊዮን”, “Price 6.2”) or thousands (“450 ሺ”), and Cash + Bank loan splits. Admins can add models in Admin → Features → Extra car models. Tests: `node tests/post-parser.test.mjs`.
+
 The original link and the seller's contact are kept in the listing's source, which only admins can see. Publish only after the owner has agreed. Optional: add `ANTHROPIC_API_KEY` in Vercel and Claude reads each post too (better with messy or mixed-language posts); without it the bot uses its built-in patterns.
 
 ## Channel links
