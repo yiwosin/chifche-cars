@@ -13,6 +13,7 @@ import {
 
 import { FEATURE_DEFAULTS, FEATURE_SETTING_TYPES, publicFeatures, validateExtra, afterSave, groupListings, listingExtras, bookingCheck, featureRoute, featureBot, cronExtras, valuationApi, payCallback, isPro } from '../lib/features.js';
 import { featureOn } from '../lib/featureList.js';
+import { runMarket, marketFor, marketGroups } from '../lib/marketPrices.js';
 const env = process.env;
 const sb = createClient(env.SUPABASE_URL || 'http://localhost', env.SUPABASE_SERVICE_KEY || 'missing', { auth: { persistSession: false } });
 const APP_URL = (env.APP_URL || '').replace(/\/+$/, '');
@@ -645,18 +646,20 @@ async function valuation({ brand, model, year, mileage }) {
   const km = mileage === '' || mileage === undefined || mileage === null ? null : parseInt(String(mileage).replace(/[^\d]/g, ''), 10);
   if (!b || !m || !y) fail(400, 'missing_car');
   let cq = sb.from('listings').select(LSEL).eq('kind', 'sale').eq('status', 'approved').ilike('brand', b).ilike('model', `%${m}%`).gte('year', y - 2).lte('year', y + 2);
-  const [guide, comps, trend] = await Promise.all([guideFor({ brand: b, model: m, year: y, mileage: km }), run(cq.order('approved_at', { ascending: false }).limit(60)), trendFor({ brand: b, model: m, year: y })]);
+  const s = await settings();
+  const [guide, comps, trend, market] = await Promise.all([guideFor({ brand: b, model: m, year: y, mileage: km }), run(cq.order('approved_at', { ascending: false }).limit(60)), trendFor({ brand: b, model: m, year: y }), featureOn(s, 'market_prices') ? marketFor(FCTX, { brand: b, model: m, year: y }).catch(() => null) : null]);
   let base = null, basis = null, count = 0;
   if (guide.band) { base = guide.band; basis = 'sales_band'; count = guide.band.count; }
   else if (guide.sold) { base = guide.sold; basis = 'sales'; count = guide.sold.count; }
   else if (guide.entries?.[0]) { const e = guide.entries[0]; base = { low: e.low, high: e.high, median: Math.round((e.low + e.high) / 2) }; basis = 'guide'; }
-  else if (comps.length >= 2) {
-    // Asking prices are usually above what cars sell for, so take 5% off.
-    const st = priceStats(comps.map((c) => c.price));
+  else if (comps.length + (market?.asking?.count || 0) >= 2) {
+    // Asking prices (on Mekina360 and, with Market prices on, other Ethiopian listings) are usually above what cars sell for, so take 5% off.
+    const st = priceStats([...comps.map((c) => c.price), ...(market?.asking?.prices || [])]);
     base = { low: Math.round(st.low * 0.95), median: Math.round(st.median * 0.95), high: Math.round(st.high * 0.95) };
-    basis = 'asking'; count = comps.length;
+    basis = market?.asking ? 'asking_web' : 'asking'; count = comps.length + (market?.asking?.count || 0);
   }
-  if (!base) return { estimate: null, comps: [], trend };
+  const marketOut = market ? { asking: market.asking ? { count: market.asking.count, sources: market.asking.sources, low: market.asking.low, median: market.asking.median, high: market.asking.high } : null, new_price: market.new_price || null } : null;
+  if (!base) return { estimate: null, comps: [], trend, market: marketOut };
   // Adjust for mileage against similar cars (about 3% per 20,000 km), unless the estimate already matches the mileage band.
   let adjust = 0;
   const kms = comps.map((c) => c.mileage).filter((x) => x || x === 0);
@@ -664,14 +667,16 @@ async function valuation({ brand, model, year, mileage }) {
   const f = (v) => Math.round((v * (1 + adjust)) / 1000) * 1000;
   return {
     estimate: { low: f(base.low), mid: f(base.median), high: f(base.high), basis, count, adjust_pct: Math.round(adjust * 100) },
-    comps: comps.slice(0, 6).map(({ msg_id, ...r }) => r), trend,
+    comps: comps.slice(0, 6).map(({ msg_id, ...r }) => r), trend, market: marketOut,
   };
 }
 
 // Weekly channel post: typical asking prices for the most-listed models, last 30 days against the 30 before.
 async function priceIndex() {
   const rows = await run(sb.from('listings').select('brand,model,year,price,approved_at,kind').in('status', ['approved', 'sold']).gte('approved_at', ago(60)).limit(5000));
-  const sale = rows.filter((r) => r.kind !== 'rent' && r.brand && r.model && r.year);
+  const s = await settings();
+  const web = featureOn(s, 'market_prices') ? await run(sb.from('market_prices').select('brand,model,year,price,seen_at,condition').gte('seen_at', ago(60)).neq('condition', 'dealer').limit(20000)).catch(() => []) : [];
+  const sale = [...rows, ...web.map((w) => ({ ...w, approved_at: w.seen_at, kind: 'sale' }))].filter((r) => r.kind !== 'rent' && r.brand && r.model && r.year);
   const g = new Map();
   for (const r of sale) {
     const yb = yearBand(r.year), k = `${r.brand.toLowerCase()}|${r.model.toLowerCase()}|${yb}`;
@@ -1223,7 +1228,8 @@ async function route(req, seg, me) {
     if (Q.cat) q = q.eq('category', Q.cat);
     const t = clean(Q.q);
     if (t) q = q.or(`brand.ilike.%${t}%,model.ilike.%${t}%`);
-    return { entries: await run(q), sales: await soldGroups(Q.q, Q.cat) };
+    const s = await settings();
+    return { entries: await run(q), sales: await soldGroups(Q.q, Q.cat), market: featureOn(s, 'market_prices') ? await marketGroups(FCTX, { q: t }).catch(() => []) : [] };
   }
 
   // ----- selling -----
@@ -1866,6 +1872,7 @@ export default async function handler(req, res) {
       const monday = new Date(Date.now() + 3 * 36e5).getUTCDay() === 1;
       if (s.price_index_weekly && monday && (!s.price_index_last || s.price_index_last < new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10))) index = (await postPriceIndex()).posted;
       const extras = await cronExtras(FCTX);
+      if (featureOn(s, 'market_prices')) extras.market = await runMarket(FCTX, { budgetMs: 35000 }).catch((e) => String(e.message));
       return res.status(200).json({ ok: true, price_index: index, ...extras });
     }
     if (!botLoaded) { botLoaded = true; await Promise.all([loadBotName(), settings()]); }

@@ -17,10 +17,10 @@ export default function PriceGuide() {
   return (
     <div className="page">
       <h1 className="page-title">Price guide</h1>
-      <p className="muted">Typical prices for used cars in Ethiopia by make, model and year, set by Mekina360 and updated from real sales on the app. Tap a sale group to see prices by mileage.</p>
+      <p className="muted">Typical prices for cars in Ethiopia by make, model and year: real sales on Mekina360, asking prices across Ethiopian listings (updated weekly) and dealer prices. Tap a sale group to see prices by mileage.</p>
       <label className="search"><Icon n="search" size={18} /><input type="search" placeholder="Make, model or year, e.g. vitz 2014" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <Chips value={cat} onChange={setCat} options={me.settings.categories} />
-      {!data ? <Loader /> : data.entries.length + data.sales.length === 0 ? (
+      {!data ? <Loader /> : data.entries.length + data.sales.length + (data.market?.length || 0) === 0 ? (
         <Empty icon="book" title="No prices yet for this search">The guide grows as cars sell on Mekina360.</Empty>
       ) : (
         <>
@@ -41,6 +41,26 @@ export default function PriceGuide() {
                     </Row>
                   );
                 })}
+              </div>
+            </>
+          )}
+          {data.market?.some((g) => g.dealer) && (
+            <>
+              <h2>New from dealers</h2>
+              <div className="list">
+                {data.market.filter((g) => g.dealer).map((g) => <Row key={`d${g.brand}${g.model}`} title={`${g.brand} ${g.model}`} sub="Dealer price list" right={<span className="range">{birr(g.median)}</span>} />)}
+              </div>
+            </>
+          )}
+          {data.market?.some((g) => !g.dealer) && (
+            <>
+              <h2>Asking prices across Ethiopian listings</h2>
+              <p className="muted small">From public listings on the web in the last 60 days, updated every week. Asking prices, not sale prices.</p>
+              <div className="list">
+                {data.market.filter((g) => !g.dealer).slice(0, 60).map((g) => (
+                  <Row key={`m${g.brand}${g.model}${g.years}`} title={`${g.brand} ${g.model} · ${g.years}`} sub={`${g.count} cars · typical ${birr(g.median)}${g.change != null ? ` · ${g.change > 0 ? '+' : ''}${g.change}% this month` : ''}`}
+                    right={<span className="range">{birrRange(g.low, g.high)}</span>} />
+                ))}
               </div>
             </>
           )}

@@ -6,7 +6,7 @@ import { FEATURES, FEATURE_GROUPS, REQUEST_TYPES, REQUEST_STATUS, requestLabel }
 
 const PARTS = [
   ['switches', 'Switches'], ['requests', 'Requests'], ['chargers', 'Chargers'], ['garages', 'Partner garages'], ['people', 'Brokers & staff'],
-  ['payments', 'Payments'], ['channels', 'Channels'], ['cards', 'Price cards'], ['api', 'API & leads'],
+  ['payments', 'Payments'], ['channels', 'Channels'], ['market', 'Market prices'], ['cards', 'Price cards'], ['api', 'API & leads'],
 ];
 const call = async (path, body, msg, then) => { try { await api(path, { method: 'POST', body }); haptic(); if (msg) toast(msg); then?.(); } catch (e) { toast(errText(e)); } };
 
@@ -22,6 +22,7 @@ export default function FeaturesAdmin() {
       {part === 'people' && <People />}
       {part === 'payments' && <Payments />}
       {part === 'channels' && <Channels />}
+      {part === 'market' && <MarketAdmin />}
       {part === 'cards' && <PriceCards />}
       {part === 'api' && <ApiLeads />}
     </div>
@@ -253,6 +254,84 @@ function Channels() {
           <div className="small muted">{c.user?.name} · {c.imported} drafts · since {String(c.added_at).slice(0, 10)}</div></div>
           <Toggle label="Active" checked={c.active} onChange={(active) => call(`admin/channels/${c.chat_id}`, { active }, null, load)} /></div>
       ))}
+    </div>
+  );
+}
+
+// Market prices from the web: sources, dealer prices and what was found.
+function MarketAdmin() {
+  const [d, setD] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [dealer, setDealer] = useState({ dealer: '', make: '', model: '', year: '', price: '' });
+  const [busy, setBusy] = useState('');
+  const load = () => api('admin/market').then(setD).catch((e) => { toast(errText(e)); setD({ sources: [], dealer: [], top: [], total: 0 }); });
+  useEffect(() => { load(); }, []);
+  const runNow = async (id) => {
+    setBusy(id || 'all');
+    try {
+      const { report } = await api('admin/market/run', { method: 'POST', body: { id } });
+      toast(report.map((x) => `${x.name}: ${x.error ? x.error : x.skipped ? 'next time' : `${x.found} prices`}`).join('\n') || 'Nothing to read.');
+    } catch (e) { toast(errText(e)); }
+    setBusy(''); load();
+  };
+  if (!d) return <Loader />;
+  const web = d.sources.filter((x) => x.kind !== 'dealer');
+  return (
+    <div>
+      <p className="muted small">Every night the server reads the sources not read for 7 days, so each one updates weekly. Before reading a website it checks the site’s robots.txt and skips pages the site asks bots not to read. Only make, model, year, price and mileage are kept, for 6 months. {num(d.total)} prices from the last 60 days.</p>
+      <div className="btn-row">
+        <Btn size="sm" icon="plus" onClick={() => setEdit({ kind: 'telegram', active: true })}>Add Telegram channel</Btn>
+        <Btn size="sm" kind="ghost" icon="plus" onClick={() => setEdit({ kind: 'web', active: true })}>Add website</Btn>
+        <Btn size="sm" kind="ghost" icon="trend" disabled={!!busy} onClick={() => runNow(null)}>{busy === 'all' ? 'Reading…' : 'Update all now'}</Btn>
+      </div>
+      <div className="list">{web.map((x) => (
+        <section key={x.id} className="block">
+          <h3>{x.name} <Badge>{x.kind === 'telegram' ? 'Telegram' : 'Website'}</Badge>{!x.active && <Badge tone="warn">Off</Badge>}</h3>
+          <span className="small muted">{x.url}</span>
+          <span className="small">{x.last_run ? `Last read ${dateTime(x.last_run)}: ${x.last_error || `${x.last_found} prices`}` : 'Not read yet.'}</span>
+          {x.note && <span className="small muted">{x.note}</span>}
+          <div className="btn-row">
+            <Toggle label="On" checked={x.active} onChange={(active) => call('admin/market/sources', { ...x, active }, null, load)} />
+            <Btn size="sm" kind="ghost" disabled={!!busy} onClick={() => runNow(x.id)}>{busy === x.id ? 'Reading…' : 'Read now'}</Btn>
+            <Btn size="sm" kind="ghost" icon="edit" onClick={() => setEdit(x)}>Edit</Btn>
+            <Btn size="sm" kind="ghost" icon="trash" onClick={async () => { if (await confirmBox(`Remove ${x.name} and its prices?`)) { await api(`admin/market/sources/${x.id}`, { method: 'DELETE' }).catch((e) => toast(errText(e))); load(); } }} />
+          </div>
+        </section>
+      ))}</div>
+      <section className="block">
+        <h2>Dealer prices (new cars)</h2>
+        <div className="two">
+          <Field label="Dealer"><input value={dealer.dealer} onChange={(e) => setDealer({ ...dealer, dealer: e.target.value })} placeholder="e.g. MOENCO" /></Field>
+          <Field label="Make"><input value={dealer.make} onChange={(e) => setDealer({ ...dealer, make: e.target.value })} placeholder="BYD" /></Field>
+          <Field label="Model"><input value={dealer.model} onChange={(e) => setDealer({ ...dealer, model: e.target.value })} placeholder="Seagull" /></Field>
+          <Field label="Year"><input inputMode="numeric" value={dealer.year} onChange={(e) => setDealer({ ...dealer, year: e.target.value })} placeholder="2026" /></Field>
+          <Field label="Price (birr)"><input inputMode="numeric" value={dealer.price} onChange={(e) => setDealer({ ...dealer, price: e.target.value.replace(/\D/g, '') })} /></Field>
+        </div>
+        <Btn size="sm" onClick={() => call('admin/market/dealer', dealer, 'Added.', () => { setDealer({ ...dealer, model: '', price: '' }); load(); })}>Add dealer price</Btn>
+        {d.dealer.map((x) => (
+          <div key={x.id} className="link-row static"><span className="grow">{x.brand} {x.model} {x.year} · {birr(x.price)}</span>
+            <Btn size="sm" kind="ghost" icon="trash" onClick={() => api(`admin/market/dealer/${x.id}`, { method: 'DELETE' }).then(load).catch((e) => toast(errText(e)))} /></div>
+        ))}
+      </section>
+      {d.top.length > 0 && (
+        <section className="block">
+          <h2>Most-seen models, last 60 days</h2>
+          {d.top.map((g) => <div key={`${g.brand}${g.model}${g.years}`} className="link-row static"><span className="grow">{g.brand} {g.model} · {g.years} · {g.count} cars</span><b>{birr(g.median)}</b></div>)}
+        </section>
+      )}
+      {edit && (
+        <Sheet open onClose={() => setEdit(null)} title={edit.kind === 'telegram' ? 'Telegram channel' : 'Website'}>
+          <Field label="Name"><input value={edit.name || ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+          {edit.kind === 'telegram'
+            ? <Field label="Channel" hint="A public channel: @name or its t.me link."><input value={edit.url || ''} onChange={(e) => setEdit({ ...edit, url: e.target.value })} placeholder="@channelname" /></Field>
+            : <>
+              <Field label="Page addresses" hint="One or more listing pages, separated by spaces."><textarea rows={2} value={edit.url || ''} onChange={(e) => setEdit({ ...edit, url: e.target.value })} placeholder="https://example.et/cars" /></Field>
+              <Field label="Listing link pattern (optional)" hint="Part of the address every car ad link has, e.g. /cars/ . Leave empty to guess."><input value={edit.link_re || ''} onChange={(e) => setEdit({ ...edit, link_re: e.target.value })} /></Field>
+            </>}
+          <Toggle label="On" checked={edit.active !== false} onChange={(active) => setEdit({ ...edit, active })} />
+          <Btn className="wide" onClick={() => call('admin/market/sources', edit, 'Saved.', () => { setEdit(null); load(); })}>Save</Btn>
+        </Sheet>
+      )}
     </div>
   );
 }

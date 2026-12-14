@@ -466,3 +466,45 @@ create table if not exists forward_photos (
 create index if not exists forward_photos_src_idx on forward_photos (src, msg_id);
 alter table forward_photos enable row level security;
 create unique index if not exists listings_channel_src_uq on listings (channel_src);
+
+-- Market prices from the web (Admin → Features → Market prices).
+create table if not exists market_sources (
+  id bigserial primary key,
+  kind text not null,                  -- telegram | web | dealer
+  name text not null,
+  url text not null default '',        -- telegram: @channel or t.me link; web: one or more page URLs separated by spaces
+  link_re text not null default '',    -- web: pattern of listing links on the page (optional)
+  active boolean not null default true,
+  note text not null default '',
+  last_run timestamptz,
+  last_found integer,
+  last_error text,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists market_sources_name_uq on market_sources (name);
+create table if not exists market_prices (
+  id bigserial primary key,
+  source_id bigint references market_sources(id) on delete cascade,
+  ext_id text not null,
+  brand text not null,
+  model text not null,
+  year integer,
+  price bigint not null,
+  mileage integer,
+  fuel text,
+  condition text not null default 'used',   -- used | new | dealer
+  posted_at timestamptz,
+  seen_at timestamptz not null default now()
+);
+create unique index if not exists market_prices_ext_uq on market_prices (ext_id);
+create index if not exists market_prices_model_idx on market_prices (brand, model, year, seen_at desc);
+alter table market_sources enable row level security;
+alter table market_prices enable row level security;
+-- Starting sources. Public Telegram car channels are on; the two big websites start off (turn them on in the admin
+-- if you're comfortable with their terms of use — the job also skips any page their robots.txt disallows).
+insert into market_sources (kind, name, url, link_re, active, note) values
+  ('telegram', 'Car Market Solution (Telegram)', '@Carmarketsolution', '', true, ''),
+  ('telegram', 'YD Car Sell (Telegram)', '@YDCARSELL', '', true, ''),
+  ('web', 'Jiji Ethiopia: cars', 'https://jiji.com.et/cars https://jiji.com.et/29-electric-vehicles', '/cars/[^"#?]+\.html', false, 'Check Jiji’s terms of use before turning on.'),
+  ('web', 'mekina.net: cars', 'https://www.mekina.net/electric-cars', '/cars/[a-z0-9-]+', false, 'Check mekina.net’s terms of use before turning on.')
+on conflict (name) do nothing;

@@ -9,6 +9,7 @@ const BASIS = {
   sales: (n) => `Based on ${n} cars of this model sold on Mekina360, adjusted for mileage.`,
   guide: () => 'Based on the Mekina360 price guide for this model and year.',
   asking: (n) => `Based on ${n} similar cars for sale now, minus 5% because cars usually sell a little below the asking price.`,
+  asking_web: (n) => `Based on ${n} similar cars for sale now on Mekina360 and other Ethiopian listings, minus 5% because cars usually sell a little below the asking price.`,
 };
 
 // "What is my car worth?": an instant estimate, then one tap to list it.
@@ -60,6 +61,13 @@ export default function Value() {
           </div>
           <Btn className="wide" icon="plus" onClick={() => nav.push({ s: 'sell', prefill: { brand: f.brand, model: f.model, year: f.year, mileage: f.mileage, price: String(e.mid) } })}>List it for sale at this price</Btn>
         </>
+      )}
+      {r?.market && (r.market.asking || r.market.new_price) && (
+        <section className="block">
+          <h2><Icon n="chart" size={16} /> Across the market</h2>
+          {r.market.asking && <p className="small">Asking prices for similar cars on Ethiopian listings, last 60 days: <b>{birrRange(r.market.asking.low, r.market.asking.high)}</b> (typical {birr(r.market.asking.median)}, {r.market.asking.count} cars from {r.market.asking.sources} source{r.market.asking.sources > 1 ? 's' : ''}).</p>}
+          {r.market.new_price && <p className="small">New from a dealer: about <b>{birr(r.market.new_price.price)}</b>.</p>}
+        </section>
       )}
       {trend?.months?.some((m) => m.asking) && (
         <section className="block">

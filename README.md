@@ -140,7 +140,7 @@ Ranking also depends on things code can't do: many real listings, fresh content,
 You can sell cars **for their owners** under your own account. `tools/import-ads.mjs` reads the ads on your computer (for example from mekina.net), removes the owners' phone numbers and sends the cars to your review queue. They only go live when you approve them, after the owner has agreed. Broker cars show a **Broker listing** badge, and only admins see the link to the original ad. To set it up, add `IMPORT_KEY` in Vercel, then follow [tools/IMPORT.md](tools/IMPORT.md).
 
 ## Growth and trust features (Admin → Features)
-27 features (26 from the Mekina360 strategy, plus Forward to import), each with its own on/off switch in **Admin → Features → Switches**. A feature that is off disappears from the app, the bot and the API. They are all on after this update; switch off what you're not ready for.
+28 features (26 from the Mekina360 strategy, plus Forward to import and Market prices), each with its own on/off switch in **Admin → Features → Switches**. A feature that is off disappears from the app, the bot and the API. They are all on after this update; switch off what you're not ready for.
 
 **After updating:** run `supabase/schema.sql` again in the Supabase SQL editor (it only adds what's missing), then open `https://<your-app>/api/setup?secret=<WEBHOOK_SECRET>` once so the bot receives channel posts.
 
@@ -148,7 +148,7 @@ You can sell cars **for their owners** under your own account. `tools/import-ads
 |---|---|
 | Trust | EV Battery Passport · Home charging check · Parts score · Mileage Memory (chassis number history) · One car, one listing · Live-proof photo · Safe handover (deposit paid straight to the seller, printable Amharic/English sale agreement) · Pre-purchase garage check |
 | Rentals | EV trip check · Charger status (also `/chargers` in the bot) · Diaspora packages · Wedding convoy · NGO & embassy leasing (printable proposal) · Ride-hailing driver weekly rentals and rent-to-own |
-| Growth | Forward to import (admins) · Channel Bot for brokers · Verified broker programme with co-broker splits · Private buyer requests · Price index cards · Share to sell faster |
+| Growth | Market prices from the web (weekly) · Forward to import (admins) · Channel Bot for brokers · Verified broker programme with co-broker splits · Private buyer requests · Price index cards · Share to sell faster |
 | Revenue | Broker Pro · Paid boost · Paperwork runner · Finance leads (CSV) · Insurance referral · Home charger install · Valuation API for banks |
 
 What needs you before some features are useful:
@@ -158,6 +158,18 @@ What needs you before some features are useful:
 - **Payments**: Pro and boosts are confirmed by an admin in Features → Payments. To take payments online, add `CHAPA_SECRET_KEY` (from your Chapa dashboard) in Vercel; Chapa's callback is `/api/pay/callback`, and every payment is checked with Chapa before it counts. Mekina360 never holds deposits: buyers pay sellers directly.
 - **Valuation API**: create a key per bank in Features → API & leads. Banks call `GET /api/v1/valuation?make=Toyota&model=Vitz&year=2014&mileage=98000` with the header `x-api-key`.
 - Listings made in the bot chat and by the broker import tool skip the in-app-only steps (chassis number, live photo).
+
+### Market prices from the web (automatic, weekly)
+Admin → Features → **Market prices**. The daily cron reads every source that hasn't been read for 7 days, so each one updates weekly, within the function's time limit.
+- **Telegram channels**: public car channels' web previews (`t.me/s/<channel>`), last ~60 posts each, read with the post reader. Two channels are added to start with; add more with **Add Telegram channel**.
+- **Websites**: listing pages (Jiji and mekina.net are added, **switched off**; check their terms of use before turning them on). Cards next to each ad link are read, or schema.org data when the page has it.
+- **Dealer prices**: new-car prices you type in (MOENCO, Hallel, GAC Juntu…).
+- Before reading any page the job checks the site's robots.txt and skips what it disallows (shown as “Skipped” on the source). It identifies itself as `Mekina360PriceBot` and waits between pages.
+- Only make, model, year, price, mileage, fuel and new/used are stored (`market_prices`), never post text, photos or contacts; they are deleted after 6 months. Rentals and “wanted” posts are ignored.
+- The numbers feed the **price guide** (“Asking prices across Ethiopian listings”, “New from dealers”), **What's my car worth?** (“Across the market”), and the weekly **price index** post.
+- Each source shows when it was last read and how many prices it found, or the error. **Update all now** runs it straight away.
+
+Run `supabase/schema.sql` again after updating: it adds the two tables and the starting sources.
 
 ### Forward to import (admins)
 Forward a car post from any Telegram channel or group to the bot. The bot reads the make, model, year, mileage, price, gearbox, fuel, duty, libre, colour, area and more (English and Amharic, including Ethiopian-calendar years and prices like “1.45 ሚሊዮን”), saves the photos (albums too) and replies with a preview:
