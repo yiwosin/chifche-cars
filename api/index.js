@@ -11,6 +11,8 @@ import {
   rentModeLabel, chargingLabel, isEV, mileageCheck, carName, specLine, place, km, transLabel, fuelLabel, mileageBand, MILEAGE_BANDS, yearBand, yearBandLabel,
 } from '../lib/cars.js';
 
+import { FEATURE_DEFAULTS, FEATURE_SETTING_TYPES, publicFeatures, validateExtra, afterSave, groupListings, listingExtras, bookingCheck, featureRoute, featureBot, cronExtras, valuationApi, payCallback, isPro } from '../lib/features.js';
+import { featureOn } from '../lib/featureList.js';
 const env = process.env;
 const sb = createClient(env.SUPABASE_URL || 'http://localhost', env.SUPABASE_SERVICE_KEY || 'missing', { auth: { persistSession: false } });
 const APP_URL = (env.APP_URL || '').replace(/\/+$/, '');
@@ -54,6 +56,7 @@ const DEFAULTS = {
   low_km_per_year: 8000,
   price_index_weekly: true,
   price_index_last: '',
+  ...FEATURE_DEFAULTS,
 };
 const SETTING_TYPES = {
   categories: 'list', makes: 'list', plate_regions: 'list', rules: 'text', announcement: 'text', channel_enabled: 'bool', auto_approve_verified: 'bool',
@@ -63,6 +66,7 @@ const SETTING_TYPES = {
   comments_enabled: 'bool', personalized_feed: 'bool',
   rent_categories: 'list', rent_rules: 'text', fuel_petrol: 'num', fuel_diesel: 'num', power_home: 'num', power_public: 'num',
   loan_rate: 'num', loan_min_down: 'int', loan_max_months: 'int', finance_partners: 'text', low_km_per_year: 'num', price_index_weekly: 'bool',
+  ...FEATURE_SETTING_TYPES,
 };
 const WM_POSITIONS = ['bottom-right', 'bottom-left', 'center'];
 
@@ -191,7 +195,7 @@ async function importRoute(req, path) {
     const dup = await run(sb.from('listing_sources').select('listing_id').eq('url', url).maybeSingle());
     if (dup) return { id: dup.listing_id, duplicate: true };
     const { source_url, owner_note, ...fields } = B;
-    const v = validate({ ...fields, kind: 'sale', show_phone: fields.show_phone ?? !owner.username }, { ...s, min_photos: 1 }, owner.id, false);
+    const v = validate({ ...fields, kind: 'sale', show_phone: fields.show_phone ?? !owner.username }, { ...s, min_photos: 1 }, owner.id, false, {}, { lenient: true });
     const [row] = await run(sb.from('listings').insert({ ...v, seller_id: owner.id, broker: true, status: 'pending' }).select());
     await run(sb.from('listing_sources').insert({ listing_id: row.id, url, owner_note: String(owner_note || '').slice(0, 500) }));
     return { id: row.id, status: 'pending' };
@@ -227,7 +231,7 @@ async function confirmLogin(token, me) {
 }
 // Visitors who aren't logged in can look around; everything else asks them to log in.
 const GUEST = Object.freeze({ id: 0, guest: true, name: 'Guest', is_admin: false, verified: false, phone: null, visits: 1 });
-const GUEST_ROUTES = [/^me$/, /^listings$/, /^listings\/\d+$/, /^listings\/\d+\/(similar|comments)$/, /^feed\/home$/, /^guide$/, /^trend$/, /^value$/, /^price-guide$/, /^garages$/, /^users\/\d+$/];
+const GUEST_ROUTES = [/^me$/, /^listings$/, /^listings\/\d+$/, /^listings\/\d+\/(similar|comments)$/, /^feed\/home$/, /^guide$/, /^trend$/, /^value$/, /^price-guide$/, /^garages$/, /^users\/\d+$/, /^chargers$/, /^delalas(\/\d+)?$/, /^price-index$/];
 
 async function auth(req) {
   if (!env.BOT_TOKEN) fail(500, 'BOT_TOKEN missing');
@@ -529,13 +533,15 @@ async function notifyNewListing(row) {
   await Promise.all(admins.map((a) => tg('sendPhoto', { chat_id: a.id, photo: row.photos[0], caption: cap.slice(0, 1020), parse_mode: 'HTML', reply_markup: kb })));
 }
 
-async function createListing(me, B, s) {
+// lenient: listings made in the bot chat skip the in-app-only steps (chassis number, live photo).
+async function createListing(me, B, s, opts = {}) {
   if (!me.phone) fail(400, 'phone');
-  const v = validate(B, s, me.id, false);
+  const v = validate(B, s, me.id, false, {}, opts);
   if (!me.username && !v.show_phone) fail(400, 'contact');
   const today = await cnt(sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller_id', me.id).gte('created_at', ago(1)));
-  if (today >= s.daily_limit) fail(429, 'daily_limit');
-  const [row] = await run(sb.from('listings').insert({ ...v, seller_id: me.id }).select());
+  if (today >= s.daily_limit && !(featureOn(s, 'delala_pro') && isPro(me))) fail(429, 'daily_limit');
+  const [row] = await run(sb.from('listings').insert({ ...v, seller_id: me.id, ...(v.proof_photo ? { proof_code: me.proof_code || null } : {}) }).select());
+  await afterSave(FCTX, row, s);
   if (s.auto_approve_verified && me.verified) { await approve(row, null, s); return { id: row.id, status: 'approved' }; }
   await notifyNewListing(row);
   return { id: row.id, status: 'pending' };
@@ -701,7 +707,7 @@ async function postPriceIndex() {
 // ---------- validation ----------
 const OPT = { transmission: TRANSMISSIONS, fuel: FUELS, drive: DRIVES, duty: DUTY, libre: LIBRE, accident: ACCIDENTS, service_history: SERVICE, rent_mode: RENT_MODES, charging: CHARGING };
 const MAX_PRICE = 2_000_000_000;
-function validate(b, s, ownerId, partial, current = {}) {
+function validate(b, s, ownerId, partial, current = {}, opts = {}) {
   const out = {};
   // Sale or rental is fixed when the listing is created.
   const kind = partial ? (current.kind || 'sale') : (b.kind === 'rent' ? 'rent' : 'sale');
@@ -778,13 +784,14 @@ function validate(b, s, ownerId, partial, current = {}) {
     // The title defaults to "2015 Toyota Vitz"; sellers may write their own.
     if ((!partial && !out.title) || (partial && 'title' in out && !out.title)) out.title = carName(m).slice(0, 80);
   }
+  validateExtra(b, s, ownerId, out, { partial, current, rent, vehicle, photoBase: photoBase(), fail, lenient: opts.lenient });
   if (out.title !== undefined && out.title.length < 3) fail(400, 'invalid_title');
   if (!partial) for (const k of ['title', 'category', 'price', 'photos']) if (out[k] === undefined) fail(400, `missing_${k}`);
   return out;
 }
 
 // ---------- shared reads ----------
-const LSEL = '*, seller:users!listings_seller_id_fkey(id,name,username,verified)';
+const LSEL = '*, seller:users!listings_seller_id_fkey(id,name,username,verified,delala_verified,business_verified,pro_until)';
 const BSEL = '*, listing:listings(id,title,price,photos,status,kind,rent_mode,driver_fee,delivery,delivery_fee,airport,rent_weekly,rent_monthly), renter:users!bookings_renter_id_fkey(id,name,username), owner:users!bookings_owner_id_fkey(id,name,username)';
 // Today's date in Addis Ababa (YYYY-MM-DD).
 const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
@@ -925,6 +932,7 @@ const publicSettings = (s) => ({
   support_username: s.support_username, comments_enabled: s.comments_enabled, rent_categories: s.rent_categories, rent_rules: s.rent_rules,
   fuel_petrol: s.fuel_petrol, fuel_diesel: s.fuel_diesel, power_home: s.power_home, power_public: s.power_public,
   loan_rate: s.loan_rate, loan_min_down: s.loan_min_down, loan_max_months: s.loan_max_months, finance_partners: s.finance_partners, low_km_per_year: s.low_km_per_year,
+  ...publicFeatures(s),
 });
 
 async function route(req, seg, me) {
@@ -953,7 +961,7 @@ async function route(req, seg, me) {
     const countered = await cnt(sb.from('offers').select('id', { count: 'exact', head: true }).eq('buyer_id', me.id).eq('status', 'countered'));
     const bookings = await cnt(sb.from('bookings').select('id', { count: 'exact', head: true }).eq('owner_id', me.id).eq('status', 'requested'));
     return {
-      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at },
+      user: { id: me.id, name: me.name, username: me.username, verified: me.verified, is_admin: me.is_admin, has_phone: !!me.phone, created_at: me.created_at, pro: isPro(me), pro_until: me.pro_until || null, delala_verified: !!me.delala_verified, business_verified: !!me.business_verified, org_name: me.org_name || '', garage_id: me.garage_id || null },
       settings: publicSettings(s),
       bot: botName, offers_waiting: pending + countered, bookings_waiting: bookings,
     };
@@ -978,8 +986,8 @@ async function route(req, seg, me) {
   // ----- browse -----
   if (is('GET', 'listings')) {
     const page = Math.max(0, parseInt(Q.page || '0', 10));
-    let q = Q.verified
-      ? sb.from('listings').select('*, seller:users!listings_seller_id_fkey!inner(id,name,username,verified)').eq('seller.verified', true)
+    let q = Q.verified || Q.business || Q.brokers
+      ? sb.from('listings').select('*, seller:users!listings_seller_id_fkey!inner(id,name,username,verified,delala_verified,business_verified,pro_until)').eq(Q.business ? 'seller.business_verified' : Q.brokers ? 'seller.delala_verified' : 'seller.verified', true)
       : sb.from('listings').select(LSEL);
     if (Q.saved) {
       if (me.guest) fail(401, 'login_required');
@@ -1013,6 +1021,8 @@ async function route(req, seg, me) {
     if (Q.mode === 'driver') q = q.in('rent_mode', ['driver', 'both']);
     if (Q.delivery) q = q.eq('delivery', true);
     if (Q.airport) q = q.eq('airport', true);
+    if (Q.drivers) q = q.eq('for_drivers', true);
+    if (Q.own) q = q.eq('rent_to_own', true);
     if (page === 0 && !Q.saved) {
       if (t.length >= 3) {
         // One search event per search: typing "yam", "yamaha" keeps only the last.
@@ -1028,8 +1038,9 @@ async function route(req, seg, me) {
       const ranked = s.personalized_feed
         ? rankForYou(pool, await interestProfile(me.id), me.id)
         : [...pool].sort((a, b) => Number(b.featured) - Number(a.featured));
-      const rows = ranked.slice(page * 30, page * 30 + 30);
-      return { items: await withFavs(rows, me), more: ranked.length > page * 30 + 30, personalised: s.personalized_feed };
+      const grouped = Q.kind === 'rent' ? ranked : groupListings(s, ranked);
+      const rows = grouped.slice(page * 30, page * 30 + 30);
+      return { items: await withFavs(rows, me), more: grouped.length > page * 30 + 30, personalised: s.personalized_feed };
     }
     if (Q.sort === 'price_asc') q = q.order('price', { ascending: true });
     else if (Q.sort === 'price_desc') q = q.order('price', { ascending: false });
@@ -1037,7 +1048,7 @@ async function route(req, seg, me) {
     else if (Q.sort === 'km_asc') q = q.order('mileage', { ascending: true, nullsFirst: false });
     else q = q.order('featured', { ascending: false }).order('approved_at', { ascending: false, nullsFirst: false });
     const rows = await run(q.range(page * 30, page * 30 + 29));
-    return { items: await withFavs(rows, me), more: rows.length === 30 };
+    return { items: await withFavs(Q.kind === 'rent' ? rows : groupListings(await settings(), rows), me), more: rows.length === 30 };
   }
 
   if ((p = is('GET', 'listings/:id'))) {
@@ -1059,8 +1070,10 @@ async function route(req, seg, me) {
     ]);
     const { msg_id, ...rest } = l;
     const source = l.broker && (own || me.is_admin) ? await run(sb.from('listing_sources').select('url,owner_note,imported_at').eq('listing_id', l.id).maybeSingle()) : null;
+    const extras = await listingExtras(FCTX, l, me, await settings(), Q);
+    if (!(own || me.is_admin)) { delete rest.chassis; delete rest.proof_photo; delete rest.proof_code; delete rest.libre_photo; delete rest.photo_hashes; }
     return {
-      ...rest, fav: fav.length > 0, own, source,
+      ...rest, ...extras, fav: fav.length > 0, own, source,
       my_offer: myOffer?.[0] || null, offers, booked, my_booking: myBooking?.[0] || null, bookings,
       guide, seller: { ...l.seller, ...stats, created_at: seller.created_at },
       contact: me.guest ? { login: true } : { username: l.seller.username, phone: l.show_phone || me.is_admin ? seller.phone : null },
@@ -1095,6 +1108,7 @@ async function route(req, seg, me) {
     if (days > 365) fail(400, 'invalid_dates');
     if (days < (l.min_days || 1)) fail(400, 'min_days');
     if (await overlapping(l.id, start, end)) fail(400, 'dates_taken');
+    await bookingCheck(FCTX, l, B, await settings());
     const with_driver = l.rent_mode === 'driver' || (l.rent_mode === 'both' && !!B.with_driver);
     const delivery = !!l.delivery && !!B.delivery, airport = !!l.airport && !!B.airport;
     const q = rentalQuote(l, { days, driver: with_driver, delivery });
@@ -1225,8 +1239,11 @@ async function route(req, seg, me) {
     const s = await settings();
     const v = validate(B, s, me.is_admin ? [l.seller_id, me.id] : l.seller_id, true, l);
     if (me.is_admin && B.featured !== undefined) v.featured = !!B.featured;
+    if (me.is_admin && B.proof_ok !== undefined) v.proof_ok = !!B.proof_ok;
     if (own && l.status === 'rejected') { v.status = 'pending'; v.reject_reason = null; }
+    if (v.proof_photo && v.proof_photo !== l.proof_photo) { v.proof_code = me.proof_code || null; v.proof_ok = false; }
     const [row] = await run(sb.from('listings').update({ ...v, updated_at: now() }).eq('id', l.id).select());
+    if (['chassis', 'mileage', 'photos', 'export_km'].some((k) => k in v)) await afterSave(FCTX, row, s);
     if (row.status === 'approved') {
       await syncCaption(row);
       if (v.price && v.price < l.price) {
@@ -1543,6 +1560,8 @@ async function route(req, seg, me) {
       else if (t === 'num') { val = Math.round(parseFloat(v) * 100) / 100; if (!(val >= 0 && val <= 1_000_000)) fail(400, `invalid_${k}`); }
       else if (k === 'watermark_position') { val = String(v); if (!WM_POSITIONS.includes(val)) fail(400, 'invalid_watermark_position'); }
       else if (k === 'channel_join_url') { val = String(v || '').trim(); if (val && !/^https:\/\/t\.me\/\S+$/.test(val)) fail(400, 'invalid_join_url'); }
+      else if (t === 'jsonlist') { val = (Array.isArray(v) ? v : []).slice(0, 20).map((x) => ({ name: String(x?.name || '').trim().slice(0, 80), days: parseInt(x?.days, 10) || 0, price: parseInt(x?.price, 10) || 0, includes: String(x?.includes || '').trim().slice(0, 400) })).filter((x) => x.name); }
+      else if (k === 'features') { val = Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([fk]) => /^[a-z_]{2,30}$/.test(fk)).map(([fk, fv]) => [fk, !!fv])); }
       else if (t === 'json') { val = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; if (JSON.stringify(val).length > 60000) fail(400, 'too_large'); }
       else if (k === 'bot_mode') { val = String(v); if (!['app', 'chat'].includes(val)) fail(400, 'invalid_bot_mode'); }
       else if (k === 'post_style') { val = String(v); if (!['fun', 'simple'].includes(val)) fail(400, 'invalid_post_style'); }
@@ -1772,18 +1791,31 @@ async function route(req, seg, me) {
     return run(sb.from('admin_log').select('*, admin:users(name,username)').order('created_at', { ascending: false }).limit(200));
   }
 
+  const extra = await featureRoute(FCTX, is, me, B, Q);
+  if (extra !== undefined) return extra;
   fail(404, 'route');
 }
 
 // ---------- Telegram bot webhook (bot-only version lives in lib/bot.js) ----------
 const BOT_CTX = {
   sb, tg, run, cnt, fail, env, esc, birr, now, ago, clean, settings, approve, unpublish, syncCaption, notify, logAction,
-  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing, rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
+  photoBase, deepLink, headline, respondBooking, confirmLogin, loginCode, get APP_URL() { return APP_URL; }, upsertUser, createListing: (me, B, s) => createListing(me, B, s, { lenient: true }), rejectListing, markSold, removeListing, getListing, guideFor, watermark, channelGate,
+};
+// What lib/features.js needs from this file.
+async function submitDraft(l, me, s) {
+  const v = validate({ ...l }, s, l.seller_id, false);
+  const [row] = await run(sb.from('listings').update({ ...v, kind: 'sale', status: 'pending', updated_at: now() }).eq('id', l.id).select());
+  await afterSave(FCTX, row, s);
+  await notifyNewListing(row);
+}
+const FCTX = {
+  sb, tg, run, cnt, fail, esc, birr, now, ago, clean, settings, notify, notifyAdmins, logAction, getListing, deepLink, photoBase, caption, priceIndex, valuation,
+  watermark, upsertUser, submitDraft, get APP_URL() { return APP_URL; },
 };
 async function bot(req, res) {
   if (!env.WEBHOOK_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== env.WEBHOOK_SECRET) return res.status(403).end();
   if (!botLoaded) { botLoaded = true; await loadBotName(); }
-  try { await handleBot(req.body || {}, BOT_CTX); } catch (e) { console.error(e); }
+  try { if (!(await featureBot(req.body || {}, FCTX))) await handleBot(req.body || {}, BOT_CTX); } catch (e) { console.error(e); }
   return res.status(200).json({ ok: true });
 }
 
@@ -1804,7 +1836,7 @@ export default async function handler(req, res) {
         link_example: deepLink('L123'),
         check: 'Open link_example in Telegram: it should open your Mini App on a listing. Also check that the Mini App URL in BotFather is APP_URL below.',
         app_url: APP_URL,
-        webhook: await tg('setWebhook', { url: `${APP_URL}/api/bot`, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'], max_connections: 1, drop_pending_updates: false }),
+        webhook: await tg('setWebhook', { url: `${APP_URL}/api/bot`, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query', 'channel_post', 'my_chat_member'], max_connections: 1, drop_pending_updates: false }),
         menu: await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Open app', web_app: { url: APP_URL } } }),
         commands: await tg('setMyCommands', { commands: [
           { command: 'start', description: 'Main menu' },
@@ -1814,6 +1846,8 @@ export default async function handler(req, res) {
           { command: 'rent', description: 'Cars for rent' },
           { command: 'worth', description: 'What is my car worth?' },
           { command: 'mine', description: 'My listings' },
+          { command: 'chargers', description: 'EV chargers: report if they work' },
+          { command: 'proof', description: 'My photo code for a new listing' },
           { command: 'cancel', description: 'Stop what you are doing' },
           { command: 'help', description: 'How it works' },
         ] }),
@@ -1830,7 +1864,8 @@ export default async function handler(req, res) {
       let index = null;
       const monday = new Date(Date.now() + 3 * 36e5).getUTCDay() === 1;
       if (s.price_index_weekly && monday && (!s.price_index_last || s.price_index_last < new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10))) index = (await postPriceIndex()).posted;
-      return res.status(200).json({ ok: true, price_index: index });
+      const extras = await cronExtras(FCTX);
+      return res.status(200).json({ ok: true, price_index: index, ...extras });
     }
     if (!botLoaded) { botLoaded = true; await Promise.all([loadBotName(), settings()]); }
     // Website/app login: no session needed for these two.
@@ -1849,6 +1884,8 @@ export default async function handler(req, res) {
     }
     if (seg[0] === 'page' && req.method === 'GET') return await seoRoute(SEO_CTX, req, res, seg.slice(1));
     if (path.startsWith('import/')) return res.status(200).json(await importRoute(req, path));
+    if (path === 'pay/callback') return res.status(200).json(await payCallback(FCTX, req));
+    if (path === 'v1/valuation' && req.method === 'GET') return res.status(200).json(await valuationApi(FCTX, req));
     const me = await auth(req);
     if (me.guest && !(req.method === 'GET' && GUEST_ROUTES.some((re) => re.test(path)))) return res.status(401).json({ error: 'login_required', bot: botName });
     const s = await settings();

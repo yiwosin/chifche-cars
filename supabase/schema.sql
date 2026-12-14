@@ -309,3 +309,148 @@ create table if not exists listing_sources (
   owner_note text not null default ''
 );
 alter table listing_sources enable row level security;
+
+-- ===================== Growth and trust features (Admin → Features) =====================
+-- Safe to run again: every statement checks before it adds.
+alter table listings add column if not exists chassis text;
+alter table listings add column if not exists plate_no text;
+alter table listings add column if not exists export_km integer;
+alter table listings add column if not exists export_doc text;
+alter table listings add column if not exists libre_photo text;
+alter table listings add column if not exists mileage_flag text;
+alter table listings add column if not exists photo_hashes text[] not null default '{}';
+alter table listings add column if not exists group_id bigint;
+alter table listings add column if not exists battery_kwh numeric;
+alter table listings add column if not exists battery_check jsonb;
+alter table listings add column if not exists proof_photo text;
+alter table listings add column if not exists proof_code text;
+alter table listings add column if not exists proof_ok boolean not null default false;
+alter table listings add column if not exists reserved_until timestamptz;
+alter table listings add column if not exists for_drivers boolean not null default false;
+alter table listings add column if not exists rent_to_own boolean not null default false;
+alter table listings add column if not exists own_months integer;
+alter table listings add column if not exists own_price bigint;
+alter table listings add column if not exists boost_until timestamptz;
+alter table listings add column if not exists share_boosted boolean not null default false;
+alter table listings add column if not exists channel_src text;
+create index if not exists listings_chassis_idx on listings (chassis);
+create index if not exists listings_group_idx on listings (group_id);
+
+alter table users add column if not exists delala_verified boolean not null default false;
+alter table users add column if not exists business_verified boolean not null default false;
+alter table users add column if not exists org_name text not null default '';
+alter table users add column if not exists tin text not null default '';
+alter table users add column if not exists garage_id bigint;
+alter table users add column if not exists pro_until timestamptz;
+alter table users add column if not exists proof_code text;
+alter table users add column if not exists proof_code_at timestamptz;
+
+alter table garages add column if not exists ev_partner boolean not null default false;
+alter table garages add column if not exists check_partner boolean not null default false;
+alter table garages add column if not exists check_price bigint;
+
+-- Every time a chassis number is listed: the mileage history behind Mileage Memory.
+create table if not exists mileage_log (
+  id bigserial primary key,
+  chassis text not null,
+  listing_id bigint references listings(id) on delete set null,
+  mileage integer not null,
+  seen_at timestamptz not null default now()
+);
+create index if not exists mileage_log_chassis_idx on mileage_log (chassis, seen_at);
+
+-- Requests handled by the team, partner garages, owners or brokers (see REQUEST_TYPES in lib/featureList.js).
+create table if not exists requests (
+  id bigserial primary key,
+  type text not null,
+  user_id bigint not null references users(id) on delete cascade,
+  listing_id bigint references listings(id) on delete set null,
+  garage_id bigint references garages(id) on delete set null,
+  target_id bigint references users(id) on delete set null,   -- the other side: seller, broker or owner
+  status text not null default 'new',
+  details jsonb not null default '{}',
+  result jsonb not null default '{}',
+  shared boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists requests_type_idx on requests (type, status, created_at desc);
+create index if not exists requests_user_idx on requests (user_id, created_at desc);
+create index if not exists requests_target_idx on requests (target_id, created_at desc);
+
+create table if not exists parts_scores (
+  id bigserial primary key,
+  make text not null,
+  model text not null,
+  garage_id bigint references garages(id) on delete cascade,
+  user_id bigint references users(id) on delete set null,
+  score integer not null check (score between 1 and 5),
+  updated_at timestamptz not null default now(),
+  unique (make, model, garage_id)
+);
+
+create table if not exists chargers (
+  id bigserial primary key,
+  name text not null,
+  operator text not null default '',
+  city text not null default 'Addis Ababa',
+  area text not null default '',
+  map_url text not null default '',
+  power_kw integer,
+  plugs text not null default '',
+  note text not null default '',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists charger_reports (
+  id bigserial primary key,
+  charger_id bigint not null references chargers(id) on delete cascade,
+  user_id bigint references users(id) on delete set null,
+  status text not null,   -- working | queue | down
+  created_at timestamptz not null default now()
+);
+create index if not exists charger_reports_idx on charger_reports (charger_id, created_at desc);
+
+-- Brokers' Telegram channels where the bot is an admin (Channel Bot).
+create table if not exists partner_channels (
+  chat_id bigint primary key,
+  title text not null default '',
+  username text not null default '',
+  owner_id bigint references users(id) on delete cascade,
+  active boolean not null default true,
+  imported integer not null default 0,
+  added_at timestamptz not null default now()
+);
+
+create table if not exists payments (
+  id bigserial primary key,
+  user_id bigint not null references users(id) on delete cascade,
+  purpose text not null,           -- pro | boost
+  listing_id bigint references listings(id) on delete set null,
+  amount bigint not null,
+  status text not null default 'pending',   -- pending | paid | failed | cancelled
+  method text not null default 'manual',    -- chapa | manual
+  tx_ref text unique not null,
+  reference text not null default '',
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+
+create table if not exists api_keys (
+  id bigserial primary key,
+  name text not null,
+  key_hash text unique not null,
+  active boolean not null default true,
+  calls integer not null default 0,
+  last_used timestamptz,
+  created_at timestamptz not null default now()
+);
+
+alter table mileage_log enable row level security;
+alter table requests enable row level security;
+alter table parts_scores enable row level security;
+alter table chargers enable row level security;
+alter table charger_reports enable row level security;
+alter table partner_channels enable row level security;
+alter table payments enable row level security;
+alter table api_keys enable row level security;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, qs, birr, num, ago, dateTime, errText, toast, haptic, confirmBox, openTg, shrink, specLine, birrRange, mileageCheck, rentalDays } from '../lib.js';
 import PostMaker from './PostMaker.jsx';
+import FeaturesAdmin, { ProofCheck } from './FeaturesAdmin.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Chips, Loader, Empty, Sheet, Field, Toggle, Stat, Row, Avatar, Seg } from '../ui.jsx';
 
 const SECTIONS = [
@@ -13,6 +14,7 @@ const SECTIONS = [
   ['community', 'Comments', 'chat'],
   ['users', 'Users', 'user'],
   ['guide', 'Price guide', 'book'],
+  ['features', 'Features', 'bolt'],
   ['settings', 'Settings', 'gear'],
   ['broadcast', 'Broadcast', 'megaphone'],
   ['posts', 'Post maker', 'camera'],
@@ -54,6 +56,7 @@ export default function Admin({ tab: initial, user }) {
       {tab === 'community' && <Community onChange={reloadStats} />}
       {tab === 'users' && <Users openId={user} />}
       {tab === 'guide' && <Guide />}
+      {tab === 'features' && <FeaturesAdmin />}
       {tab === 'settings' && <Settings />}
       {tab === 'broadcast' && <Broadcast />}
       {tab === 'posts' && <PostMaker />}
@@ -162,6 +165,7 @@ function Listings({ onChange }) {
                   {l.reject_reason && l.status === 'rejected' && <Badge tone="bad">{l.reject_reason}</Badge>}
                 </div>
               </Row>
+              <ProofCheck l={l} onDone={refresh} />
               <div className="offer-actions">
                 {['pending', 'rejected'].includes(l.status) && <Btn size="sm" icon="check" onClick={() => act(l, 'approve', undefined, 'Approved and posted to the channel.')}>Approve</Btn>}
                 {['pending', 'approved'].includes(l.status) && <Btn size="sm" kind="danger" onClick={() => { setReason(''); setReject(l); }}>Reject</Btn>}

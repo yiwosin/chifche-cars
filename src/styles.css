@@ -140,6 +140,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 .switch:checked::after { transform: translateX(18px); }
 .seg { display: flex; background: var(--sf2); border-radius: 11px; padding: 3px; gap: 2px; overflow-x: auto; }
 .seg button { flex: 1; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--mut); white-space: nowrap; }
+.seg { min-width: 0; max-width: 100%; }
+.seg button { white-space: normal; line-height: 1.25; }
+.field, .two > * { min-width: 0; }
 .seg button.on { background: var(--sf); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .chips::-webkit-scrollbar { display: none; }
@@ -848,4 +851,53 @@ a.card { color: inherit; text-decoration: none; }
   .tool-cards button .ic { background: var(--pri-soft); color: var(--pri); }
   .tool-cards button:hover { border-color: var(--pri); background: var(--sf); }
   .spec-tiles { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ---------- growth and trust features ---------- */
+.block.soft { background: var(--sf2); box-shadow: none; }
+.block.soft h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+.photo-one { display: flex; align-items: center; gap: 12px; }
+.photo-one img, .photo-one .ph { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--sf2); display: grid; place-items: center; color: var(--mut); border: 1px dashed var(--ln); }
+.code { font-family: ui-monospace, Menlo, monospace; font-size: 1.15em; letter-spacing: .12em; background: var(--info-bg); color: var(--info); padding: 1px 7px; border-radius: 6px; }
+.kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-width: 0; }
+.kpis div { flex: 1 1 90px; min-width: 0; display: grid; gap: 2px; padding: 10px; border-radius: 14px; background: var(--sf2); text-align: center; }
+.kpis b { font-size: 18px; } .kpis b.ok { color: var(--ok); }
+.kpis span { font-size: 12px; color: var(--mut); }
+.passport { border-color: var(--ok); }
+.passport.old { border-color: var(--warn); }
+.mhist { display: grid; gap: 4px; }
+.mhist div { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; font-size: 14px; }
+.mhist div.on { background: var(--info-bg); }
+.mhist span { color: var(--mut); width: 96px; }
+.checklist { margin: 6px 0; padding-left: 20px; display: grid; gap: 4px; }
+.link-row.static { cursor: default; }
+.share-boost { display: grid; gap: 8px; }
+.shortcuts { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.shortcuts::-webkit-scrollbar { display: none; }
+.shortcuts button { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 600; font-size: 14px; box-shadow: var(--card-shadow); }
+.shortcuts .ic { color: var(--pri); }
+.block.req { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--ink); }
+.block.pick { cursor: pointer; display: grid; gap: 3px; }
+.block.pick.on { border-color: var(--info); background: var(--info-bg); }
+dl.req-kv { display: grid; gap: 6px; margin: 0; }
+dl.req-kv div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; font-size: 14px; }
+dl.req-kv dt { color: var(--mut); text-transform: capitalize; }
+dl.req-kv dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.prop { display: grid; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--ln); }
+.prop.on { background: var(--ok-bg); border-radius: 10px; padding: 6px; }
+.res-photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; }
+.parts-rate { display: grid; gap: 6px; margin-top: 12px; }
+.proof-check { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; }
+.proof-check img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; }
+.feat-admin .chips.scroll { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.price-card { width: 100%; max-width: 420px; aspect-ratio: 4 / 5; border-radius: 16px; display: block; margin-bottom: 12px; }
+.printable { background: #fff; color: #111; }
+.printable h1 { font-size: 22px; } .printable h3 { margin: 14px 0 4px; font-size: 15px; }
+.printable .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; font-size: 14px; }
+.ptable { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.ptable th, .ptable td { border: 1px solid #ccd; padding: 6px 8px; text-align: left; font-size: 14px; }
+@media print {
+  .topbar, .tabbar, .no-print, .sidebar, nav { display: none !important; }
+  .printable { padding: 0 !important; max-width: none !important; }
+  body { background: #fff !important; }
 }

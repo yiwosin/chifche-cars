@@ -83,6 +83,7 @@ export const PriceTerms = ({ l, small }) => (l.kind === 'rent'
 export const listingName = (l) => (isPartsCategory(l.category) ? l.title : carName(l) || l.title);
 
 const STATUS = {
+  draft: ['warn', 'Draft'], in_progress: ['info', 'In progress'], done: ['ok', 'Done'], cancelled: ['', 'Cancelled'],
   pending: ['warn', 'In review'], approved: ['ok', 'Live'], rejected: ['bad', 'Rejected'], sold: ['info', 'Sold'], removed: ['', 'Removed'], paused: ['', 'Paused'],
   new: ['warn', 'New'], contacted: ['info', 'Contacted'], sent: ['ok', 'Sent to partner'],
   countered: ['warn', 'Countered'], accepted: ['ok', 'Accepted'], declined: ['bad', 'Declined'], withdrawn: ['', 'Withdrawn'], closed: ['', 'Closed'],
@@ -188,7 +189,11 @@ export function ListingCard({ l, onOpen }) {
         <span className="price-line"><span className="price">{birr(l.price)}{l.kind === 'rent' && <small className="per">/day</small>}</span><PriceTerms l={l} small /></span>
         {place(l) && <span className="card-meta"><Icon n="map" size={13} />{place(l)}</span>}
         <span className="card-tags">
-          {l.broker && <Badge tone="info" icon="user">Broker</Badge>}
+          {l.group_count > 1 && <Badge tone="warn" icon="list">{l.group_count} sellers</Badge>}
+          {l.broker && <Badge tone="info" icon="user">{l.seller?.delala_verified ? 'Verified broker' : 'Broker'}</Badge>}
+          {l.battery_check?.soh && <Badge tone="ok" icon="battery">Battery {l.battery_check.soh}%</Badge>}
+          {l.kind === 'rent' && l.seller?.business_verified && <Badge tone="ok" icon="shield">Procurement-ready</Badge>}
+          {l.kind === 'rent' && l.for_drivers && <Badge icon="road">Drivers{l.rent_to_own ? ' · own it' : ''}</Badge>}
           {l.seller?.verified && <Badge tone="ok" icon="shield">Verified</Badge>}
           {l.kind !== 'rent' && l.duty === 'paid' && <Badge>Duty paid</Badge>}
           {l.fuel === 'electric' && <Badge tone="info" icon="bolt">{l.range_km ? `${l.range_km} km` : 'EV'}</Badge>}

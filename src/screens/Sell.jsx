@@ -5,6 +5,7 @@ import {
   isPartsCategory, isTwoOrThreeWheeler, bodyForCategory, mileageCheck,
 } from '../lib.js';
 import { useApp, Icon, Btn, Field, Toggle, Seg } from '../ui.jsx';
+import { SellExtras } from './Features.jsx';
 import { GuideHint } from './Listing.jsx';
 
 const digits = (v) => String(v ?? '').replace(/\D/g, '');
@@ -34,6 +35,8 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
       rent_weekly: num('rent_weekly'), rent_monthly: num('rent_monthly'), rent_mode: pick('rent_mode', 'self'), driver_fee: num('driver_fee'),
       delivery: !!edit?.delivery, delivery_fee: num('delivery_fee'), airport: !!edit?.airport, min_days: num('min_days') || '1', deposit: num('deposit'), rent_terms: pick('rent_terms'),
       battery_health: num('battery_health'), range_km: num('range_km'), charging: pick('charging'), battery_warranty: pick('battery_warranty'),
+      chassis: pick('chassis'), plate_no: pick('plate_no'), export_km: num('export_km'), export_doc: edit?.export_doc || '', libre_photo: edit?.libre_photo || '', proof_photo: edit?.proof_photo || '',
+      battery_kwh: num('battery_kwh'), for_drivers: !!edit?.for_drivers, rent_to_own: !!edit?.rent_to_own, own_months: num('own_months'), own_price: num('own_price'),
       title: edit && edit.title !== carName(edit) ? edit.title : (prefill?.title || ''),
       descr: pick('descr'), video_url: pick('video_url'), show_phone: edit?.show_phone || false,
     };
@@ -94,8 +97,9 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
       const body = { ...f, kind, photos: urls };
       if (edit) {
         await api(`listings/${edit.id}`, { method: 'PATCH', body });
+        if (edit.status === 'draft') await api(`listings/${edit.id}/submit`, { method: 'POST' });
         haptic();
-        toast(edit.status === 'rejected' && !admin ? 'Resubmitted for review.' : 'Changes saved.');
+        toast(edit.status === 'draft' ? 'Sent for review. We’ll message you when it’s live.' : edit.status === 'rejected' && !admin ? 'Resubmitted for review.' : 'Changes saved.');
         nav.pop();
       } else {
         const r = await api('listings', { method: 'POST', body });
@@ -284,6 +288,7 @@ export default function Sell({ edit, prefill, onDone, kind: kindIn }) {
           <input maxLength={80} value={f.title} onChange={set('title')} placeholder={name} />
         </Field>
       )}
+      <SellExtras f={f} setF={setF} rent={rent} vehicle={!parts} edit={edit} />
       <Field label="Description" hint={parts ? 'Which cars it fits, condition, what’s included.' : rent ? 'What the car is good for (city, field trips, weddings), its condition and anything included (fuel, insurance, decoration).' : 'Condition, recent service, tyres and battery, any faults or repairs, why you’re selling. Honest listings sell faster.'}>
         <textarea rows={5} maxLength={2000} value={f.descr} onChange={set('descr')} />
       </Field>

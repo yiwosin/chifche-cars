@@ -5,6 +5,7 @@ import {
   mileageCheck, rentalDays, rentalQuote, listingPath,
 } from '../lib.js';
 import { useApp, Icon, Btn, Badge, PriceTerms, StatusChip, Sheet, Field, Loader, Empty, Avatar, Strip, listingName, TrendChart, Toggle, useDesktop } from '../ui.jsx';
+import { ListingExtras } from './Features.jsx';
 import { LoanCalc, RunningCost } from './Calc.jsx';
 import { OfferRow } from './Offers.jsx';
 import Comments from './Comments.jsx';
@@ -194,7 +195,7 @@ function Gallery({ photos }) {
   );
 }
 
-export default function Listing({ id }) {
+export default function Listing({ id, share: shareRef }) {
   const { me, nav, reloadMe, guest, askLogin } = useApp();
   const [l, setL] = useState(null);
   // Guests can look; anything that talks to a seller or saves something asks them to log in first.
@@ -219,7 +220,7 @@ export default function Listing({ id }) {
       document.title = carUrl.test(before.path) || before.title.includes(' | Mekina360') ? 'Mekina360 · Cars for sale and rent in Ethiopia · መኪና ሽያጭ' : before.title;
     };
   }, [l?.id]);
-  const load = useCallback(() => api(`listings/${id}`).then(setL).catch(setErr), [id]);
+  const load = useCallback(() => api(`listings/${id}${shareRef ? `?ref=${shareRef}` : ''}`).then(setL).catch(setErr), [id, shareRef]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api(`listings/${id}/similar`).then(setSimilar).catch(() => setSimilar([])); }, [id]);
   // How long someone looks at an item is a strong interest signal (like watch time on a video).
@@ -407,6 +408,7 @@ export default function Listing({ id }) {
       {rent ? <RentInfo l={l} /> : <GuideHint guide={l.guide} price={l.price} />}
       {!rent && car && <Trend l={l} />}
 
+      <ListingExtras l={l} reload={load} />
       <Specs l={l} />
       {ev && (
         <button className="link-row" onClick={() => nav.push({ s: 'garages' })}><Icon n="wrench" size={16} />Garages that repair electric cars</button>

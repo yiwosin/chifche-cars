@@ -14,6 +14,7 @@ import Value from './screens/Value.jsx';
 import Garages from './screens/Garages.jsx';
 import Calc from './screens/Calc.jsx';
 import Admin from './admin/Admin.jsx';
+import { Chargers, Requests, RequestDetail, RequestForm, Delalas, Pro, ListScreen } from './screens/Features.jsx';
 
 const TABS = [
   ['market', 'Buy', 'store'],
@@ -22,7 +23,7 @@ const TABS = [
   ['saved', 'Saved', 'heart'],
   ['me', 'Me', 'user'],
 ];
-const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin, value: Value, garages: Garages, calc: Calc };
+const SCREENS = { listing: Listing, sell: Sell, profile: Profile, saved: Saved, guide: PriceGuide, offers: Offers, admin: Admin, value: Value, garages: Garages, calc: Calc, chargers: Chargers, requests: Requests, request: RequestDetail, reqform: RequestForm, delalas: Delalas, pro: Pro, list: ListScreen };
 
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 function applyTheme() {
@@ -75,9 +76,11 @@ export default function App() {
       return '';
     })();
     const start = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('open') || pathStart;
-    const m = /^([LPAOSMEGVWRC])(\d*)$/.exec(start);
+    const ref = new URLSearchParams(window.location.search).get('ref') || '';
+    const m = /^([LPAOSMEGVWRCQ])(\d*)(?:r(\d+))?$/.exec(start);
     if (m) {
-      if (m[1] === 'L' && m[2]) nav.push({ s: 'listing', id: m[2] });
+      if (m[1] === 'L' && m[2]) nav.push({ s: 'listing', id: m[2], share: m[3] || ref });
+      if (m[1] === 'Q') nav.push({ s: 'requests' });
       if (m[1] === 'P' && m[2]) nav.push({ s: 'profile', id: m[2] });
       if (m[1] === 'A') nav.push({ s: 'admin' });
       if (m[1] === 'O') nav.push({ s: 'offers' });

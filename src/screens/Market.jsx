@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, qs, errText, TRANSMISSIONS, FUELS, BODY_TYPES } from '../lib.js';
 import { useApp, Icon, Chips, ListingCard, Loader, Empty, Sheet, Field, Btn, Toggle, Seg, Strip, BrandMark, useDesktop } from '../ui.jsx';
+import { ServiceShortcuts } from './Features.jsx';
 
 const BLANK = {
   make: '', model: '', year_min: '', year_max: '', min: '', max: '', km_max: '', transmission: '', fuel: '', body: '', city: '', area: '',
@@ -213,6 +214,7 @@ export default function Market({ kind = 'sale' }) {
           </label>
         </div>
       </section>
+      <ServiceShortcuts rent={rent} />
       {!rent && plain && (me.settings.makes || []).length > 0 && (
         <section className="brand-row" aria-label="Browse by make">
           <div className="sec-head"><h2>Browse by make</h2></div>

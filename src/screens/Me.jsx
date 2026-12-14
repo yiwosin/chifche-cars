@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, birr, dateTime, errText, toast, openTg, confirmBox, tg, setSession } from '../lib.js';
 import { InstallApp } from './Login.jsx';
 import { useApp, Icon, Btn, Badge, StatusChip, Loader, Empty, Row, Avatar, Seg } from '../ui.jsx';
+import { meLinks } from './Features.jsx';
 
 // What visitors see on the website before they log in: the free tools, login and the app install.
 function GuestMe() {
@@ -58,6 +59,7 @@ function MyAccount() {
       try { await api('my/history', { method: 'DELETE' }); toast('History cleared.'); } catch (e) { toast(errText(e)); }
     }],
     ...(me.settings.support_username ? [['chat', 'Contact support', () => openTg(`https://t.me/${me.settings.support_username.replace('@', '')}`)]] : []),
+    ...meLinks(me, nav, (k) => me.settings.features?.[k] !== false),
     ...(u.is_admin ? [['chart', 'Admin dashboard', () => nav.push({ s: 'admin' })]] : []),
     ...(!tg ? [['logout', 'Log out', async () => {
       if (!(await confirmBox('Log out of Mekina360 on this device?'))) return;
@@ -74,6 +76,10 @@ function MyAccount() {
           <div className="tags">
             {u.username && <Badge>@{u.username}</Badge>}
             {u.verified && <Badge tone="ok" icon="shield">Verified seller</Badge>}
+            {u.delala_verified && <Badge tone="ok" icon="user">Verified broker</Badge>}
+            {u.pro && <Badge tone="brass" icon="star">Pro</Badge>}
+            {u.business_verified && <Badge tone="ok" icon="shield">Procurement-ready</Badge>}
+            {u.garage_id && <Badge icon="wrench">Garage staff</Badge>}
             {u.is_admin && <Badge tone="brass" icon="gear">Admin</Badge>}
             {u.has_phone ? <Badge tone="ok" icon="phone">Phone verified</Badge> : <Badge tone="warn" icon="phone">Phone not verified</Badge>}
           </div>

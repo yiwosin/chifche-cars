@@ -139,6 +139,26 @@ Ranking also depends on things code can't do: many real listings, fresh content,
 ## Broker listings
 You can sell cars **for their owners** under your own account. `tools/import-ads.mjs` reads the ads on your computer (for example from mekina.net), removes the owners' phone numbers and sends the cars to your review queue. They only go live when you approve them, after the owner has agreed. Broker cars show a **Broker listing** badge, and only admins see the link to the original ad. To set it up, add `IMPORT_KEY` in Vercel, then follow [tools/IMPORT.md](tools/IMPORT.md).
 
+## Growth and trust features (Admin → Features)
+26 features from the Mekina360 strategy, each with its own on/off switch in **Admin → Features → Switches**. A feature that is off disappears from the app, the bot and the API. They are all on after this update; switch off what you're not ready for.
+
+**After updating:** run `supabase/schema.sql` again in the Supabase SQL editor (it only adds what's missing), then open `https://<your-app>/api/setup?secret=<WEBHOOK_SECRET>` once so the bot receives channel posts.
+
+| Group | Features |
+|---|---|
+| Trust | EV Battery Passport · Home charging check · Parts score · Mileage Memory (chassis number history) · One car, one listing · Live-proof photo · Safe handover (deposit paid straight to the seller, printable Amharic/English sale agreement) · Pre-purchase garage check |
+| Rentals | EV trip check · Charger status (also `/chargers` in the bot) · Diaspora packages · Wedding convoy · NGO & embassy leasing (printable proposal) · Ride-hailing driver weekly rentals and rent-to-own |
+| Growth | Channel Bot for brokers · Verified broker programme with co-broker splits · Private buyer requests · Price index cards · Share to sell faster |
+| Revenue | Broker Pro · Paid boost · Paperwork runner · Finance leads (CSV) · Insurance referral · Home charger install · Valuation API for banks |
+
+What needs you before some features are useful:
+- **Partner garages**: add them in Garages, mark them as Battery Passport or check partners in Features → Partner garages, and add their staff by garage ID in Features → Brokers & staff. Staff then get battery and garage checks in *My requests*.
+- **Chargers**: add public chargers in Features → Chargers.
+- **Brokers and businesses**: mark verified brokers and procurement-ready businesses in Features → Brokers & staff.
+- **Payments**: Pro and boosts are confirmed by an admin in Features → Payments. To take payments online, add `CHAPA_SECRET_KEY` (from your Chapa dashboard) in Vercel; Chapa's callback is `/api/pay/callback`, and every payment is checked with Chapa before it counts. Mekina360 never holds deposits: buyers pay sellers directly.
+- **Valuation API**: create a key per bank in Features → API & leads. Banks call `GET /api/v1/valuation?make=Toyota&model=Vitz&year=2014&mileage=98000` with the header `x-api-key`.
+- Listings made in the bot chat and by the broker import tool skip the in-app-only steps (chassis number, live photo).
+
 ## Channel links
 Choose what the **View & make an offer** button opens in **Admin > Settings > Channel links**:
 - **The Mini App** (default): opens the app straight on the listing (`t.me/YourBot/name?startapp=L123` with `APP_SHORT_NAME`, or `t.me/YourBot?startapp=L123` with the bot's main Mini App).
