@@ -51,7 +51,7 @@ The bottom bar is **Buy, Rent, List, Saved, Me**. Offers and rental bookings are
 - Settings include categories and rental categories, makes, plate regions, safety rules for buying and for renting, fuel and electricity prices, loan rate, minimum down payment and longest loan, finance partner names, the low-mileage threshold, the weekly price index, photo limits, watermark, channel posting and registration
 - **Post maker**: 13 branded templates (Car school, Buyer's checklist, Myth vs fact, Term of the week, Classic of the week, Spotlight, Story of a car, How-to, This week's picks, Before and after, This or that, Guess the car, Ask the mechanic)
 
-**Brand**: slate #1E293B and action red #DC2626 on cool white, flat style, Outfit headings and Rubik text. The logo is an "M" inside a full-turn (360°) arrow. The full rules are in `design-system/mekina360/MASTER.md`. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark, and `brand/make-app-icons.sh` the app icons.
+**Brand**: deep navy #0E1525 and bright blue #2563EB on cool white, rounded cards with soft shadows, Plus Jakarta Sans. The logo is an "M" inside a full-turn (360°) arrow. The full rules are in `design-system/mekina360/MASTER.md`. Launch images are in `brand/`; `brand/make-graphics.py` redraws them and the watermark, and `brand/make-app-icons.sh` the app icons.
 
 **Photo watermark**: every new photo gets the Mekina360 logo on the server. Change the position and size in **Admin > Settings > Photos**. To change the design, replace `lib/assets/watermark.png` (white on transparent) and `public/watermark.png`.
 

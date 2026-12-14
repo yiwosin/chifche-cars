@@ -62,7 +62,7 @@ export default function Market({ kind = 'sale' }) {
         <section className={`hero ${rent ? 'hero-rent' : ''}`}>
           <div className="hero-copy">
             <span className="eyebrow">{rent ? 'Car rental across Ethiopia' : 'Ethiopia’s car marketplace'}</span>
-            <h1>{rent ? <>Rent the right car,<br />by the day, week or month.</> : <>Find your next car.<br />Sell yours for a fair price.</>}</h1>
+            <h1>{rent ? <>Rent the <span className="accent">right car</span>,<br />by the day, week or month.</> : <>Find your <span className="accent">dream car</span><br />with ease.</>}</h1>
             <p>{rent ? 'Self-drive or with a driver. Wedding and event cars, delivery and airport pickup.' : 'Every listing is reviewed before it goes live, with typical prices and a mileage check on each car.'}</p>
             <form className="hero-search" onSubmit={(e) => { e.preventDefault(); results(); }}>
               <label className="hs-field grow">
@@ -183,16 +183,48 @@ export default function Market({ kind = 'sale' }) {
   return (
     <div className="page">
       {me.settings.announcement && <div className="announce"><Icon n="megaphone" size={18} /><span>{me.settings.announcement}</span></div>}
-      <div className="searchbar">
-        <label className="search">
+      {/* Search card (navy), as in the app's design kit */}
+      <section className="find-card">
+        <div className="find-head">
+          <h2>{rent ? <>Rent the <span className="accent">right car</span></> : <>Find your <span className="accent">perfect car</span></>}</h2>
+          <button className={`find-filter ${active ? 'on' : ''}`} onClick={() => { setDraft(f); setOpen(true); }} aria-label={`Filters${active ? `, ${active} on` : ''}`}>
+            <Icon n="sliders" size={20} />
+            {active > 0 && <span className="dot">{active}</span>}
+          </button>
+        </div>
+        <label className="find-input">
           <Icon n="search" size={18} />
-          <input type="search" placeholder={rent ? 'Search cars for rent, e.g. prado, minibus' : 'Search make, model or year, e.g. vitz 2014'} value={q} onChange={(e) => reset(setQ)(e.target.value)} enterKeyHint="search" />
+          <input type="search" aria-label="Search" placeholder={rent ? 'Search, e.g. Prado, minibus' : 'Search by make, model or year'} value={q} onChange={(e) => reset(setQ)(e.target.value)} enterKeyHint="search" />
         </label>
-        <button className={`icon-btn boxed ${active ? 'on' : ''}`} onClick={() => { setDraft(f); setOpen(true); }} aria-label="Filters">
-          <Icon n="sliders" />
-          {active > 0 && <span className="dot">{active}</span>}
-        </button>
-      </div>
+        <div className="find-row">
+          <label className="find-select">
+            <Icon n="tag" size={16} />
+            <select aria-label={rent ? 'Max price per day' : 'Max price'} value={f.max} onChange={(e) => reset(setF)({ ...f, max: e.target.value })}>
+              <option value="">{rent ? 'Any daily price' : 'Any price'}</option>
+              {(rent ? [2000, 3500, 5000, 8000, 12000, 20000] : [500000, 1000000, 1500000, 2000000, 3000000, 5000000, 8000000]).map((v) => <option key={v} value={v}>Up to {v >= 1e6 ? `${v / 1e6}M` : v.toLocaleString('en-US')} birr</option>)}
+            </select>
+          </label>
+          <label className="find-select">
+            <Icon n="map" size={16} />
+            <select aria-label="City" value={f.city} onChange={(e) => reset(setF)({ ...f, city: e.target.value })}>
+              <option value="">All cities</option>
+              {['Addis Ababa', 'Adama', 'Hawassa', 'Bahir Dar', 'Dire Dawa', 'Mekelle', 'Gondar', 'Jimma'].map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+        </div>
+      </section>
+      {!rent && plain && (me.settings.makes || []).length > 0 && (
+        <section className="brand-row" aria-label="Browse by make">
+          <div className="sec-head"><h2>Browse by make</h2></div>
+          <div className="brand-tiles">
+            {me.settings.makes.slice(0, 10).map((m) => (
+              <button key={m} className={f.make === m ? 'on' : ''} onClick={() => reset(setF)({ ...f, make: f.make === m ? '' : m })}>
+                <span className="brand-badge" aria-hidden="true">{m.slice(0, 1)}</span>{m}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <Chips value={cat} onChange={reset(setCat)} options={rent ? me.settings.rent_categories : me.settings.categories} />
       <div className="quick-links">
         {rent ? (

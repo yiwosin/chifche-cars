@@ -18,7 +18,7 @@ import Admin from './admin/Admin.jsx';
 const TABS = [
   ['market', 'Buy', 'store'],
   ['rent', 'Rent', 'key'],
-  ['sell', 'List', 'plus'],
+  ['sell', 'Sell', 'plus'],
   ['saved', 'Saved', 'heart'],
   ['me', 'Me', 'user'],
 ];
@@ -28,9 +28,9 @@ const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
 function applyTheme() {
   const dark = tg ? tg.colorScheme === 'dark' : !!darkQuery?.matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const bg = dark ? '#0b1120' : '#f8fafc';
+  const bg = dark ? '#0a0f1c' : '#f4f6fb';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#111a2e' : '#ffffff'); } catch { /* older clients */ }
+  try { tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(dark ? '#121a2b' : '#ffffff'); } catch { /* older clients */ }
 }
 
 export default function App() {
@@ -183,7 +183,7 @@ export default function App() {
         {desktop && !top && <SiteFooter nav={nav} me={me} />}
         <nav className="tabbar">
           {TABS.map(([k, label, ic]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => { if (tab === k) nav.refresh(); nav.tab(k); }} aria-current={tab === k ? 'page' : undefined}>
+            <button key={k} className={`${tab === k ? 'on' : ''} ${k === 'sell' ? 'tab-sell' : ''}`} onClick={() => { if (tab === k) nav.refresh(); nav.tab(k); }} aria-current={tab === k ? 'page' : undefined}>
               <span className="tab-ic">
                 <Icon n={ic} size={22} />
               </span>

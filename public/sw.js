@@ -2,7 +2,7 @@
 // - The app's code and fonts (/assets/*, hashed by Vite) are cached forever.
 // - Pages load from the network first, falling back to the last copy when offline.
 // - The API and listing photos are never cached here, so prices and listings are always current.
-const VERSION = 'mekina360-v2';
+const VERSION = 'mekina360-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

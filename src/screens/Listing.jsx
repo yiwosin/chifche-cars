@@ -37,6 +37,25 @@ export function GuideHint({ guide, price }) {
   );
 }
 
+// The four things buyers check first, as tiles (Year, Mileage, Fuel, Gearbox).
+function SpecTiles({ l }) {
+  if (isPartsCategory(l.category)) return null;
+  const tiles = [
+    ['calendar', 'Year', l.year],
+    ['gauge', 'Mileage', l.mileage || l.mileage === 0 ? km(l.mileage) : ''],
+    ['fuel', 'Fuel', l.fuel && fuelLabel(l.fuel)],
+    ['gear', 'Gearbox', l.transmission && transLabel(l.transmission)],
+  ].filter(([, , v]) => v);
+  if (!tiles.length) return null;
+  return (
+    <section className="spec-tiles" aria-label="Key details">
+      {tiles.map(([ic, k, v]) => (
+        <div key={k}><Icon n={ic} size={20} /><span>{k}</span><b>{v}</b></div>
+      ))}
+    </section>
+  );
+}
+
 // The car's details as a two-column table; empty fields are left out.
 function Specs({ l }) {
   const rows = [
@@ -295,8 +314,8 @@ export default function Listing({ id }) {
             </div>
           )}
           <div className="cta">
+            <Btn kind="dark" icon="chat" onClick={contact}>Message owner</Btn>
             <Btn icon="calendar" onClick={openBooking}>{mb ? 'Book other dates' : 'Book this car'}</Btn>
-            <Btn kind="ghost" icon="chat" onClick={contact}>Message owner</Btn>
           </div>
         </>
       )}
@@ -314,8 +333,8 @@ export default function Listing({ id }) {
             </div>
           )}
           <div className="cta">
+            <Btn kind="dark" icon="tag" onClick={need('Log in to make an offer.', () => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); })}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
             <Btn icon="chat" onClick={contact}>Message seller</Btn>
-            <Btn kind="ghost" icon="tag" onClick={need('Log in to make an offer.', () => { setForm({ amount: fixed ? String(l.price) : '', message: '' }); setSheet('offer'); })}>{fixed ? (mo ? 'Update request' : 'Buy at this price') : (mo ? 'Update offer' : 'Make offer')}</Btn>
           </div>
         </>
       )}
@@ -368,6 +387,7 @@ export default function Listing({ id }) {
       )}
 
       {!desktop && headBox}
+      <SpecTiles l={l} />
 
       {l.broker && (
         <div className="notice info">

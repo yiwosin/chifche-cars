@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
-import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel, listingPath } from './lib.js';
+import { birr, carName, specLine, place, isPartsCategory, shortBirr, rentModeLabel, listingPath, fuelLabel, transLabel } from './lib.js';
 
 export const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
@@ -53,6 +53,7 @@ const PATHS = {
   pause: 'M8 5v14M16 5v14',
   play: 'M7 5l12 7-12 7z',
   map: 'M9 4l6 2 5-2v14l-5 2-6-2-5 2V6zM9 4v14M15 6v14',
+  gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M8 17h8',
   fuel: 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M5 10h9M14 8l3 2v7a1.5 1.5 0 0 0 3 0V9l-2-2',
 };
 export const Icon = ({ n, size = 20, className = '' }) => (
@@ -163,20 +164,29 @@ export const Avatar = ({ name = '?', size = 40 }) => (
 // A real link (crawlable, opens in a new tab with Ctrl/⌘), but a normal tap opens the car inside the app.
 export function ListingCard({ l, onOpen }) {
   const open = (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onOpen(l.id); };
+  const parts = isPartsCategory(l.category);
+  const pills = parts ? [] : [
+    (l.mileage || l.mileage === 0) && ['gauge', `${Math.round(l.mileage / 1000)}k km`],
+    l.fuel && ['fuel', fuelLabel(l.fuel)],
+    l.transmission && ['gear', transLabel(l.transmission)],
+  ].filter(Boolean);
   return (
     <a className="card" href={listingPath(l)} onClick={open}>
       <span className="card-img">
         <img src={l.photos?.[0]} alt="" loading="lazy" />
-        {l.featured && <span className="ribbon">Featured</span>}
+        {l.featured && <span className="ribbon"><Icon n="star" size={12} />Featured</span>}
         {l.status === 'sold' && <span className="ribbon sold">Sold</span>}
+        {l.fav && <span className="card-fav" aria-label="Saved"><Icon n="heart" size={15} /></span>}
+        {l.year && !parts && <span className="card-year">{l.year}</span>}
       </span>
       <span className="card-body">
-        <span className="price-line"><span className="price">{birr(l.price)}{l.kind === 'rent' && <small className="per">/day</small>}</span><PriceTerms l={l} small /></span>
         <span className="card-title">{listingName(l)}</span>
-        <span className="card-meta">
-          {isPartsCategory(l.category) ? l.category : specLine({ ...l, year: null })}
-        </span>
-        {place(l) && <span className="card-meta">{place(l)}</span>}
+        {parts && <span className="card-meta">{l.category}</span>}
+        {pills.length > 0 && (
+          <span className="card-pills">{pills.map(([ic, t]) => <span key={ic}><Icon n={ic} size={13} />{t}</span>)}</span>
+        )}
+        <span className="price-line"><span className="price">{birr(l.price)}{l.kind === 'rent' && <small className="per">/day</small>}</span><PriceTerms l={l} small /></span>
+        {place(l) && <span className="card-meta"><Icon n="map" size={13} />{place(l)}</span>}
         <span className="card-tags">
           {l.broker && <Badge tone="info" icon="user">Broker</Badge>}
           {l.seller?.verified && <Badge tone="ok" icon="shield">Verified</Badge>}
@@ -233,10 +243,10 @@ export const BrandMark = ({ width = 40, inverse = false, tile = true, className 
   const ink = tile || inverse ? '#ffffff' : 'var(--char)';
   return (
     <svg className={className} width={width} height={width} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      {tile && <rect width="64" height="64" rx="15" fill="#1e293b" />}
+      {tile && <rect width="64" height="64" rx="15" fill="#0e1525" />}
       <g transform="translate(32 33.5) scale(0.88) translate(-32 -32)">
-        <path d="M48.1 18.5A21 21 0 1 1 33.5 11.05" fill="none" stroke="#dc2626" strokeWidth="6" strokeLinecap="round" />
-        <path d="M38.4 4.9 46.2 11.6 37.6 16.9Z" fill="#dc2626" stroke="#dc2626" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M48.1 18.5A21 21 0 1 1 33.5 11.05" fill="none" stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
+        <path d="M38.4 4.9 46.2 11.6 37.6 16.9Z" fill="#3b82f6" stroke="#3b82f6" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M22.5 40.5V24.5L32 34l9.5-9.5v16" fill="none" stroke={ink} strokeWidth="5.6" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     </svg>

@@ -5,27 +5,27 @@
 export const SIZE = 1080;
 const PAD = 80;
 const W = SIZE - PAD * 2;
-// Mekina360 palette (design-system/mekina360/MASTER.md): slate background, light red accents, white text.
-const NAVY = '#1e293b';
-const PANEL = '#0f172a';
-const BRASS = '#fca5a5';
+// Mekina360 palette (design-system/mekina360/MASTER.md): navy background, blue accents, white text.
+const NAVY = '#0e1525';
+const PANEL = '#18233a';
+const BRASS = '#7fb0ff';
 const CREAM = '#ffffff';
-const SIGNAL = '#dc2626';
+const SIGNAL = '#2563eb';
 // The channel link printed in every footer. Change it here if your channel's username is different.
 export const CHANNEL_HANDLE = 't.me/mekina360';
-const MUTED = '#cbd5e1';
+const MUTED = '#c6d3ea';
 const RED = '#fca5a5';
-const HEAD = "Outfit, 'Noto Sans Ethiopic', system-ui, sans-serif";
-const BODY = "Rubik, 'Noto Sans Ethiopic', system-ui, sans-serif";
+const HEAD = "'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif";
+const BODY = "'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, sans-serif";
 const FOOTER_TOP = SIZE - PAD - 62; // line above the footer
 const LIMIT = FOOTER_TOP - 28; // content must end above this
 
 let fontsReady = null;
 export function loadFonts() {
   if (!fontsReady) {
-    const faces = [['Outfit', 700], ['Outfit', 800], ['Rubik', 400], ['Rubik', 500], ['Rubik', 600]];
+    const faces = [[400], [500], [600], [700], [800]].map(([w]) => ['Plus Jakarta Sans', w]);
     fontsReady = Promise.all(faces.map(([fam, w]) => {
-      const f = new FontFace(fam, `url(/fonts/${fam.toLowerCase()}-${w}.woff2)`, { weight: String(w) });
+      const f = new FontFace(fam, `url(/fonts/jakarta-${w}.woff2)`, { weight: String(w) });
       return f.load().then((ff) => document.fonts.add(ff)).catch(() => null);
     }));
   }
@@ -111,7 +111,7 @@ function makeHelpers(ctx, v, imgs, k, preview) {
       if (preview) {
         ctx.restore(); ctx.save();
         rr(x + 1, y + 1, w - 2, h - 2, r);
-        ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(203,213,225,0.35)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+        ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(198,211,234,0.35)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = MUTED; ctx.font = font(22, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(label, x + w / 2, y + h / 2);
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -155,13 +155,13 @@ function makeHelpers(ctx, v, imgs, k, preview) {
       ctx.font = font(24, 700);
       const tw = ctx.measureText(tag).width;
       const pw = tw + 44, px = SIZE - PAD - pw;
-      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(252,165,165,0.55)', r: 10 });
+      panel(px, PAD, pw, 50, { fill: null, stroke: 'rgba(127,176,255,0.55)', r: 10 });
       ctx.fillStyle = BRASS; ctx.textBaseline = 'middle'; ctx.fillText(tag, px + 22, PAD + 26); ctx.textBaseline = 'alphabetic';
     }
     return PAD + 50 + 40;
   }
   function footer(cta) {
-    ctx.fillStyle = 'rgba(203,213,225,0.18)'; ctx.fillRect(PAD, FOOTER_TOP, W, 2);
+    ctx.fillStyle = 'rgba(198,211,234,0.18)'; ctx.fillRect(PAD, FOOTER_TOP, W, 2);
     ctx.font = font(26, 800);
     const hw = ctx.measureText(CHANNEL_HANDLE).width;
     ctx.fillStyle = BRASS; ctx.textBaseline = 'middle'; ctx.fillText(CHANNEL_HANDLE, SIZE - PAD - hw, FOOTER_TOP + 46);
@@ -241,7 +241,7 @@ add({ id: 'myth', name: 'Myth vs fact', group: 'Educational', fields: [
     y += 80 + 34 + 18 + mh + 40;
     const fh = H.height(H.v.fact, { size: 36, maxW: H.W - 80 });
     const th = H.height(H.v.takeaway, { size: 26, maxW: H.W - 80, lh: 1.35 });
-    H.panel(H.PAD, y, H.W, 80 + 34 + 18 + fh + 18 + th, { fill: H.PANEL, stroke: 'rgba(252,165,165,0.45)', r: 16 });
+    H.panel(H.PAD, y, H.W, 80 + 34 + 18 + fh + 18 + th, { fill: H.PANEL, stroke: 'rgba(127,176,255,0.45)', r: 16 });
     H.check(H.PAD + 40, y + 40); H.text('Fact', H.PAD + 84, y + 40 + 2, { size: 26, weight: 800, color: H.BRASS });
     let cy = H.text(H.v.fact, H.PAD + 40, y + 40 + 34 + 18, { size: 36, maxW: H.W - 80 }) + 18;
     cy = H.text(H.v.takeaway, H.PAD + 40, cy, { size: 26, color: H.MUTED, maxW: H.W - 80, lh: 1.35 });

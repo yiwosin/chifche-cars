@@ -5,7 +5,7 @@
   "scripts": {
     "add:android": "cap add android",
     "add:ios": "cap add ios",
-    "icons": "capacitor-assets generate --iconBackgroundColor '#1e293b' --splashBackgroundColor '#f8fafc'",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#0e1525' --splashBackgroundColor '#f4f6fb'",
     "sync": "cap sync",
     "open:android": "cap open android",
     "open:ios": "cap open ios"

@@ -2,27 +2,27 @@
 # white photo watermark. Run from this folder: python3 make-graphics.py  (needs: pip install playwright; playwright install chromium)
 import asyncio
 from playwright.async_api import async_playwright
-# Mekina360 palette (design-system/mekina360/MASTER.md): slate #1E293B, deep slate #0F172A, action red #DC2626, light red #FCA5A5
+# Mekina360 palette (design-system/mekina360/MASTER.md): navy #0E1525, deep blue #0B1A3D, blue #3B82F6 (#2563EB for buttons), light blue #7FB0FF
 import pathlib
 import base64
 _FD=pathlib.Path(__file__).resolve().parent.parent/'public'/'fonts'
 def _font(name): return 'data:font/woff2;base64,'+base64.b64encode((_FD/name).read_bytes()).decode()
-SLATE='#1e293b'; DEEP='#0f172a'; RED='#dc2626'; LRED='#fca5a5'; WHITE='#ffffff'; CHAR=LRED; CORAL=RED; CREAM=WHITE
+SLATE='#0e1525'; DEEP='#0b1a3d'; RED='#3b82f6'; LRED='#7fb0ff'; WHITE='#ffffff'; CHAR=LRED; CORAL=RED; CREAM=WHITE
 def tag(w, color='#ffffff', ink=RED, hole=None, tile=False):
     # The Mekina360 mark: an "M" inside a full-turn (360°) arrow. 64 x 64 grid.
     bg = f'<rect width="64" height="64" rx="15" fill="{SLATE}"/>' if tile else ''
     return f'''<svg width="{w}" height="{w}" viewBox="0 0 64 64">{bg}<g transform="translate(32 33.5) scale(0.88) translate(-32 -32)"><path d="M48.1 18.5A21 21 0 1 1 33.5 11.05" fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round"/>
 <path d="M38.4 4.9 46.2 11.6 37.6 16.9Z" fill="{ink}" stroke="{ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M22.5 40.5V24.5L32 34l9.5-9.5v16" fill="none" stroke="{color}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'''
-CSS=f"""@font-face{{font-family:Outfit;font-weight:800;src:url({_font('outfit-800.woff2')})}} @font-face{{font-family:Outfit;font-weight:700;src:url({_font('outfit-700.woff2')})}}
-@font-face{{font-family:Rubik;font-weight:400;src:url({_font('rubik-400.woff2')})}} @font-face{{font-family:Rubik;font-weight:500;src:url({_font('rubik-500.woff2')})}} @font-face{{font-family:Rubik;font-weight:600;src:url({_font('rubik-600.woff2')})}}
-*{{margin:0;box-sizing:border-box}} body{{font-family:Outfit,Rubik,system-ui,sans-serif;color:{WHITE};-webkit-font-smoothing:antialiased;background:transparent}}
+CSS=f"""@font-face{{font-family:'Plus Jakarta Sans';font-weight:800;src:url({_font('jakarta-800.woff2')})}} @font-face{{font-family:'Plus Jakarta Sans';font-weight:700;src:url({_font('jakarta-700.woff2')})}}
+@font-face{{font-family:'Plus Jakarta Sans';font-weight:400;src:url({_font('jakarta-400.woff2')})}} @font-face{{font-family:'Plus Jakarta Sans';font-weight:500;src:url({_font('jakarta-500.woff2')})}} @font-face{{font-family:'Plus Jakarta Sans';font-weight:600;src:url({_font('jakarta-600.woff2')})}}
+*{{margin:0;box-sizing:border-box}} body{{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:{WHITE};-webkit-font-smoothing:antialiased;background:transparent}}
 .page{{position:relative;overflow:hidden;background:{SLATE}}}
-.word,[style*="font-weight:800"],[style*="font-weight:700"]{{font-family:Outfit,Rubik,sans-serif}}
+.word,[style*="font-weight:800"],[style*="font-weight:700"]{{font-family:'Plus Jakarta Sans',sans-serif}}
 .word{{display:flex;align-items:center;font-weight:800;letter-spacing:-.01em}}
 .word b{{color:{RED};font-weight:800}}
 .chip{{display:inline-flex;align-items:center;gap:.45em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:.45em;font-weight:500;padding:.4em .85em;white-space:nowrap}}
 .check{{display:inline-grid;place-items:center;width:1.15em;height:1.15em;border-radius:.3em;background:{RED};color:#fff;font-size:.8em;font-weight:800}}
-.muted,.chip{{font-family:Rubik,sans-serif}} .muted{{color:#cbd5e1}}
+.muted,.chip{{font-family:'Plus Jakarta Sans',sans-serif}} .muted{{color:#c6d3ea}}
 .road{{position:absolute;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,{RED} 0 60px,transparent 60px 110px);opacity:.9}}"""
 def page(w,h,body,bg=True): return f'<html><head><style>{CSS}</style></head><body><div class="{"page" if bg else ""}" style="width:{w}px;height:{h}px;position:relative">{body}</div></body></html>'
 def word(size, color=WHITE, mark='#ffffff'):
@@ -32,7 +32,7 @@ def chips(size): return '<div style="display:flex;flex-wrap:wrap;gap:%dpx">'%(si
 HANDLE='t.me/mekina360'
 G={}
 G['bot-profile-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center">{tag(460)}</div>')
-G['channel-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:22px">{tag(320)}<div class="word" style="font-size:60px;justify-content:center"><span>Mekina<b>360</b></span></div><div style="font-size:24px;font-weight:600;letter-spacing:.16em;color:#cbd5e1">BUY · SELL · RENT</div></div>')
+G['channel-photo-640']=(640,640,f'<div style="position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:22px">{tag(320)}<div class="word" style="font-size:60px;justify-content:center"><span>Mekina<b>360</b></span></div><div style="font-size:24px;font-weight:600;letter-spacing:.16em;color:#c6d3ea">BUY · SELL · RENT</div></div>')
 G['bot-description-picture-640x360']=(640,360,f'''<div style="position:absolute;left:40px;top:36px;right:40px">{word(24)}
 <div style="font-size:40px;font-weight:800;line-height:1.08;letter-spacing:-.02em;margin-top:30px;max-width:430px">Buy, sell or rent a car, safely.</div>
 <div class="muted" style="font-size:18px;margin-top:14px;max-width:400px">Reviewed listings, verified sellers and instant price checks, right inside Telegram.</div></div>

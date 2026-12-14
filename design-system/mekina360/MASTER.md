@@ -1,54 +1,52 @@
 # Mekina360 design system (Master)
 
-The single source of truth for how Mekina360 looks. Built with the UI UX Pro Max skill
-(`--design-system` for "car marketplace" and "automotive car dealership", plus colour, typography and UX searches),
-then adjusted for the product. Pages may add overrides in `pages/<page>.md`; otherwise these rules apply everywhere.
+The single source of truth for how Mekina360 looks. Based on a car-classifieds mobile UI kit the owner chose
+(clean white screens, deep navy, bright blue, rounded cards), checked against the UI UX Pro Max skill's rules.
+Everything is drawn for Mekina360; nothing is copied from the kit. Pages may add overrides in `pages/<page>.md`.
 
 ## Pattern
-- **Marketplace / directory**: search is the main call to action. Hero search on the website, search bar first in the app.
-- Page order on the website home: hero search, tools (valuation, price guide, calculators, sell), filters + results, footer.
-- Trust cues on every buying surface: "Reviewed listings", "Verified sellers", typical-price and mileage checks.
-- Filters stay visible (left panel on computers, filter button + chips on phones). Never hide filters.
+- **Classifieds marketplace, search first.** Phone home: navy search card ("Find your perfect car": search, price, city),
+  then Browse by make, categories, and car cards. Website home: the same search in a navy hero, tools, filter sidebar, results.
+- **Bottom bar**: Buy, Rent, a raised blue **Sell** button in the middle, Saved, Me.
+- Car page: big photo with a photo count, title, price, place; **navy + blue button pair** (offer or message owner on navy, the main action on blue);
+  key details as icon tiles (Year, Mileage, Fuel, Gearbox), then the full details.
+- Trust cues: Featured (yellow), Verified (green), Broker (blue) badges; "Reviewed listings" on the website.
 
 ## Style
-- **Flat design**: solid colours, 1px hairline borders instead of shadows, no gradients.
-  Shadows only on things that float (pop-up windows, photo arrows).
-- Corners: 12px for cards and panels, 8px for buttons, inputs and chips (softer than strict flat, friendlier for a consumer marketplace).
-- Hover: colour/border change in 150 ms; nothing jumps or scales. All motion turns off with "reduce motion".
+- Light and airy: cool white background, white cards with a 1px border and a soft shadow (none in dark mode).
+- Corners: 18px cards, 12–14px buttons and inputs, pills (fully round) for chips, badges and small tags; 22–28px for the navy search card and hero.
+- Hover and press: colour, border or shadow changes in 150 ms; all motion off with "reduce motion".
 
 ## Colour
 | Role | Light | Dark | Use |
 |---|---|---|---|
-| Brand slate | `#1E293B` | `#E2E8F0` | Header logo tile, hero, selected chips, icons in tool cards |
-| Action red | `#DC2626` (hover `#B91C1C`) | `#F87171` with dark text | Main buttons, prices' call to action, active tab. Red is for actions only |
-| Background | `#F8FAFC` | `#0B1120` | Page |
-| Surface | `#FFFFFF` / `#F1F5F9` | `#111A2E` / `#1E293B` | Cards, panels |
-| Text | `#0F172A` | `#F1F5F9` | |
-| Muted text | `#475569` | `#94A3B8` | Secondary text (7:1 and 6.8:1) |
-| Border | `#E2E8F0` | `#263247` | |
-| Success / warning / info / error | `#15803D` / `#92400E` / `#1D4ED8` / `#B91C1C` on tinted backgrounds | lighter versions | Always with an icon or word, never colour alone |
+| Navy | `#0E1525` | `#F1F5FB` (as text) | Search card, hero, selected chips, second buttons, logo tile |
+| Blue | `#2563EB` (hover `#1D4ED8`) | `#60A5FA` with dark text | Main buttons, links, active tab, the Sell button, prices' highlights |
+| Light blue | `#7FB0FF` | | Accent words on navy ("perfect car") |
+| Background / surfaces | `#F4F6FB` / `#FFFFFF` / `#EEF2F8` | `#0A0F1C` / `#121A2B` / `#1A2438` | |
+| Text / muted / border | `#0E1525` / `#586379` / `#E4E9F2` | `#F1F5FB` / `#9AA6BC` / `#223049` | |
+| Featured | `#FDE68A` with `#422006` text | | Yellow pill with a star |
+| Saved heart | `#F97316` | `#FB923C` | |
 
-All text pairs meet 4.5:1 (checked when this system was made). Focus rings are a 3px blue outline (`--info`) so they never look like an error.
+All text pairs meet 4.5:1. Focus rings are a 3px blue outline.
 
 ## Typography
-- **Outfit** (500, 700, 800) for headings, prices and the wordmark. **Rubik** (400, 500, 600) for everything else.
-- Self-hosted in `public/fonts` (SIL Open Font License), so nothing loads from Google.
-- Body 15.5px / 1.5. Nothing under 12px. Headings use `text-wrap: balance`.
+- **Plus Jakarta Sans** for everything (400, 500, 600, 700, 800). Self-hosted in `public/fonts` (SIL Open Font License).
+- Headings 800 with tight letter-spacing; two-tone headings with one word in blue ("Find your **perfect car**").
+- Body 15.5px / 1.5. Nothing under 11.5px (small tags only).
 
 ## Logo
-- The mark is an **"M" inside a full-turn (360°) arrow**: a red ring with an arrowhead around a white "M", on a slate tile. It stands for the whole car journey: buy, sell and rent.
-- Wordmark: "Mekina" in slate (white on dark) + "360" in red, Outfit 800, written as one word: **Mekina360**.
-- Files: `public/icon.svg` (master), `src/ui.jsx` `BrandMark` (tile, or mark-only with `tile={false}`), app icons via `brand/make-app-icons.sh`,
-  graphics and the photo watermark via `brand/make-graphics.py`, channel post images in `src/admin/postTemplates.js`.
+- An **"M" inside a full-turn (360°) arrow**: blue ring and arrowhead around a white "M", on a navy tile.
+- Wordmark: "Mekina" in navy (white on dark) + "360" in blue, 800 weight.
+- Files: `public/icon.svg` (master), `src/ui.jsx` `BrandMark`, `brand/make-app-icons.sh`, `brand/make-graphics.py`, `src/admin/postTemplates.js`.
 
 ## Icons
-- Line icons (1.8px stroke) from the app's icon set. No emoji as interface icons (emoji stay in Telegram messages only).
+- Line icons from the app's icon set; no emoji as interface icons. Make tiles show the make's initial, not company logos.
 - Icon-only buttons always have an accessible name.
 
 ## Pre-delivery checklist
-- [ ] No emoji as icons; one icon style per level
-- [ ] Every clickable thing has a pointer cursor and a visible focus ring
-- [ ] Hover changes colour only (150-200 ms); reduced motion respected
+- [ ] No emoji as icons; no brand logos we don't own
+- [ ] Pointer cursor and visible focus on everything clickable
 - [ ] Text contrast 4.5:1 in light and dark
 - [ ] Touch targets at least 44px on phones
-- [ ] Checked at 375, 768, 1024 and 1440px wide
+- [ ] Checked at 375, 768, 1024 and 1440px wide, light and dark
